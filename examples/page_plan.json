@@ -1,0 +1,212 @@
+{
+  "pages": [
+    {
+      "bullets": [],
+      "evidence": {
+        "layout_rule": "name pattern '封面|cover|title slide|标题幻灯片' matched=True, placeholder types ['CENTER_TITLE', 'SUBTITLE'] present=True",
+        "subtitle_line": 3,
+        "title_line": 1
+      },
+      "figure": null,
+      "layout_index": 0,
+      "layout_name": "封面",
+      "page": 1,
+      "role": "cover",
+      "subtitle": "作者：示例作者 A，示例作者 B（示例大学）",
+      "title": "微流控芯片上细菌趋化行为的定量表征"
+    },
+    {
+      "bullets": [
+        {
+          "line": 5,
+          "origin": "heading",
+          "text": "研究背景"
+        },
+        {
+          "line": 11,
+          "origin": "heading",
+          "text": "方法"
+        },
+        {
+          "line": 19,
+          "origin": "heading",
+          "text": "结果"
+        },
+        {
+          "line": 29,
+          "origin": "heading",
+          "text": "讨论"
+        },
+        {
+          "line": 36,
+          "origin": "heading",
+          "text": "结论"
+        }
+      ],
+      "evidence": {
+        "layout_rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True",
+        "source": "section headings"
+      },
+      "figure": null,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "page": 2,
+      "role": "outline",
+      "title": "报告结构"
+    },
+    {
+      "bullets": [
+        {
+          "line": 7,
+          "origin": "sentence",
+          "text": "细菌在化学梯度中的定向运动是感染起始与生物膜形成的关键步骤，但传统平板实验只能给出终点分布，无法分辨趋化强度与随机游走的贡献。"
+        },
+        {
+          "line": 9,
+          "origin": "sentence",
+          "text": "已有工作多依赖终点菌落计数，缺少对单细胞轨迹的时间分辨率，因此不同实验室报道的趋化系数差异可达一个数量级。"
+        }
+      ],
+      "evidence": {
+        "heading_line": 5,
+        "layout_rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True"
+      },
+      "figure": null,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "page": 3,
+      "role": "content",
+      "title": "研究背景"
+    },
+    {
+      "bullets": [
+        {
+          "line": 15,
+          "origin": "bullet",
+          "text": "以 20 Hz 采集明场图像，轨迹重建使用最近邻匹配"
+        },
+        {
+          "line": 16,
+          "origin": "bullet",
+          "text": "用梯度强度与停留时间拟合趋化敏感系数"
+        },
+        {
+          "line": 17,
+          "origin": "bullet",
+          "text": "每个条件至少采集 300 条轨迹，重复三次独立实验"
+        }
+      ],
+      "evidence": {
+        "heading_line": 11,
+        "layout_rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True"
+      },
+      "figure": null,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "page": 4,
+      "role": "content",
+      "title": "方法"
+    },
+    {
+      "bullets": [
+        {
+          "line": 21,
+          "origin": "sentence",
+          "text": "在 0 到 0."
+        },
+        {
+          "line": 21,
+          "origin": "sentence",
+          "text": "5 毫摩尔每毫米的梯度范围内，趋化敏感系数随梯度强度线性上升，超过该范围后出现饱和。"
+        },
+        {
+          "line": 27,
+          "origin": "sentence",
+          "text": "饱和点的出现与受体占位率一致，说明限制因素在受体一侧而不是鞭毛马达。"
+        }
+      ],
+      "evidence": {
+        "heading_line": 19,
+        "layout_rule": "name pattern '图片|picture|figure|图表' matched=True, placeholder types ['PICTURE', 'TITLE'] present=True"
+      },
+      "figure": {
+        "alt": "",
+        "caption": "** 趋化响应的定量结果。（左）代表性轨迹的信号随时间变化；（右）不同梯度强度下的折叠变化，误差棒为标准误。",
+        "number": "1",
+        "path": "figure_example.png",
+        "source_line": 23
+      },
+      "layout_index": 8,
+      "layout_name": "Picture with Caption",
+      "page": 5,
+      "role": "picture",
+      "subtitle": null,
+      "title": "结果"
+    },
+    {
+      "bullets": [
+        {
+          "line": 33,
+          "origin": "bullet",
+          "text": "单细胞轨迹对温度更敏感，需要在 37 摄氏度恒温下操作"
+        },
+        {
+          "line": 34,
+          "origin": "bullet",
+          "text": "高密度条件下会出现群体效应，需控制菌浓度低于 10^7 每毫升"
+        }
+      ],
+      "evidence": {
+        "heading_line": 29,
+        "layout_rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True"
+      },
+      "figure": null,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "page": 6,
+      "role": "content",
+      "title": "讨论"
+    },
+    {
+      "bullets": [
+        {
+          "line": 38,
+          "origin": "sentence",
+          "text": "微流控加轨迹级分析可以在单细胞层面给出可重复的趋化系数，为后续药物筛选提供稳定基线。"
+        },
+        {
+          "line": 40,
+          "origin": "sentence",
+          "text": "后续工作将把该平台扩展到多物种竞争实验。"
+        }
+      ],
+      "evidence": {
+        "heading_line": 36,
+        "layout_rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True"
+      },
+      "figure": null,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "page": 7,
+      "role": "conclusion",
+      "title": "结论"
+    }
+  ],
+  "paper": "C:\\Users\\王亮\\Doubao\\chats\\2026-12-14\\new-chat-3\\ppt-template-fitter\\examples\\paper_example.md",
+  "planning_rules": {
+    "bullet_cap": "5 bullets per page, 78 characters each",
+    "content": "explicit markdown bullets win, otherwise leading sentences are lifted verbatim",
+    "cover": "paper title + authors line from the markdown header block",
+    "outline": "one bullet per section heading",
+    "picture": "a section carrying an image gets a picture page; leftover bullets spill to a continuation page"
+  },
+  "stats": {
+    "bullets": 17,
+    "figure_pages": 1,
+    "pages": 7,
+    "paper_lines": 40,
+    "sections": 5
+  },
+  "template": "C:\\Users\\王亮\\Doubao\\chats\\2026-12-14\\new-chat-3\\ppt-template-fitter\\examples\\template_example.pptx",
+  "title": "微流控芯片上细菌趋化行为的定量表征"
+}

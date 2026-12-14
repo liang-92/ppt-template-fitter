@@ -1,0 +1,29 @@
+{
+  "info": {
+    "file_count": 37,
+    "frontmatter": [
+      "name",
+      "description"
+    ],
+    "total_kb": 377.31
+  },
+  "limits": {
+    "max_file_kb": 500,
+    "max_files": 50,
+    "max_total_kb": 2048,
+    "skill_md_kb": 12,
+    "skill_md_note": "self-imposed readability suggestion, not a platform limit"
+  },
+  "ok": true,
+  "package": "C:\\Users\\王亮\\Doubao\\chats\\2026-12-14\\new-chat-3\\ppt-template-fitter",
+  "scans": [
+    "file_count",
+    "file_size",
+    "binary",
+    "symlink",
+    "credentials",
+    "frontmatter"
+  ],
+  "violations": [],
+  "warnings": []
+}

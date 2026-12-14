@@ -1,0 +1,16 @@
+{
+  "output_contract": {
+    "required": ["case_id", "status", "pptx", "pages", "failures", "uncertainties", "all_pass"],
+    "properties": {
+      "case_id": {"type": "string"},
+      "status": {"type": "string"},
+      "pptx": {"type": "string"},
+      "export_pdf": {"type": "string"},
+      "pages": {"type": "array", "minItems": 1},
+      "failures": {"type": "array"},
+      "uncertainties": {"type": "array"},
+      "all_pass": {"type": "boolean"},
+      "elapsed_sec": {"type": "number"}
+    }
+  }
+}

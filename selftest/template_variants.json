@@ -1,0 +1,99 @@
+{
+  "checks": {
+    "dup_body_keeps_cover_content": true,
+    "empty_all_keeps_all_three": true,
+    "no_picture_has_no_picture_role": true,
+    "no_picture_keeps_cover_content": true
+  },
+  "definition": "structure-first role resolution (placeholder types + geometry, name only a 0.5 tie-breaker) must survive duplicate body placeholders, a missing picture placeholder and an all-empty master",
+  "ok": true,
+  "variants": [
+    {
+      "content": 1,
+      "cover": 0,
+      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\dup_body.pptx",
+      "picture": 8,
+      "roles": {
+        "content": [
+          1,
+          true,
+          "structure 6.0 (TITLE+BODY, body area 0.638), name pattern '正文|content|content and|列表|bullets|text' matched=True (tie-breaker only)"
+        ],
+        "cover": [
+          0,
+          true,
+          "structure 6.0 (CENTER_TITLE+SUBTITLE, title in upper third), name pattern '封面|cover|title slide|标题幻灯片' matched=True (tie-breaker only)"
+        ],
+        "picture": [
+          8,
+          true,
+          "structure 6.0 (TITLE+PICTURE, picture area 0.387), name pattern '图片|picture|figure|图表' matched=True (tie-breaker only)"
+        ],
+        "section": [
+          5,
+          false,
+          "structure 4.0 (title only), name pattern '章节|section|divider|过渡' matched=False (tie-breaker only)"
+        ]
+      },
+      "variant": "dup_body"
+    },
+    {
+      "content": 1,
+      "cover": 0,
+      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\no_picture.pptx",
+      "picture": null,
+      "roles": {
+        "content": [
+          1,
+          true,
+          "structure 6.0 (TITLE+BODY, body area 0.638), name pattern '正文|content|content and|列表|bullets|text' matched=True (tie-breaker only)"
+        ],
+        "cover": [
+          0,
+          true,
+          "structure 6.0 (CENTER_TITLE+SUBTITLE, title in upper third), name pattern '封面|cover|title slide|标题幻灯片' matched=True (tie-breaker only)"
+        ],
+        "picture": [
+          null,
+          null,
+          "no layout matched structurally for 'picture'"
+        ],
+        "section": [
+          5,
+          false,
+          "structure 4.0 (title only), name pattern '章节|section|divider|过渡' matched=False (tie-breaker only)"
+        ]
+      },
+      "variant": "no_picture"
+    },
+    {
+      "content": 1,
+      "cover": 0,
+      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\empty_all.pptx",
+      "picture": 8,
+      "roles": {
+        "content": [
+          1,
+          true,
+          "structure 6.0 (TITLE+BODY, body area 0.638), name pattern '正文|content|content and|列表|bullets|text' matched=True (tie-breaker only)"
+        ],
+        "cover": [
+          0,
+          true,
+          "structure 6.0 (CENTER_TITLE+SUBTITLE, title in upper third), name pattern '封面|cover|title slide|标题幻灯片' matched=True (tie-breaker only)"
+        ],
+        "picture": [
+          8,
+          true,
+          "structure 6.0 (TITLE+PICTURE, picture area 0.387), name pattern '图片|picture|figure|图表' matched=True (tie-breaker only)"
+        ],
+        "section": [
+          5,
+          false,
+          "structure 4.0 (title only), name pattern '章节|section|divider|过渡' matched=False (tie-breaker only)"
+        ]
+      },
+      "variant": "empty_all"
+    }
+  ]
+}

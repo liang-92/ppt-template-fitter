@@ -1,0 +1,549 @@
+{
+  "cases": [
+    {
+      "byte_identical": true,
+      "case_id": "case_01_normal",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_delivery": 1.0,
+        "note": "正常模板与正常论文应全过，且每条论文要点都要落到具体页",
+        "render_matched_all": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "778854e6148b00294feef941ce202506c988b1fd45a40be2b947c88e588fcfcf",
+          "elapsed_sec": 4.15,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "778854e6148b00294feef941ce202506c988b1fd45a40be2b947c88e588fcfcf",
+          "elapsed_sec": 3.41,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "778854e6148b00294feef941ce202506c988b1fd45a40be2b947c88e588fcfcf",
+          "elapsed_sec": 3.46,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_02_minimal_template",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "min_pages": 8,
+        "note": "模板只有 Blank / Title Only：没有图片、正文、副标题占位符，应当仍然产出完整页数、每个替代位置都写进 fill_log，状态降为 partial",
+        "status": "partial"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "896cae6f5e4b625504d3e8e769183d77957ae325d94446dbde4f3743668f4079",
+          "elapsed_sec": 3.13,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "896cae6f5e4b625504d3e8e769183d77957ae325d94446dbde4f3743668f4079",
+          "elapsed_sec": 2.82,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "896cae6f5e4b625504d3e8e769183d77957ae325d94446dbde4f3743668f4079",
+          "elapsed_sec": 2.89,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_03_fixed_12",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_delivery": 1.0,
+        "note": "case 固定 12 页：计划公式只给 8 页，必须靠拆页精确到 12，且不多不少",
+        "pages_exact": 12,
+        "placement_clean": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ff802ea33995a7212c8496b4107c4103ab6180e86a57ace4794fb880a1e21a00",
+          "elapsed_sec": 3.11,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 1,
+          "slide_count_actual": 12,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ff802ea33995a7212c8496b4107c4103ab6180e86a57ace4794fb880a1e21a00",
+          "elapsed_sec": 3.02,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 2,
+          "slide_count_actual": 12,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ff802ea33995a7212c8496b4107c4103ab6180e86a57ace4794fb880a1e21a00",
+          "elapsed_sec": 3.17,
+          "error": null,
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 3,
+          "slide_count_actual": 12,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_04_adapt_deck",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_preserved": true,
+        "layout_changes_min": 6,
+        "note": "给定一份 8 页错版式 deck：改版式不改内容，逐页内容签名必须一致",
+        "pages_exact": 8,
+        "placement_clean": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "a281aef040892793e2405f0a7c6693cfc9dc01d9ce05bac25125fbf1951e9386",
+          "elapsed_sec": 3.31,
+          "error": null,
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "a281aef040892793e2405f0a7c6693cfc9dc01d9ce05bac25125fbf1951e9386",
+          "elapsed_sec": 3.09,
+          "error": null,
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "a281aef040892793e2405f0a7c6693cfc9dc01d9ce05bac25125fbf1951e9386",
+          "elapsed_sec": 3.06,
+          "error": null,
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    }
+  ],
+  "generated_at": "2026-12-14T22:39:48",
+  "negative_control": {
+    "deck": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-fitter-selftest-o6zarkr6\\negative_control\\clean.pptx",
+    "reading": "each mutation breaks one thing and the same batch_check must fire the matching check; a miss means the ruler is short and every 0-warning claim is void",
+    "rows": [
+      {
+        "expected": null,
+        "fired": [],
+        "ok": true,
+        "target": "clean deck"
+      },
+      {
+        "expected": "title_text",
+        "fired": [
+          "title_text"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "wrong title on page 3"
+      },
+      {
+        "expected": "footer",
+        "fired": [
+          "footer"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "page number cleared on page 2"
+      },
+      {
+        "expected": "inside_page",
+        "fired": [
+          "inside_page",
+          "overlap"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "body pushed off the slide on page 3"
+      },
+      {
+        "expected": "overflow",
+        "fired": [
+          "overflow"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "body overfilled on page 4"
+      },
+      {
+        "expected": "picture_missing",
+        "fired": [
+          "picture_missing"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "picture dropped on page 5"
+      },
+      {
+        "expected": "content_placement",
+        "fired": [
+          "title_text",
+          "empty_placeholder",
+          "content_placement"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "title typed into the body frame on page 2"
+      },
+      {
+        "expected": "content_placement",
+        "fired": [
+          "content_placement"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "picture moved into the caption band on page 5"
+      }
+    ],
+    "summary": {
+      "clean_deck_clean": true,
+      "detected": 7,
+      "mutations": 7,
+      "ok": true
+    }
+  },
+  "python": "3.13.16",
+  "summary": {
+    "byte_identical_cases": 4,
+    "cases": 4,
+    "converters_used": [
+      "libreoffice"
+    ],
+    "decks_produced": 4,
+    "expectations_met": 4,
+    "idempotent_cases": 4,
+    "negative_control": {
+      "clean_deck_clean": true,
+      "detected": 7,
+      "mutations": 7,
+      "ok": true
+    },
+    "ok": true,
+    "repeat": 3,
+    "role_probe": {
+      "definition": "roles are resolved by placeholder types and geometry; the name is a 0.5-point tie-breaker, so renaming every layout must not change the chosen index",
+      "ok": true,
+      "renamed_layouts": 11,
+      "rows": {
+        "content": {
+          "layout_index_base": 1,
+          "layout_index_renamed": 1,
+          "name_hit_renamed": false,
+          "types": [
+            "DATE",
+            "FOOTER",
+            "OBJECT",
+            "SLIDE_NUMBER",
+            "TITLE"
+          ]
+        },
+        "cover": {
+          "layout_index_base": 0,
+          "layout_index_renamed": 0,
+          "name_hit_renamed": false,
+          "types": [
+            "CENTER_TITLE",
+            "DATE",
+            "FOOTER",
+            "SLIDE_NUMBER",
+            "SUBTITLE"
+          ]
+        },
+        "picture": {
+          "layout_index_base": 8,
+          "layout_index_renamed": 8,
+          "name_hit_renamed": false,
+          "types": [
+            "BODY",
+            "DATE",
+            "FOOTER",
+            "PICTURE",
+            "SLIDE_NUMBER",
+            "TITLE"
+          ]
+        }
+      }
+    },
+    "title_wrap": {
+      "all_boundaries_ok": true,
+      "bad_wrap_problems": [
+        "cut at 16 splits '表征'"
+      ],
+      "bad_wrap_rejected": true,
+      "cases": 4,
+      "ok": true,
+      "rows": [
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化行为的定量表征"
+          ],
+          "size_pt": 36,
+          "title": "微流控芯片上细菌趋化行为的定量表征",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析"
+          ],
+          "size_pt": 26,
+          "title": "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "A microfluidic device for bacterial chemotaxis at 25 C"
+          ],
+          "size_pt": 30,
+          "title": "A microfluidic device for bacterial chemotaxis at 25 C",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "box_in": {
+            "height": 1.2,
+            "width": 4.0
+          },
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化",
+            "行为的定量表征与单细胞",
+            "水平的时空动力学分析"
+          ],
+          "size_pt": 22,
+          "title": "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析",
+          "total_lines": 3
+        }
+      ],
+      "wrapped_case_present": true
+    }
+  },
+  "workdir": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-fitter-selftest-o6zarkr6"
+}

@@ -1,0 +1,332 @@
+"""baseline_compare.py -- naive deck versus this skill, same paper, same template.
+
+The baseline is what a hurried author (or a generic "make me slides" agent)
+produces: open the default python-pptx template, dump every paragraph into a
+bullet placeholder at the default size, skip the template, skip the figures,
+skip the page numbers. It is written here, in this file, so anyone can read it
+(`naive_deck`) and re-run it.
+
+CLI
+    python baseline_compare.py <template.pptx> <paper.md> <workdir> [--out gain_report.json]
+
+Output gain_report.json
+    states        both decks with the same audit summary
+    per_page      planned page -> layout/title/checks for baseline and skill
+    checks        the six per-page checks, one column each, same denominator
+    warning_ledger every baseline deviation, and whether that check fires in the
+                  skill deck (so "15 -> 0" can be read warning by warning)
+    method        who wrote the baseline and what it does
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+
+from pptx import Presentation
+
+import batch_check
+import fill_slots
+import pptlib
+
+# one denominator for both states: every planned page is scored on the same six
+# checks, so a missing page costs exactly as much as a wrong one
+CHECK_IDS = ["page_exists", "layout_match", "title_match", "no_blocking",
+             "page_number", "figure_if_planned"]
+
+
+def naive_deck(paper, plan, out_path):
+    """Default template, the same planned pages, no design beyond that.
+
+    The plan is shared with the skill on purpose: the old baseline had five pages
+    against the skill's eight, and the missing pages were scored as failures, which
+    made the six-check table partly a page-count comparison instead of a layout
+    comparison. Same pages, same titles, same words; the baseline still gets no
+    template probing, no fitting, no figures and no page numbers.
+    """
+    prs = Presentation()
+    layout = prs.slide_layouts[1]  # "Title and Content" of the stock template
+    for planned in plan["pages"]:
+        slide = prs.slides.add_slide(layout)
+        slide.shapes.title.text = planned["title"]
+        body = next((placeholder for placeholder in slide.placeholders
+                     if placeholder.placeholder_format.idx != 0), None)
+        if body is None:
+            continue
+        frame = body.text_frame
+        frame.text = ""
+        for index, item in enumerate(planned.get("bullets") or []):
+            paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+            run = paragraph.add_run()
+            run.text = item["text"] if isinstance(item, dict) else str(item)  # default size, no fitting
+    prs.save(out_path)
+    return out_path
+
+
+def template_deck(template, plan, out_path):
+    """Second baseline: the author does use the company template, but only as a skin.
+
+    Same planned pages as the skill, one fixed body layout for all of them, the
+    heading into the title and the planned bullets into the body at the inherited
+    size. No probing, no per-role layout choice, no fitting, no figures, no page
+    numbers. This is the realistic "I used the template" deck, and it is the one
+    that makes a 0.00 layout match rate look suspicious -- so it is measured too.
+    """
+    prs = Presentation(template)
+    # a real author picks the obvious body layout: title plus exactly one body.
+    # date/footer/slide-number placeholders (idx >= 10) are decoration, not body.
+    scored = []
+    for layout in prs.slide_layouts:
+        body = [ph for ph in layout.placeholders
+                if ph.placeholder_format.idx not in (0, 10, 11, 12)]
+        if not body:
+            continue
+        preference = 0
+        name = layout.name or ""
+        if "正文" in name or "Content" in name or "Text" in name:
+            preference = 1
+        scored.append((len(body) == 1, preference, -abs(len(body) - 1), layout))
+    scored.sort(key=lambda item: item[:3], reverse=True)
+    layout = scored[0][3] if scored else prs.slide_layouts[len(prs.slide_layouts) - 1]
+    for planned in plan["pages"]:
+        slide = prs.slides.add_slide(layout)
+        if slide.shapes.title is not None:
+            slide.shapes.title.text = planned["title"]
+        body = next((ph for ph in slide.placeholders if ph.placeholder_format.idx != 0
+                     and ph.has_text_frame), None)
+        if body is None:
+            continue
+        frame = body.text_frame
+        frame.text = ""
+        for index, item in enumerate(planned.get("bullets") or []):
+            paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+            paragraph.add_run().text = item["text"] if isinstance(item, dict) else str(item)
+    prs.save(out_path)
+    return out_path
+
+
+def audit(deck_path, plan_path, map_path, log_path):
+    report = batch_check.check(deck_path, plan_path, map_path, log_path)
+    summary = report["summary"]
+    pages = report["pages"]
+    # name AND placement: a deck that keeps the name but stuffs the title into the
+    # body frame must not score as a layout match
+    layout_matches = sum(1 for page in pages if page.get("layout_match"))
+    name_only = sum(1 for page, planned in zip(pages, pptlib.read_json(plan_path)["pages"])
+                    if page["layout_name"] == planned["layout_name"])
+    return {
+        "deck": os.path.abspath(deck_path),
+        "slides": summary["slides"],
+        "blocking": summary["blocking"],
+        "warnings": summary["warnings"],
+        "pages_with_blocking": summary["pages_with_blocking"],
+        "figure_pages": sum(1 for page in pages if page.get("picture")),
+        "layout_match_rate": round(layout_matches / max(len(pages), 1), 4),
+        "layout_name_only_rate": round(name_only / max(len(pages), 1), 4),
+        "placement_violations": summary.get("placement_violations"),
+        "min_font_pt": summary["min_font_pt"],
+        "inheritance_ratio_mean": summary["inheritance_ratio_mean"],
+        "slot_fill_rate": summary.get("slot_fill_rate"),
+        "ok": summary["ok"],
+        "pages": pages,
+        "deviations": report["deviations"],
+    }
+
+
+def evaluate(deck_report, plan):
+    """Six checks per planned page, plus the layout each page actually used."""
+    rows = []
+    for planned in plan["pages"]:
+        index = planned["page"]
+        page = next((item for item in deck_report["pages"] if item["page"] == index), None)
+        checks = {name: False for name in CHECK_IDS}
+        layout = None
+        title = None
+        if page is not None:
+            layout = page["layout_name"]
+            title = page["title_text"]
+            checks["page_exists"] = True
+            checks["layout_match"] = layout == planned["layout_name"] and bool(page.get("placement_ok"))
+            checks["title_match"] = bool(title) and title.strip() == planned["title"].strip()
+            checks["no_blocking"] = page["blocking"] == 0
+            checks["page_number"] = bool(page["footer"]["page_number"])
+            planned_figure = bool(planned.get("figure"))
+            checks["figure_if_planned"] = bool(page.get("picture")) if planned_figure else True
+        else:
+            # a planned page that does not exist fails everything except the
+            # checks that only ask for something not to be wrong
+            checks["figure_if_planned"] = not planned.get("figure")
+        rows.append({
+            "page": index,
+            "role": planned["role"],
+            "planned_layout": planned["layout_name"],
+            "actual_layout": layout,
+            "title": title,
+            "checks": checks,
+            "passed": sum(1 for value in checks.values() if value),
+            "cells": len(CHECK_IDS),
+        })
+    return rows
+
+
+def cell_score(rows):
+    cells = sum(row["cells"] for row in rows)
+    passed = sum(row["passed"] for row in rows)
+    return {"passed_cells": passed, "cells": cells, "rate": round(passed / cells, 4) if cells else None}
+
+
+def warning_ledger(baseline, skill):
+    """Every baseline warning, and what the same check does in the skill deck."""
+    skill_pages = {(page["page"], item["check"]): item["level"]
+                   for page in skill["pages"] for item in page["deviations"]}
+    ledger = []
+    for item in baseline["deviations"]:
+        key = (item["page"], item["check"])
+        skill_level = skill_pages.get(key)
+        ledger.append({
+            "page": item["page"],
+            "check": item["check"],
+            "level": item["level"],
+            "detail": item["detail"],
+            "in_skill_deck": ("still fires (" + skill_level + ")") if skill_level else "not fired",
+            "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+            if skill_level is None else "the same check fires on the same page in the skill deck",
+        })
+    return ledger
+
+
+def run(template, paper_path, workdir, out_path):
+    os.makedirs(workdir, exist_ok=True)
+    skill_dir = os.path.join(workdir, "skill")
+    naive_dir = os.path.join(workdir, "baseline")
+    os.makedirs(skill_dir, exist_ok=True)
+    os.makedirs(naive_dir, exist_ok=True)
+    paper = pptlib.parse_paper(paper_path)
+
+    started = time.time()
+    summary = fill_slots.fill(template, paper_path, os.path.join(skill_dir, "paper_deck.pptx"))
+    skill_elapsed = time.time() - started
+
+    plan_path = summary["plan_path"]
+    map_path = summary["map_path"]
+    log_path = summary["log_path"]
+    plan = pptlib.read_json(plan_path)
+
+    started = time.time()
+    naive_path = naive_deck(paper, plan, os.path.join(naive_dir, "naive_deck.pptx"))
+    naive_elapsed = time.time() - started
+
+    started = time.time()
+    template_path = template_deck(template, plan, os.path.join(naive_dir, "template_deck.pptx"))
+    template_elapsed = time.time() - started
+
+    baseline = audit(naive_path, plan_path, map_path, None)
+    baseline["wall_clock_sec"] = round(naive_elapsed, 2)
+    template_base = audit(template_path, plan_path, map_path, None)
+    template_base["wall_clock_sec"] = round(template_elapsed, 2)
+    skill = audit(summary["output"], plan_path, map_path, log_path)
+    skill["wall_clock_sec"] = round(skill_elapsed, 2)
+
+    baseline_rows = evaluate(baseline, plan)
+    template_rows = evaluate(template_base, plan)
+    skill_rows = evaluate(skill, plan)
+
+    delta = {}
+    for key in ("blocking", "pages_with_blocking", "layout_match_rate", "figure_pages"):
+        delta[key] = (round(skill[key] - baseline[key], 4)
+                      if isinstance(skill[key], (int, float)) and isinstance(baseline[key], (int, float))
+                      else None)
+    delta["wall_clock_sec"] = round(skill["wall_clock_sec"] - baseline["wall_clock_sec"], 2)
+    delta["check_cells"] = round(cell_score(skill_rows)["rate"] - cell_score(baseline_rows)["rate"], 4)
+    delta["check_cells_vs_template_baseline"] = round(
+        cell_score(skill_rows)["rate"] - cell_score(template_rows)["rate"], 4)
+
+    report = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "template": os.path.abspath(template),
+        "paper": os.path.abspath(paper_path),
+        "workdir": os.path.abspath(workdir),
+        "method": {
+            "baseline_author": "this package: baseline_compare.naive_deck and .template_deck, both readable here",
+            "baseline_stock": "stock python-pptx template (4:3, 'Title and Content'); the same page plan as the "
+                              "skill (same page count, titles, bullets), no template probing, no figures, no "
+                              "page numbers, no fitting",
+            "baseline_template": "the given template used as a skin only: one fixed body layout for every planned "
+                                 "page, planned title into the title slot, planned bullets into the body at the "
+                                 "inherited size, no per-role layout, no fitting, no figures, no page numbers",
+            "skill": "probe_template -> plan_pages -> fill_slots with the given template",
+            "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
+            "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a "
+                                 "template-aware baseline is reported next to it and the gain is quoted against both",
+            "page_count_fix": "earlier rounds compared a five-slide baseline against an eight-slide skill on a "
+                              "48-cell table; the three missing pages were counted as failures, so part of the "
+                              "gap was page count. Both baselines now follow the same plan and the table is "
+                              "48 cells for every state",
+        },
+        "page_count": {
+            "planned": len(plan["pages"]),
+            "baseline_stock": baseline["slides"],
+            "baseline_template": template_base["slides"],
+            "skill": skill["slides"],
+        },
+        "states": {"baseline_stock": {key: value for key, value in baseline.items()
+                                      if key not in ("pages", "deviations")},
+                   "baseline_template": {key: value for key, value in template_base.items()
+                                         if key not in ("pages", "deviations")},
+                   "skill": {key: value for key, value in skill.items()
+                             if key not in ("pages", "deviations")},
+                   "delta_skill_minus_baseline_stock": delta},
+        "checks": {
+            "ids": CHECK_IDS,
+            "definition": {
+                "page_exists": "the planned page exists",
+                "layout_match": "slide layout name equals the planned layout name AND the page has no "
+                                "content-placement violation (title in the title slot, picture inside its "
+                                "picture placeholder)",
+                "title_match": "the title text equals the planned title",
+                "no_blocking": "the page has no blocking deviation",
+                "page_number": "the page carries its page number",
+                "figure_if_planned": "a planned figure page really carries a picture",
+            },
+            "baseline_stock": cell_score(baseline_rows),
+            "baseline_template": cell_score(template_rows),
+            "skill": cell_score(skill_rows),
+        },
+        "per_page": [
+            {"page": stock["page"], "role": stock["role"], "planned_layout": stock["planned_layout"],
+             "baseline_stock": {key: stock[key] for key in ("actual_layout", "checks", "passed", "cells")},
+             "baseline_template": {key: tmpl[key] for key in ("actual_layout", "checks", "passed", "cells")},
+             "skill": {key: skill_row[key] for key in ("actual_layout", "checks", "passed", "cells")}}
+            for stock, tmpl, skill_row in zip(baseline_rows, template_rows, skill_rows)
+        ],
+        "warning_ledger": warning_ledger(baseline, skill),
+        "warning_ledger_template_baseline": warning_ledger(template_base, skill),
+        "reading": {
+            "layout_match_rate": "share of planned pages whose layout name matches AND whose content sits in the right slot",
+            "figure_pages": "pages that actually carry an image",
+            "check_cells": "six checks x planned pages, identical denominator for all decks",
+            "warning_ledger": "each baseline warning with the same check's behaviour in the skill deck",
+            "wall_clock_sec": "the skill pays for probing, planning and fitting; the audit numbers are the point",
+        },
+    }
+    pptlib.write_json(out_path, report)
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="naive deck vs ppt-template-fitter")
+    parser.add_argument("template")
+    parser.add_argument("paper")
+    parser.add_argument("workdir")
+    parser.add_argument("--out", default="gain_report.json")
+    args = parser.parse_args(argv)
+    report = run(args.template, args.paper, args.workdir, args.out)
+    import json
+    print(json.dumps(report["states"], ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

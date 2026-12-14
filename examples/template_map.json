@@ -1,0 +1,1054 @@
+{
+  "layout_name_index": {
+    "Blank": 6,
+    "Comparison": 4,
+    "Content with Caption": 7,
+    "Picture with Caption": 8,
+    "Section Header": 2,
+    "Title Only": 5,
+    "Title and Vertical Text": 9,
+    "Two Content": 3,
+    "Vertical Title and Text": 10,
+    "封面": 0,
+    "正文页": 1
+  },
+  "layouts": [
+    {
+      "index": 0,
+      "master_index": 0,
+      "name": "封面",
+      "picture_placeholder": false,
+      "placeholder_count": 5,
+      "placeholders": [
+        {
+          "height_in": 1.608,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.75,
+          "name": "Title 1",
+          "top_in": 2.33,
+          "type": "CENTER_TITLE (3)",
+          "type_code": 3,
+          "width_in": 8.5
+        },
+        {
+          "height_in": 1.917,
+          "idx": 1,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 1.5,
+          "name": "Subtitle 2",
+          "top_in": 4.25,
+          "type": "SUBTITLE (4)",
+          "type_code": 4,
+          "width_in": 7.0
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 3",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 4",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 5",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "CENTER_TITLE",
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER",
+        "SUBTITLE"
+      ]
+    },
+    {
+      "index": 1,
+      "master_index": 0,
+      "name": "正文页",
+      "picture_placeholder": false,
+      "placeholder_count": 5,
+      "placeholders": [
+        {
+          "height_in": 1.25,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 4.95,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Content Placeholder 2",
+          "top_in": 1.75,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 3",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 4",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 5",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "DATE",
+        "FOOTER",
+        "OBJECT",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 2,
+      "master_index": 0,
+      "name": "Section Header",
+      "picture_placeholder": false,
+      "placeholder_count": 5,
+      "placeholders": [
+        {
+          "height_in": 1.49,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.79,
+          "name": "Title 1",
+          "top_in": 4.819,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 8.5
+        },
+        {
+          "height_in": 1.641,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.79,
+          "name": "Text Placeholder 2",
+          "top_in": 3.179,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 8.5
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 3",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 4",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 5",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 3,
+      "master_index": 0,
+      "name": "Two Content",
+      "picture_placeholder": false,
+      "placeholder_count": 6,
+      "placeholders": [
+        {
+          "height_in": 1.25,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 4.95,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Content Placeholder 2",
+          "top_in": 1.75,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 4.417
+        },
+        {
+          "height_in": 4.95,
+          "idx": 2,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 5.083,
+          "name": "Content Placeholder 3",
+          "top_in": 1.75,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 4.417
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 4",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 5",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 6",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "DATE",
+        "FOOTER",
+        "OBJECT",
+        "OBJECT",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 4,
+      "master_index": 0,
+      "name": "Comparison",
+      "picture_placeholder": false,
+      "placeholder_count": 8,
+      "placeholders": [
+        {
+          "height_in": 1.25,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 0.7,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Text Placeholder 2",
+          "top_in": 1.679,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 4.418
+        },
+        {
+          "height_in": 4.321,
+          "idx": 2,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Content Placeholder 3",
+          "top_in": 2.378,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 4.418
+        },
+        {
+          "height_in": 0.7,
+          "idx": 3,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 5.08,
+          "name": "Text Placeholder 4",
+          "top_in": 1.679,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 4.42
+        },
+        {
+          "height_in": 4.321,
+          "idx": 4,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 5.08,
+          "name": "Content Placeholder 5",
+          "top_in": 2.378,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 4.42
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 6",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 7",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 8",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "OBJECT",
+        "OBJECT",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 5,
+      "master_index": 0,
+      "name": "Title Only",
+      "picture_placeholder": false,
+      "placeholder_count": 4,
+      "placeholders": [
+        {
+          "height_in": 1.25,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 2",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 3",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 4",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 6,
+      "master_index": 0,
+      "name": "Blank",
+      "picture_placeholder": false,
+      "placeholder_count": 3,
+      "placeholders": [
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 1",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 2",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 3",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": false,
+      "types": [
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER"
+      ]
+    },
+    {
+      "index": 7,
+      "master_index": 0,
+      "name": "Content with Caption",
+      "picture_placeholder": false,
+      "placeholder_count": 6,
+      "placeholders": [
+        {
+          "height_in": 1.271,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.299,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 3.29
+        },
+        {
+          "height_in": 6.401,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.91,
+          "name": "Content Placeholder 2",
+          "top_in": 0.299,
+          "type": "OBJECT (7)",
+          "type_code": 7,
+          "width_in": 5.59
+        },
+        {
+          "height_in": 5.13,
+          "idx": 2,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Text Placeholder 3",
+          "top_in": 1.569,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 3.29
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 4",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 5",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 6",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "OBJECT",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 8,
+      "master_index": 0,
+      "name": "Picture with Caption",
+      "picture_placeholder": true,
+      "placeholder_count": 6,
+      "placeholders": [
+        {
+          "height_in": 0.62,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 1.96,
+          "name": "Title 1",
+          "top_in": 5.25,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 6.0
+        },
+        {
+          "height_in": 4.5,
+          "idx": 1,
+          "is_body": false,
+          "is_picture": true,
+          "is_title": false,
+          "left_in": 1.96,
+          "name": "Picture Placeholder 2",
+          "top_in": 0.67,
+          "type": "PICTURE (18)",
+          "type_code": 18,
+          "width_in": 6.0
+        },
+        {
+          "height_in": 0.88,
+          "idx": 2,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 1.96,
+          "name": "Text Placeholder 3",
+          "top_in": 5.87,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 6.0
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 4",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 5",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 6",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "PICTURE",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 9,
+      "master_index": 0,
+      "name": "Title and Vertical Text",
+      "picture_placeholder": false,
+      "placeholder_count": 5,
+      "placeholders": [
+        {
+          "height_in": 1.25,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 0.5,
+          "name": "Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 4.95,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Vertical Text Placeholder 2",
+          "top_in": 1.75,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 9.0
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 3",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 4",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 5",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    },
+    {
+      "index": 10,
+      "master_index": 0,
+      "name": "Vertical Title and Text",
+      "picture_placeholder": false,
+      "placeholder_count": 5,
+      "placeholders": [
+        {
+          "height_in": 6.399,
+          "idx": 0,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": true,
+          "left_in": 7.25,
+          "name": "Vertical Title 1",
+          "top_in": 0.3,
+          "type": "TITLE (1)",
+          "type_code": 1,
+          "width_in": 2.25
+        },
+        {
+          "height_in": 6.399,
+          "idx": 1,
+          "is_body": true,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Vertical Text Placeholder 2",
+          "top_in": 0.3,
+          "type": "BODY (2)",
+          "type_code": 2,
+          "width_in": 6.583
+        },
+        {
+          "height_in": 0.399,
+          "idx": 10,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 0.5,
+          "name": "Date Placeholder 3",
+          "top_in": 6.951,
+          "type": "DATE (16)",
+          "type_code": 16,
+          "width_in": 2.333
+        },
+        {
+          "height_in": 0.399,
+          "idx": 11,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 3.417,
+          "name": "Footer Placeholder 4",
+          "top_in": 6.951,
+          "type": "FOOTER (15)",
+          "type_code": 15,
+          "width_in": 3.167
+        },
+        {
+          "height_in": 0.399,
+          "idx": 12,
+          "is_body": false,
+          "is_picture": false,
+          "is_title": false,
+          "left_in": 7.167,
+          "name": "Slide Number Placeholder 5",
+          "top_in": 6.951,
+          "type": "SLIDE_NUMBER (13)",
+          "type_code": 13,
+          "width_in": 2.333
+        }
+      ],
+      "title_placeholder": true,
+      "types": [
+        "BODY",
+        "DATE",
+        "FOOTER",
+        "SLIDE_NUMBER",
+        "TITLE"
+      ]
+    }
+  ],
+  "masters": [
+    {
+      "index": 0,
+      "layout_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "name": "master0"
+    }
+  ],
+  "probe_rules": {
+    "placeholders": "idx, type, name and the geometry in inches, read from the template itself",
+    "role_matching": "name pattern (+3) and placeholder-type subset (+2); layout index only breaks ties",
+    "theme": "major/minor latin typeface and clrScheme read from theme1.xml"
+  },
+  "roles": {
+    "content": {
+      "alternatives": [
+        "Two Content",
+        "Content with Caption",
+        "Title and Vertical Text"
+      ],
+      "fallback": false,
+      "layout_index": 1,
+      "layout_name": "正文页",
+      "rule": "name pattern '正文|content|content and|列表|bullets|text' matched=True, placeholder types ['OBJECT', 'TITLE'] present=True"
+    },
+    "cover": {
+      "alternatives": [],
+      "fallback": false,
+      "layout_index": 0,
+      "layout_name": "封面",
+      "rule": "name pattern '封面|cover|title slide|标题幻灯片' matched=True, placeholder types ['CENTER_TITLE', 'SUBTITLE'] present=True"
+    },
+    "picture": {
+      "alternatives": [],
+      "fallback": false,
+      "layout_index": 8,
+      "layout_name": "Picture with Caption",
+      "rule": "name pattern '图片|picture|figure|图表' matched=True, placeholder types ['PICTURE', 'TITLE'] present=True"
+    },
+    "section": {
+      "alternatives": [
+        "正文页",
+        "Two Content",
+        "Comparison"
+      ],
+      "fallback": false,
+      "layout_index": 2,
+      "layout_name": "Section Header",
+      "rule": "name pattern '章节|section|divider|过渡' matched=True, placeholder types ['TITLE'] present=True"
+    }
+  },
+  "sha256": "2aa29bcc84a4466fe4735cc635a06c3d3220440976d7f6cf2892143f69f7ca70",
+  "slide_count": 0,
+  "slide_size_in": {
+    "height": 7.5,
+    "width": 13.333
+  },
+  "template": "C:\\Users\\王亮\\Doubao\\chats\\2026-12-14\\new-chat-3\\ppt-template-fitter\\examples\\template_example.pptx",
+  "theme": {
+    "colors": {
+      "scheme": {
+        "accent1": "4F81BD",
+        "accent2": "C0504D",
+        "accent3": "9BBB59",
+        "accent4": "8064A2",
+        "accent5": "4BACC6",
+        "accent6": "F79646",
+        "dk1": "windowText",
+        "dk2": "1F497D",
+        "folHlink": "800080",
+        "hlink": "0000FF",
+        "lt1": "window",
+        "lt2": "EEECE1"
+      },
+      "source": "theme1.xml a:clrScheme"
+    },
+    "fonts": {
+      "major": "Calibri",
+      "minor": "Calibri",
+      "source": "theme1.xml a:fontScheme"
+    }
+  }
+}
