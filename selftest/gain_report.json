@@ -48,7 +48,7 @@
     "planned": 8,
     "skill": 8
   },
-  "paper": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\paper.md",
+  "paper": "selftest/_tmp/gain5/paper.md",
   "per_page": [
     {
       "baseline_stock": {
@@ -413,7 +413,7 @@
   "states": {
     "baseline_stock": {
       "blocking": 1,
-      "deck": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\work\\baseline\\naive_deck.pptx",
+      "deck": "selftest/_tmp/gain5/work/baseline/naive_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.0,
@@ -429,7 +429,7 @@
     },
     "baseline_template": {
       "blocking": 1,
-      "deck": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\work\\baseline\\template_deck.pptx",
+      "deck": "selftest/_tmp/gain5/work/baseline/template_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.75,
@@ -454,7 +454,7 @@
     },
     "skill": {
       "blocking": 0,
-      "deck": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\work\\skill\\paper_deck.pptx",
+      "deck": "selftest/_tmp/gain5/work/skill/paper_deck.pptx",
       "figure_pages": 1,
       "inheritance_ratio_mean": 0.512,
       "layout_match_rate": 1.0,
@@ -469,7 +469,7 @@
       "warnings": 0
     }
   },
-  "template": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\template.pptx",
+  "template": "selftest/_tmp/gain5/template.pptx",
   "warning_ledger": [
     {
       "check": "layout_name",
@@ -730,5 +730,5 @@
       "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
     }
   ],
-  "workdir": "C:\\Users\\王亮\\AppData\\Local\\Temp\\pptfit-gain5\\work"
+  "workdir": "selftest/_tmp/gain5/work"
 }

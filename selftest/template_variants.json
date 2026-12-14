@@ -11,7 +11,7 @@
     {
       "content": 1,
       "cover": 0,
-      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\dup_body.pptx",
+      "file": "selftest/_tmp/probe_variants/dup_body.pptx",
       "picture": 8,
       "roles": {
         "content": [
@@ -40,7 +40,7 @@
     {
       "content": 1,
       "cover": 0,
-      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\no_picture.pptx",
+      "file": "selftest/_tmp/probe_variants/no_picture.pptx",
       "picture": null,
       "roles": {
         "content": [
@@ -69,7 +69,7 @@
     {
       "content": 1,
       "cover": 0,
-      "file": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-probe-variants\\empty_all.pptx",
+      "file": "selftest/_tmp/probe_variants/empty_all.pptx",
       "picture": 8,
       "roles": {
         "content": [

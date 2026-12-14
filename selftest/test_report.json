@@ -341,7 +341,7 @@
   ],
   "generated_at": "2026-12-14T22:39:48",
   "negative_control": {
-    "deck": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-fitter-selftest-o6zarkr6\\negative_control\\clean.pptx",
+    "deck": "selftest/_tmp/selftest_run/negative_control/clean.pptx",
     "reading": "each mutation breaks one thing and the same batch_check must fire the matching check; a miss means the ruler is short and every 0-warning claim is void",
     "rows": [
       {
@@ -545,5 +545,5 @@
       "wrapped_case_present": true
     }
   },
-  "workdir": "C:\\Users\\王亮\\AppData\\Local\\Temp\\ppt-fitter-selftest-o6zarkr6"
+  "workdir": "selftest/_tmp/selftest_run"
 }
