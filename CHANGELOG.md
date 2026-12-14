@@ -1,6 +1,11 @@
 # 版本记录
 
-## v0.11 — 第八轮（当前）
+## v0.11.1 — 文档更正（当前）
+
+- `AUDIT_RESPONSE.md`：生态贡献推广 1/3 的理由改为“仓库已公开且可匿名访问，但平台目录内是否能发现该仓库未验证，推广暂按 1/3 计”；总分仍 86.0。
+- 只改文档句子，不碰脚本、90 格矩阵、自测数字；对应公开仓库 tag `v0.11.1`。
+
+## v0.11 — 第八轮
 
 - `render_diff.py`：`manifest_candidates()` 枚举 `BOHRIUM_RESOURCES`、工作目录、`/app`、`/app/work`、`/skills`、`/` 下的清单；`environment.probe_log[]` 逐条记 `ok` / `no_such_file` 与绝对路径。
 - `compliance_check.py`：12 KB 只写 `warnings[].scan="skill_md_suggestion"`，不影响 `ok`；平台硬限仍是 50 文件 / 500 KB / 2 MB。
