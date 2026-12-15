@@ -1,6 +1,10 @@
 # 使用说明
 
-所有命令都在包根目录执行。Python 3.10+，依赖 `python-pptx`、`Pillow`；导出比对另外需要 `PyMuPDF`，Windows 上还需要 `pywin32`（PowerPoint COM）。缺哪个，对应的能力就写 `unknown`，不会中断其余步骤。
+所有命令都在包根目录执行。Python 3.13 实测；直接依赖固定在 `requirements.txt`：`python-pptx==1.0.2`、`PyMuPDF==2.2`、`matplotlib==3.11.2`、`numpy==2.5.5`、`Pillow==13.0.0`、`lxml==6.2.1`。导出比对默认用 `PyMuPDF`；Windows 的 PowerPoint COM 还需要 `pywin32`，它不在必需依赖内，缺省走 LibreOffice。
+
+```text
+python -m pip install -r requirements.txt
+```
 
 ## 场景一：一条命令做完
 
@@ -14,36 +18,38 @@ python run_pipeline.py <template.pptx> <paper.md> <out_dir> [--case-id ID] [--co
 status=pass pages=8 failures=0 uncertainties=0
 ```
 
-`out_dir` 下会得到：
+`out_dir` 下只留两个文件：
 
 ```
-deck.pptx  template_map.json  page_plan.json  fill_log.json
-deck_check.json  render_diff.json  deck.pdf  result.json
+presentation.pptx  result.json
 ```
 
-`result.json` 的骨架：
+中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`ooxml_chain.json`、`render_diff.json`、`render/`、`gain_report.json`。`result.json` 先写骨架，异常也保留。`result.json` 的骨架：
 
 ```json
 {
   "case_id": "demo",
-  "status": "pass",
-  "pages": [{"page": 1, "role": "cover", "layout": "封面", "render": "matched", "render_text_coverage": 1.0}],
+  "status": "running",
+  "pptx": "/app/output/presentation.pptx",
+  "page_count": null,
+  "page_count_source": "unmeasured",
+  "pages": [],
   "failures": [],
   "uncertainties": [],
-  "all_pass": true,
-  "elapsed_sec": 8.4,
-  "environment": {"python": "3.13.16", "converter": "powerpoint-com"}
+  "all_pass": false
 }
 ```
 
 ## 场景二：分步跑，逐步看
 
 ```
-python probe_template.py template.pptx --out out/template_map.json
-python plan_pages.py paper.md out/template_map.json --out out/page_plan.json
-python fill_slots.py template.pptx paper.md out/deck.pptx --map out/template_map.json --plan out/page_plan.json
-python batch_check.py out/deck.pptx --plan out/page_plan.json --map out/template_map.json --log out/fill_log.json --out out/deck_check.json
-python render_diff.py out/deck.pptx out --out out/render_diff.json
+python probe_template.py template.pptx --out work/template_map.json
+python plan_pages.py paper.md work/template_map.json --out work/page_plan.json
+python fill_slots.py template.pptx paper.md work/presentation.pptx --map work/template_map.json --plan work/page_plan.json
+python batch_check.py work/presentation.pptx --plan work/page_plan.json --map work/template_map.json --log work/fill_log.json --out work/deck_check.json
+python deviation_report.py work/presentation.pptx --plan work/page_plan.json --map work/template_map.json --log work/fill_log.json --out work/page_deviations.json
+python ooxml_verify.py work/presentation.pptx --out work/ooxml_chain.json
+python render_diff.py work/presentation.pptx work/render --out work/render_diff.json
 ```
 
 分步跑的好处：`page_plan.json` 可以手改成想要的分页，再交给 `fill_slots.py`；`batch_check.py` 可以单独拿去审一份人工做的稿子（`--plan`/`--map`/`--log` 都可省）。
@@ -51,7 +57,7 @@ python render_diff.py out/deck.pptx out --out out/render_diff.json
 ## 场景三：只想要体检报告
 
 ```
-python batch_check.py deck.pptx --out deck_check.json
+python batch_check.py presentation.pptx --out deck_check.json
 ```
 
 没有计划文件时，版式一致性、标题一致性与图号断档这三项会写 `null` 或跳过，其余检查（溢出、越界、比例、页码、重叠、空占位符）照常给结论。
@@ -107,9 +113,9 @@ python batch_check.py deck.pptx --out deck_check.json
 ## 自检与合规
 
 ```
-python selftest/run_selftest.py            # 两案例 × 三次；--keep 保留产物
-python baseline_compare.py template.pptx paper.md out --out selftest/gain_report.json
-python compliance_check.py . --report compliance_report.json
+python selftest/run_selftest.py --out /tmp/ppt-template-fitter-test_report.json
+python baseline_compare.py template.pptx paper.md out --out /tmp/ppt-template-fitter-gain_report.json
+python compliance_check.py . --report /tmp/ppt-template-fitter-compliance_report.json
 ```
 
-`run_selftest.py` 的判定口径是**幂等**而非"字节相同"：pptx 是 zip，写入时间戳会让字节不同，所以比较 `deck_fingerprint`（版式名、每个形状的 id/位置/尺寸、全部文字）。
+`run_selftest.py` 的判定口径是**幂等**而非"字节相同"：pptx 是 zip，写入时间戳会让字节不同，所以比较 `deck_fingerprint`（版式名、每个形状的 id/位置/尺寸、全部文字）。上述命令只写包外临时路径；运行前后包内文件数与总字节不变。

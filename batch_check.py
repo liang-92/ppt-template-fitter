@@ -378,15 +378,21 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
         # footer / page number
         page_number_found = False
         footer_found = False
+        native_field_found = bool(slide.element.findall(
+            ".//{http://schemas.openxmlformats.org/drawingml/2006/main}fld[@type='slidenum']"))
         for text in _text(slide.shapes):
             if text.strip() == str(index):
                 page_number_found = True
             if len(text.strip()) > 8:
                 footer_found = True
-        record["footer"] = {"page_number": page_number_found, "footer_text": footer_found}
+        record["footer"] = {"page_number": page_number_found, "footer_text": footer_found,
+                            "page_number_field": native_field_found}
         if not page_number_found:
             record["deviations"].append({"check": "footer", "level": "warning",
                                          "detail": "no page number text on the slide"})
+        if page_number_found and not native_field_found:
+            record["deviations"].append({"check": "footer_field", "level": "warning",
+                                         "detail": "page number is literal text, not a native a:fld slidenum field"})
 
         # title / body overlap
         if title_shape is not None:

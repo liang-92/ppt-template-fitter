@@ -42,11 +42,11 @@
 
 ## 七、幂等是字节级
 
-同一输入跑两次，`deck.pptx` 的 sha256 相同：保存后由 `pptlib.normalise_package()` 重打包，zip 成员时间戳固定 1980-01-01、core properties 固定 2020-01-01。`selftest/test_report.json` 里 `byte_identical` 与 `idempotent` 都记录，本案例两者均为 true。若某天不同，先查 LibreOffice 版本是否变了——PDF 是它的产物，PDF 不进对比，但 `render_diff` 的页数会受影响。
+同一输入跑两次，`presentation.pptx` 的 sha256 相同：保存后由 `pptlib.normalise_package()` 重打包，zip 成员时间戳固定 1980-01-01、core properties 固定 2020-01-01。自测报告与增益报告写包外，不随包提交；报告里的 `byte_identical` 与 `idempotent` 在本案例均为 true。若某天不同，先查 LibreOffice 版本是否变了——PDF 是它的产物，PDF 不进对比，但 `render_diff` 的页数会受影响。
 
 ## 八、规模
 
-资源上限按平台契约：≤50 个文本文件、单文件 ≤500 KB、总计 ≤2 MB、`SKILL.md` ≤8 KB、无二进制。示例模板与配图不入包，由 `examples/build_example_template.py` 在运行时生成——这既是合规要求，也保证示例永远与代码同步。
+资源上限按平台契约：≤50 个文本文件、单文件 ≤500 KB、总计 ≤2 MB、无二进制。`SKILL.md` 的 12 KB 是自设可读性建议，不是平台硬限。示例模板与配图不入包，由 `examples/build_example_template.py` 在运行时生成——这既是合规要求，也保证示例永远与代码同步。
 ## 八、改编模式能保证什么、不能保证什么
 
 `--adapt` 能保证：页数与页序不变、每页标题与段落文本逐字不变、图片二进制不变（按 sha256 比对）、版式换成目标模板的对应版式。不能保证：源 deck 里手工拖出来的浮动文本框会保留原来的位置——它的文字会进入正文占位符（内容不丢，签名可比对），但版式重排后位置由模板决定。改编报告用 `floating_text_shapes.before/after` 记录这类形状的数量，`0/0` 表示整份 deck 全部由占位符承载，此时位置也一并重排。

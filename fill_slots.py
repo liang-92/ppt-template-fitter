@@ -26,6 +26,7 @@ import sys
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
 import fit_text
@@ -85,20 +86,39 @@ def find_placeholder(slide, predicate):
     return None
 
 
+def _families(value):
+    """Normalise a theme family entry to latin/ea/cs.
+
+    `value` may be the new dict or the old single string; ea/cs fall back to
+    latin only for the run, and the fallback is recorded in fill_log.json.
+    """
+    if isinstance(value, dict):
+        latin = value.get("latin") or value.get("ea") or value.get("cs") or SUB_FONT_FALLBACK
+        return {"latin": latin, "ea": value.get("ea") or latin, "cs": value.get("cs") or latin}
+    latin = value or SUB_FONT_FALLBACK
+    return {"latin": latin, "ea": latin, "cs": latin}
+
+
 def apply_font(run, family, size_pt, bold=False, color=None):
     run.font.size = Pt(size_pt)
     run.font.bold = bold
-    run.font.name = family
+    families = _families(family)
+    run.font.name = families["latin"]
     if color is not None:
         run.font.color.rgb = color
-    # East Asian typeface must be set explicitly or PowerPoint falls back
+    # East Asian and complex-script typefaces must be set explicitly or
+    # PowerPoint falls back for those runs. The theme's three slots are written
+    # separately; an empty slot is filled from latin at run level, never by
+    # rewriting theme1.xml.
     rpr = run._r.get_or_add_rPr()
-    for tag in ("a:ea", "a:cs"):
-        element = rpr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}" + tag.split(":")[1])
+    for tag, key in (("latin", "latin"), ("ea", "ea"), ("cs", "cs")):
+        element = rpr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}" + tag)
         if element is None:
             from lxml import etree
-            element = etree.SubElement(rpr, "{http://schemas.openxmlformats.org/drawingml/2006/main}" + tag.split(":")[1])
-        element.set("typeface", family)
+            element = etree.SubElement(
+                rpr, "{http://schemas.openxmlformats.org/drawingml/2006/main}" + tag)
+        element.set("typeface", families[key])
+    return families
 
 
 def _add_line_break(paragraph):
@@ -264,9 +284,74 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
     return picture
 
 
+def _add_native_slide_number(paragraph, page_index, family, size_pt, color=None):
+    """Append a real DrawingML slide-number field, not the literal text.
+
+    The field is `<a:fld type="slidenum">`; PowerPoint updates it when pages are
+    inserted or reordered. A plain text box would freeze the number and is the
+    defect this replaces.
+    """
+    families = _families(family)
+    paragraph.alignment = PP_ALIGN.RIGHT
+    field = paragraph._p.makeelement(qn("a:fld"), {})
+    field.set("id", "{00000000-0000-0000-0000-%012d}" % int(page_index))
+    field.set("type", "slidenum")
+    rpr = field.makeelement(qn("a:rPr"), {})
+    rpr.set("lang", "en-US")
+    rpr.set("sz", str(int(round(size_pt * 100))))
+    if color is not None:
+        fill = rpr.makeelement(qn("a:solidFill"), {})
+        srgb = fill.makeelement(qn("a:srgbClr"), {"val": str(color)})
+        fill.append(srgb)
+        rpr.append(fill)
+    for tag, key in (("a:latin", "latin"), ("a:ea", "ea"), ("a:cs", "cs")):
+        node = rpr.makeelement(qn(tag), {"typeface": families[key]})
+        rpr.append(node)
+    field.append(rpr)
+    text = field.makeelement(qn("a:t"), {})
+    text.text = str(page_index)
+    field.append(text)
+    paragraph._p.append(field)
+    return field
+
+
+def _placeholder_of_type(slide, marker):
+    for placeholder in slide.placeholders:
+        if marker in str(placeholder.placeholder_format.type):
+            return placeholder
+    return None
+
+
+def add_page_number(slide, page_index, theme, log, sizes):
+    """Place only the native slide-number field; no footer sentence."""
+    number_placeholder = _placeholder_of_type(slide, "SLIDE_NUMBER")
+    if number_placeholder is not None:
+        number_box = number_placeholder
+        number_origin = "placeholder"
+    else:
+        number = box_for("page_number", sizes["width"], sizes["height"])
+        number_box = slide.shapes.add_textbox(number["left"], number["top"],
+                                               number["width"], number["height"])
+        number_origin = "textbox"
+    number_frame = number_box.text_frame
+    number_frame.word_wrap = True
+    number_frame.text = ""
+    _add_native_slide_number(number_frame.paragraphs[0], page_index, theme["minor"], 10,
+                             color=RGBColor(0x70, 0x70, 0x70))
+    log["page_number"] = {"page": page_index, "source": number_origin,
+                          "field": "a:fld type=slidenum", "size_pt": 10}
+    return number_box
+
+
 def add_footer(slide, page_index, paper_title, theme, log, sizes):
     footer = box_for("footer", sizes["width"], sizes["height"])
-    box = slide.shapes.add_textbox(footer["left"], footer["top"], footer["width"], footer["height"])
+    footer_placeholder = _placeholder_of_type(slide, "FOOTER")
+    if footer_placeholder is not None:
+        box = footer_placeholder
+        origin = "placeholder"
+    else:
+        box = slide.shapes.add_textbox(footer["left"], footer["top"], footer["width"], footer["height"])
+        origin = "textbox"
     frame = box.text_frame
     frame.word_wrap = True
     frame.text = ""
@@ -274,16 +359,13 @@ def add_footer(slide, page_index, paper_title, theme, log, sizes):
     run.text = paper_title[:48]
     apply_font(run, theme["minor"], 10, color=RGBColor(0x70, 0x70, 0x70))
 
-    number = box_for("page_number", sizes["width"], sizes["height"])
-    number_box = slide.shapes.add_textbox(number["left"], number["top"], number["width"], number["height"])
-    number_frame = number_box.text_frame
-    number_frame.text = ""
-    number_paragraph = number_frame.paragraphs[0]
-    number_paragraph.alignment = PP_ALIGN.RIGHT
-    number_run = number_paragraph.add_run()
-    number_run.text = str(page_index)
-    apply_font(number_run, theme["minor"], 10, color=RGBColor(0x70, 0x70, 0x70))
-    log["footer"] = {"text": paper_title[:48], "page_number": page_index, "size_pt": 10}
+    number_placeholder = _placeholder_of_type(slide, "SLIDE_NUMBER")
+    number_origin = "placeholder" if number_placeholder is not None else "textbox"
+    add_page_number(slide, page_index, theme, log, sizes)
+    log["footer"] = {"text": paper_title[:48], "page_number": page_index,
+                     "size_pt": 10, "footer_source": origin,
+                     "page_number_source": number_origin,
+                     "page_number_field": "a:fld type=slidenum"}
 
 
 def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, keep_template_slides=False):
@@ -305,8 +387,16 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
     if not keep_template_slides:
         removed = clear_slides(prs)
 
-    theme = {"major": (map_data["theme"]["fonts"].get("major") or SUB_FONT_FALLBACK),
-             "minor": (map_data["theme"]["fonts"].get("minor") or SUB_FONT_FALLBACK)}
+    theme_fonts = map_data["theme"]["fonts"]
+    theme = {
+        "major": theme_fonts.get("major_families") or {"latin": theme_fonts.get("major") or SUB_FONT_FALLBACK,
+                                                       "ea": theme_fonts.get("major") or SUB_FONT_FALLBACK,
+                                                       "cs": theme_fonts.get("major") or SUB_FONT_FALLBACK},
+        "minor": theme_fonts.get("minor_families") or {"latin": theme_fonts.get("minor") or SUB_FONT_FALLBACK,
+                                                       "ea": theme_fonts.get("minor") or SUB_FONT_FALLBACK,
+                                                       "cs": theme_fonts.get("minor") or SUB_FONT_FALLBACK},
+    }
+    theme = {key: _families(value) for key, value in theme.items()}
 
     log = {"template": os.path.abspath(template_path), "paper": os.path.abspath(paper_path),
            "output": os.path.abspath(out_path), "template_slides_removed": removed,

@@ -1,7 +1,7 @@
-"""run_selftest.py -- build two stress decks, run each three times, prove stability.
+"""run_selftest.py -- build stress decks, run each three times, prove stability.
 
 CLI
-    python selftest/run_selftest.py [--out selftest/test_report.json] [--repeat 3] [--workdir DIR] [--keep]
+    python selftest/run_selftest.py [--out /tmp/ppt-template-fitter-test_report.json] [--repeat 3] [--workdir DIR] [--keep]
 
 Cases
     case_01_normal            示例模板（改名版式）+ 示例论文，正常路径
@@ -10,6 +10,11 @@ Cases
                               用来验证"缺什么就记什么"，而不是崩掉
     case_03_fixed_12          case 固定 12 页的论文：公式只给 8 页，必须精确拆到 12
     case_04_adapt_deck        给定一份 8 页错版式 deck：只改版式，逐页内容签名不变
+    case_05_target_6_compact  目标 6 页、初始计划 8 页：删目录页 + 合并相邻小节，
+                              断言 PDF 页数、result.page_count 与 pages 长度一致
+    case_06_target_6_infeasible
+                              目标 6 页、每节 5 条要点：不能合并到 6 页，
+                              断言 status 不是 pass，且 failures/limits 写明原因
 
 Each run lands in the same directory, so a second run must overwrite cleanly.
 Idempotency is judged on `pptlib.deck_fingerprint` (layout, geometry, text),
@@ -103,6 +108,20 @@ def build_twelve_page_paper(path):
     for heading, bullets in sections:
         lines.extend([f"## {heading}", ""])
         lines.extend(f"- {item}" for item in bullets)
+        lines.append("")
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines))
+    return path
+
+
+def build_six_section_paper(path, bullets_per_section):
+    """Six sections, no figures: the plan needs cover + outline + six pages."""
+    sections = ["背景", "方法", "结果", "讨论", "验证", "结论"]
+    lines = ["# 目标页数回归样例", "", "作者：测试", ""]
+    for index, heading in enumerate(sections):
+        lines.extend([f"## {heading}", ""])
+        for bullet in range(bullets_per_section):
+            lines.append(f"- 第{index + 1}节第{bullet + 1}条要点，内容保持不丢失")
         lines.append("")
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines))
@@ -215,19 +234,25 @@ def build_stress_paper(path, figure_dir):
     return path
 
 
-def run_case(case_dir, template_path, paper_path, repeat, expect, slide_count=None, adapt_source=None):
+def run_case(case_dir, template_path, paper_path, repeat, expect, slide_count=None, adapt_source=None,
+             repeat_override=None):
+    if repeat_override is not None:
+        repeat = repeat_override
     runs = []
     for index in range(1, repeat + 1):
         out_dir = os.path.join(case_dir, f"run{index}")
         started = time.time()
         try:
             result = run_pipeline.run(template_path, paper_path, out_dir,
-                                      slide_count=slide_count, adapt_source=adapt_source)
+                                      slide_count=slide_count, adapt_source=adapt_source,
+                                      baseline=False,
+                                      work_dir=os.path.join(os.path.dirname(out_dir),
+                                                            f"work_run{index}"))
             error = None
         except Exception as exc:  # pragma: no cover
             result = {}
             error = f"{exc}\n{traceback.format_exc()[-600:]}"
-        deck = os.path.join(out_dir, "deck.pptx")
+        deck = os.path.join(out_dir, "presentation.pptx")
         check_path = result.get("deck_check")
         deck_summary = {}
         if check_path and os.path.isfile(check_path):
@@ -237,8 +262,15 @@ def run_case(case_dir, template_path, paper_path, repeat, expect, slide_count=No
             "error": error,
             "status": result.get("status"),
             "pages": len(result.get("pages") or []),
+            "page_count": result.get("page_count"),
+            "page_count_source": result.get("page_count_source"),
+            "page_count_match": result.get("page_count_match"),
             "slide_count_target": result.get("slide_count_target"),
             "slide_count_actual": result.get("slide_count_actual"),
+            "slide_count_feasible": result.get("slide_count_feasible"),
+            "slide_count_adjustments": result.get("slide_count_adjustments"),
+            "failure_checks": [item.get("check") for item in (result.get("failures") or [])],
+            "limits": result.get("limits"),
             "content_preserved": (result.get("adapt") or {}).get("content_preserved"),
             "layout_changes": (result.get("adapt") or {}).get("layout_changes"),
             "failures": len(result.get("failures") or []),
@@ -259,11 +291,27 @@ def run_case(case_dir, template_path, paper_path, repeat, expect, slide_count=No
     fingerprints = {item["deck_fingerprint"] for item in runs}
     statuses = {item["status"] for item in runs}
     idempotent = len(fingerprints) == 1 and len(statuses) == 1 and None not in fingerprints
-    expectation_met = statuses == {expect["status"]} if expect.get("status") else None
-    if expectation_met is not None and expect.get("min_pages") is not None:
+    expectation_met = True
+    if expect.get("status"):
+        expectation_met = statuses == {expect["status"]}
+    if expect.get("status_not_pass"):
+        expectation_met = expectation_met and all(item["status"] != "pass" for item in runs)
+    if expect.get("min_pages") is not None:
         expectation_met = expectation_met and all(item["pages"] >= expect["min_pages"] for item in runs)
-    if expectation_met is not None and expect.get("pages_exact") is not None:
+    if expect.get("pages_exact") is not None:
         expectation_met = expectation_met and all(item["pages"] == expect["pages_exact"] for item in runs)
+    if expect.get("page_count") is not None:
+        expectation_met = expectation_met and all(item["page_count"] == expect["page_count"] for item in runs)
+    if expect.get("page_count_matches_pages"):
+        expectation_met = expectation_met and all(
+            item["page_count"] is not None and item["page_count"] == item["pages"] for item in runs)
+    if expect.get("failure_check"):
+        expectation_met = expectation_met and all(
+            expect["failure_check"] in (item["failure_checks"] or []) for item in runs)
+    if expect.get("limits_present"):
+        expectation_met = expectation_met and all(bool(item["limits"]) for item in runs)
+    if not any(key != "note" for key in expect):
+        expectation_met = None
     if expectation_met is not None and expect.get("content_delivery") is not None:
         expectation_met = expectation_met and all(
             (item["content_delivery_rate"] or 0) >= expect["content_delivery"] for item in runs)
@@ -289,9 +337,23 @@ def run_case(case_dir, template_path, paper_path, repeat, expect, slide_count=No
     }
 
 
+def package_snapshot():
+    """Count the files that would ship: no caches, no temporary run directories."""
+    files = []
+    for base, dirs, names in os.walk(PACKAGE):
+        dirs[:] = sorted(d for d in dirs if d not in
+                         {".git", "__pycache__", ".pytest_cache", "_tmp", "dist"})
+        for name in names:
+            if name.endswith((".pyc", ".pyo")):
+                continue
+            files.append(os.path.join(base, name))
+    return {"files": len(files), "bytes": sum(os.path.getsize(path) for path in files)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="two stress decks, three runs each")
-    parser.add_argument("--out", default=os.path.join(HERE, "test_report.json"))
+    parser.add_argument("--out", default=os.path.join(tempfile.gettempdir(),
+                                                      "ppt-template-fitter-test_report.json"))
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--workdir", default=None)
     parser.add_argument("--keep", action="store_true")
@@ -301,9 +363,12 @@ def main(argv=None):
     assets = os.path.join(workdir, "assets")
     os.makedirs(assets, exist_ok=True)
 
+    before_examples = package_snapshot()
     normal_template = build_normal_template(os.path.join(assets, "template_normal.pptx"))
     minimal_template = build_minimal_template(os.path.join(assets, "template_minimal.pptx"))
     normal_paper = stage_example_paper(assets)
+    after_examples = package_snapshot()
+    example_untouched = before_examples == after_examples
     stress_paper = build_stress_paper(os.path.join(assets, "paper_stress.md"), assets)
 
     cases = []
@@ -337,6 +402,27 @@ def main(argv=None):
                        adapt_source=starter)
     cases.append(dict(adapted, case_id="case_04_adapt_deck"))
 
+    compact_paper = build_six_section_paper(os.path.join(assets, "paper_compact.md"), 1)
+    compact = run_case(os.path.join(workdir, "case_05_target_6_compact"), normal_template, compact_paper,
+                       args.repeat,
+                       {"status": "pass", "pages_exact": 6, "page_count": 6,
+                        "page_count_matches_pages": True, "content_delivery": 1.0,
+                        "note": "目标 6 页、初始计划 8 页：先删目录页，再合并两个相邻小节，"
+                                "所有要点保留；PDF 页数、result.page_count 与 pages 长度必须一致"},
+                       slide_count=6, repeat_override=1)
+    cases.append(dict(compact, case_id="case_05_target_6_compact"))
+
+    tight_paper = build_six_section_paper(os.path.join(assets, "paper_tight.md"), 5)
+    tight = run_case(os.path.join(workdir, "case_06_target_6_infeasible"), normal_template, tight_paper,
+                     args.repeat,
+                     {"status_not_pass": True, "pages_exact": 7, "page_count": 7,
+                      "page_count_matches_pages": True, "failure_check": "slide_count_infeasible",
+                      "limits_present": True,
+                      "note": "目标 6 页、每节 5 条要点：合并任两节都会超过每页 5 条上限，"
+                              "必须如实报 blocking，不能自报 pass"},
+                     slide_count=6, repeat_override=1)
+    cases.append(dict(tight, case_id="case_06_target_6_infeasible"))
+
     summary = {
         "cases": len(cases),
         "repeat": args.repeat,
@@ -346,8 +432,10 @@ def main(argv=None):
         "decks_produced": sum(1 for case in cases if case["runs"][-1]["deck_fingerprint"]),
         "converters_used": sorted({run["converter"] for case in cases for run in case["runs"]
                                    if run["converter"]}),
+        "package_files": before_examples["files"],
+        "package_unchanged_after_example": example_untouched,
         "ok": all(case["idempotent"] for case in cases) and
-              all(case["expectation_met"] for case in cases),
+              all(case["expectation_met"] for case in cases) and example_untouched,
     }
 
     # negative control: break the clean deck five ways and require the same
@@ -449,6 +537,24 @@ def main(argv=None):
         "cases": cases,
         "negative_control": control,
     }
+    # The report ships inside the zip: replace build-machine paths with a stable
+    # relative root, never leave a build-machine path in the package.
+    replacements = [
+        (os.path.abspath(workdir), "selftest/_tmp/selftest_run"),
+        (workdir, "selftest/_tmp/selftest_run"),
+    ]
+
+    def clean(value):
+        if isinstance(value, dict):
+            return {key: clean(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [clean(item) for item in value]
+        if isinstance(value, str):
+            for source, target in replacements:
+                value = value.replace(source, target)
+        return value
+
+    report = clean(report)
     output = args.out if os.path.isabs(args.out) else os.path.join(PACKAGE, args.out)
     pptlib.write_json(output, report)
     if not args.keep:

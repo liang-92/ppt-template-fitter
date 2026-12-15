@@ -506,16 +506,17 @@ def pdf_pages_by_pymupdf(pdf_path):
     if pymupdf is None:
         return None, None, "PyMuPDF not importable"
     document = pymupdf.open(pdf_path)
+    page_count = document.page_count
     texts = [page.get_text("text") or "" for page in document]
     boxes = [[round(document[i].rect.width, 2), round(document[i].rect.height, 2)]
-             for i in range(document.page_count)]
+             for i in range(page_count)]
     # get_images() lists the page's resource dictionary, which LibreOffice shares
     # across pages (every page then "has" the one picture). get_image_info()
     # lists what is actually drawn on the page - the only number comparable to
     # the count of picture shapes in the pptx.
-    images = [len(document[i].get_image_info()) for i in range(document.page_count)]
+    images = [len(document[i].get_image_info()) for i in range(page_count)]
     document.close()
-    return texts, {"boxes": boxes, "images": images}, "pymupdf"
+    return texts, {"boxes": boxes, "images": images, "page_count": page_count}, "pymupdf"
 
 
 def slide_text(slide):
@@ -524,6 +525,69 @@ def slide_text(slide):
         if shape.has_text_frame and shape.text_frame.text.strip():
             chunks.append(shape.text_frame.text)
     return "\n".join(chunks)
+
+
+def _png_stats(path):
+    """Ink and edge measurements from the rendered page, not from the pptx."""
+    try:
+        from PIL import Image
+        import numpy as np
+        with Image.open(path) as image:
+            image = image.convert("RGB")
+            pixels = np.asarray(image)
+            ink = np.any(pixels < 245, axis=2)
+            ink_ratio = round(float(ink.mean()), 4)
+            edge = bool(ink[0, :].any() or ink[-1, :].any()
+                        or ink[:, 0].any() or ink[:, -1].any())
+            return {"width": image.width, "height": image.height,
+                    "ink_ratio": ink_ratio, "edge_ink": edge}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def render_pngs(pdf_path, png_dir):
+    """Render each PDF page to PNG with PyMuPDF, else pdftoppm.
+
+    LibreOffice/PowerPoint produces the PDF; this step turns that PDF into page
+    images a human can inspect. The engine is recorded so a missing dependency
+    is visible, not hidden.
+    """
+    os.makedirs(png_dir, exist_ok=True)
+    pages = []
+    engine = None
+    pymupdf = pymupdf_module()
+    if pymupdf is not None:
+        try:
+            document = pymupdf.open(pdf_path)
+            for index in range(document.page_count):
+                pixmap = document[index].get_pixmap(dpi=110)
+                name = f"page-{index + 1:02d}.png"
+                target = os.path.join(png_dir, name)
+                pixmap.save(target)
+                stats = _png_stats(target)
+                pages.append({"page": index + 1, "file": os.path.join("png", name), **stats})
+            document.close()
+            engine = "PyMuPDF PDF page render"
+        except Exception as exc:
+            pages = []
+            engine = f"PyMuPDF failed: {exc}"
+    if not pages:
+        binary = shutil.which("pdftoppm") or shutil.which("pdftoppm.exe")
+        if binary:
+            prefix = os.path.join(png_dir, "page")
+            try:
+                subprocess.run([binary, "-r", "110", "-png", pdf_path, prefix],
+                               check=True, capture_output=True, timeout=300)
+                for name in sorted(item for item in os.listdir(png_dir) if item.endswith(".png")):
+                    page_number = int(re.search(r"(\d+)", name).group(1)) if re.search(r"(\d+)", name) else 0
+                    target = os.path.join(png_dir, name)
+                    pages.append({"page": page_number, "file": os.path.join("png", name),
+                                  **_png_stats(target)})
+                engine = "Poppler pdftoppm PDF page render"
+            except Exception as exc:
+                engine = f"pdftoppm failed: {exc}"
+    return {"engine": engine or "none", "pages": pages,
+            "ok": bool(pages) and all(page.get("ink_ratio", 0) > 0.0004 for page in pages)}
 
 
 def slide_title_lines(slide):
@@ -603,13 +667,20 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
                 "text_reader_attempts": reader_attempts,
                 "reason": text_reader or "no PDF text reader available"}
 
+    # The actual PDF page count is the authority. Text extraction can return a
+    # trailing empty block (D-16) or a different number of blocks than the PDF
+    # has pages, so never derive `page_count` from `len(texts)` or from the plan.
+    text_page_count = len(texts)
     if geometry is None:
         _, geometry, geometry_reader = pdf_pages_by_pymupdf(pdf_path)
         extra["geometry_reader"] = geometry_reader
+    pdf_page_count = ((geometry or {}).get("page_count")
+                      or len((geometry or {}).get("boxes") or [])
+                      or text_page_count)
+    extra["pdf_page_count_source"] = ("pymupdf document.page_count" if (geometry or {}).get("page_count")
+                                      else "pdf text blocks")
 
     slides = list(prs.slides)
-    if geometry and geometry.get("boxes"):
-        texts = texts[:len(geometry["boxes"])]
     pages = []
     for index, slide in enumerate(slides, start=1):
         pdf_text = texts[index - 1] if index - 1 < len(texts) else ""
@@ -673,9 +744,12 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
     payload = {
         "status": "measured",
         "text_reader": text_reader,
-        "pdf_pages": len(texts),
+        "pdf_pages": pdf_page_count,
+        "pdf_page_count": pdf_page_count,
+        "pdf_page_count_source": extra.get("pdf_page_count_source"),
+        "pdf_text_pages": text_page_count,
         "slide_count": len(slides),
-        "page_count_match": len(texts) == len(slides),
+        "page_count_match": pdf_page_count == len(slides),
         "page_box_mm": page_box_mm,
         "page_box_expected_mm": expected_mm,
         "page_box_match": box_ok,
@@ -690,7 +764,7 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
         },
         "pages": pages,
         "rules": {"text_coverage_threshold": 0.9, "page_box_tolerance_mm": 1.0},
-        "ok": bool(len(texts) == len(slides) and box_ok is not False and not drift),
+        "ok": bool(pdf_page_count == len(slides) and box_ok is not False and not drift),
     }
     payload.update(extra)
     return payload
@@ -750,8 +824,64 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
             payload["pdf"] = pdf
             payload["export_attempts"] = attempts
             payload.update(compare(deck_path, pdf, prs, text_reader))
+            png = render_pngs(pdf, os.path.join(out_dir, "png"))
+            payload["png_render"] = png
+            payload["png_pages"] = png["pages"]
+            compare_pages = {page["page"]: page for page in payload.get("pages", [])}
+            checklist = []
+            for png_page in png["pages"]:
+                page = compare_pages.get(png_page["page"], {})
+                checks = {
+                    "png_exists": os.path.isfile(os.path.join(out_dir, png_page["file"])),
+                    "not_blank": png_page.get("ink_ratio", 0) > 0.0004,
+                    "text_coverage": (page.get("text_coverage") is None
+                                      or page.get("text_coverage") >= 0.9),
+                    "image_count": (page.get("images_pdf") is None
+                                    or page.get("images_pdf") == page.get("images_pptx")),
+                    "title_wrap": (page.get("title_wrap") is None
+                                   or (page["title_wrap"].get("boundary_ok")
+                                       and page["title_wrap"].get("pdf_lines_ok"))),
+                }
+                checklist.append({
+                    "page": png_page["page"],
+                    "png": png_page["file"],
+                    "width": png_page.get("width"),
+                    "height": png_page.get("height"),
+                    "ink_ratio": png_page.get("ink_ratio"),
+                    "edge_ink_observed": png_page.get("edge_ink"),
+                    "checks": checks,
+                    "pass": all(checks.values()),
+                })
+            payload["visual_check"] = {
+                "engine": png["engine"],
+                "pages_rendered": len(png["pages"]),
+                "pages_expected": len(prs.slides),
+                "all_pages": len(png["pages"]) == len(prs.slides),
+                "all_pass": bool(png["pages"]) and len(png["pages"]) == len(prs.slides)
+                            and all(row["pass"] for row in checklist),
+                "checklist": checklist,
+                "rule": "PNG is rendered from the PDF; blank pages, missing text, image-count drift "
+                        "and broken title wraps fail. Edge ink is reported for visual inspection, not "
+                        "used as a clipping verdict because a coloured template background inks the border.",
+            }
+            if not png["pages"]:
+                payload.setdefault("uncertainties", []).append(
+                    "PDF exists but no PNG renderer (PyMuPDF/pdftoppm) was available; page images were not inspected")
+            elif not payload["visual_check"]["all_pass"]:
+                payload["ok"] = False
         except Exception as exc:
             payload.update({"status": "unknown", "reason": f"{kind} export failed: {exc}", "ok": None})
+    checklist_path = os.path.join(out_dir, "render_checklist.json")
+    if payload.get("visual_check"):
+        pptlib.write_json(checklist_path, {
+            "schema": "ppt-template-fitter/render-checklist-v1",
+            "pdf": os.path.basename(payload.get("pdf") or ""),
+            "converter": payload.get("converter"),
+            "visual_check": payload["visual_check"],
+            "rule": "one row per rendered page; a page is not accepted until its PNG exists, is not blank, "
+                    "keeps its text coverage, keeps its image count and does not break a title word",
+        })
+        payload["render_checklist_path"] = checklist_path
     if out_path:
         pptlib.write_json(out_path, payload)
     else:

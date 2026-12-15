@@ -62,9 +62,11 @@ def resize(pages, target, max_bullets=MAX_BULLETS):
 
     Priority, as the case format requires: a count fixed by the case wins over
     what the template can hold, and the template wins over the length formula.
-    Growing splits a bullet block into "<title>（续）"; shrinking merges a
-    continuation back or drops the outline page. Nothing is invented and no
-    bullet is dropped silently: every adjustment is listed in `adjustments`.
+    Growing splits a bullet block into "<title>（续）"; shrinking first merges a
+    continuation back, then drops the outline page, then merges two adjacent
+    sections whose combined bullets still fit under `max_bullets`. Nothing is
+    invented and no bullet is dropped silently: every adjustment is listed in
+    `adjustments`; if the target is still unreachable, `feasible` is false.
     """
     pages = [dict(page, bullets=list(page["bullets"])) for page in pages]
     adjustments = []
@@ -88,23 +90,62 @@ def resize(pages, target, max_bullets=MAX_BULLETS):
 
     while len(pages) > target:
         merged = False
+        # 1. put a continuation page back into the page it was split from
         for index in range(len(pages) - 1):
             first, second = pages[index], pages[index + 1]
-            if (first["role"] in ("content", "conclusion") and second["role"] == "content"
-                    and not first.get("figure") and not second.get("figure")
-                    and second["title"].startswith(first["title"])
-                    and len(first["bullets"]) + len(second["bullets"]) <= max_bullets):
+            if not (first["role"] in ("content", "conclusion")
+                    and second["role"] in ("content", "conclusion")
+                    and not first.get("figure") and not second.get("figure")):
+                continue
+            total_bullets = len(first["bullets"]) + len(second["bullets"])
+            if (second["title"].startswith(first["title"])
+                    and total_bullets <= max_bullets):
                 first["bullets"] = first["bullets"] + second["bullets"]
                 del pages[index + 1]
-                adjustments.append({"action": "merge", "into": first["title"]})
+                adjustments.append({"action": "merge", "into": first["title"],
+                                    "bullets_after": len(first["bullets"])})
                 merged = True
                 break
-        if not merged:
-            outline = next((index for index, page in enumerate(pages) if page["role"] == "outline"), None)
-            if outline is not None:
-                adjustments.append({"action": "drop_outline", "page": pages[outline]["title"]})
-                del pages[outline]
-                merged = True
+        if merged:
+            continue
+
+        # 2. the outline is a navigation page, not paper content: drop it before
+        #    collapsing two real sections together
+        outline = next((index for index, page in enumerate(pages) if page["role"] == "outline"), None)
+        if outline is not None:
+            adjustments.append({"action": "drop_outline", "page": pages[outline]["title"]})
+            del pages[outline]
+            continue
+
+        # 3. two different sections can share one page when every bullet still
+        #    fits under the same cap. The title keeps both headings separated by
+        #    a slash; no bullet is dropped and the merge is recorded.
+        for index in range(len(pages) - 1):
+            first, second = pages[index], pages[index + 1]
+            if not (first["role"] in ("content", "conclusion")
+                    and second["role"] in ("content", "conclusion")
+                    and not first.get("figure") and not second.get("figure")):
+                continue
+            total_bullets = len(first["bullets"]) + len(second["bullets"])
+            if total_bullets > max_bullets:
+                continue
+            first_title, second_title = first["title"], second["title"]
+            merged_title = f"{first_title} / {second_title}"
+            first["bullets"] = first["bullets"] + second["bullets"]
+            first["title"] = merged_title
+            evidence = dict(first.get("evidence") or {})
+            merged_from = list(evidence.get("merged_from") or [first_title])
+            if second_title not in merged_from:
+                merged_from.append(second_title)
+            evidence["merged_from"] = merged_from
+            evidence["merge_note"] = "adjacent sections share one page; all bullets preserved"
+            first["evidence"] = evidence
+            del pages[index + 1]
+            adjustments.append({"action": "merge_sections", "into": merged_title,
+                                "from": [first_title, second_title],
+                                "bullets_after": len(first["bullets"])})
+            merged = True
+            break
         if not merged:
             break
 

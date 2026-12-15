@@ -48,7 +48,7 @@
 ## 用示例模板起步
 
 ```
-python examples/build_example_template.py
+python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
 ```
 
-生成两个文件：`examples/template_example.pptx`（16:9，11 个版式，`封面`/`正文页` 已改名）与 `examples/figure_example.png`（matplotlib 生成的示例图）。这两个文件不入包（二进制不合规），需要时重新生成即可。
+生成两个文件：`/tmp/ppt-template-fitter-examples/template_example.pptx`（16:9，11 个版式，`封面`/`正文页` 已改名）与同目录的 `figure_example.png`（matplotlib 生成的示例图）。默认写到系统临时目录，不写包内；这两个文件不入包（二进制不合规），需要时重新生成即可。

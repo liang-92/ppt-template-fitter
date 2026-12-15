@@ -7,6 +7,10 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 
 输入是一份模板 `.pptx` 与一篇论文（Markdown 或纯文本），或一份需改版式的现成 deck；输出继承模板版式的成稿、逐页体检、导出比对与 `result.json`。做不到就写清楚，不靠改需求让检查变绿。
 
+## 依赖
+
+`requirements.txt` 固定直接依赖：`python-pptx==1.0.2`、`PyMuPDF==2.2`、`matplotlib==3.11.2`、`numpy==2.5.5`、`Pillow==13.0.0`、`lxml==6.2.1`。Python 3.13 实测。`PyMuPDF` 在 `render_diff.py:111` 的 `pymupdf_module()` 中懒加载，用于 PDF 几何、页数与 PNG 渲染；`page_count` 的读取点是 `render_diff.py:509`。没有 `PyMuPDF` 时相关检查降级为 `unknown`/文本块页数，不会伪造实测值。
+
 ## 什么时候用
 
 - 有指定模板（学校/课题组/会议），要求"按模板做"，版式名、占位符、主题字体不能被改坏。
@@ -27,23 +31,25 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 
 1. **探测模板**：`python probe_template.py template.pptx --out out/template_map.json`。读页面尺寸、`theme1.xml` 的 major/minor 字体与配色、每个版式的占位符（idx、类型、位置、尺寸）。角色按占位符类型与几何打分，名字仅 0.5 分 tie-breaker，依据写 `roles`。
 2. **规划分页**：`python plan_pages.py paper.md out/template_map.json --out out/page_plan.json [--slide-count N]`。封面取标题与作者行；目录一行一章节；含图章节单独成图片页（只放图与图注），要点另起一页；结论页 `role=conclusion`。要点优先用显式列表，否则按句号切句原样搬运并记来源行号。
-3. **填充**：`python fill_slots.py template.pptx paper.md out/deck.pptx --map … --plan …`。`add_slide(layout)` 建页、占位符继承版式；标题 major、正文 minor，显式写 `a:ea`/`a:cs`；标题先试单行最大字号，须换行时只在词边界拆并写 `<a:br/>`；图片 contain 等比；每页页脚与页码。缺占位符按**页面比例**算替补框并记入 `fill_log.fallbacks`。
-4. **逐页体检**：`python batch_check.py out/deck.pptx --plan … --map … --log … --out out/deck_check.json`。查版式名、**内容是否落对槽位**（名字对但错位即 blocking `content_placement`）、空标题、继承比例、最小字号（<9 pt 告警）、溢出（按字体度量重估行高）、越界（出页面即 blocking）、图片比例（1 %）、图号连续性、页码、空占位符、标题与正文重叠（>10 % blocking）。`layout_match` = 版式名 + 落位都过，仅名字相同另报 `layout_name_match`。
-5. **导出比对**：`python render_diff.py out/deck.pptx out [--converter auto|platform|libreoffice|powerpoint-com|none] [--text-reader auto|platform|pdftotext|pymupdf|none]`。先读 `environment/resources.yaml` 里 office-renderer 与 pdf-text-tool 的描述（命令、参数形式）按其调用；没有描述再试子命令式、`--in/--out` 式、`soffice --headless --convert-to pdf` 式三种形状。探测平台 `office-renderer`、本机 soffice、PowerPoint COM、平台 `pdf-text-tool`、pdftotext、PyMuPDF；`auto` 平台优先，再本机，最后 COM。比对页数、页面盒子、字符覆盖率与图片数，链路写进 `environment.probes`；清单候选路径逐个探测，命中与缺失都写 `environment.probe_log[]`（`ok` / `no_such_file` + 绝对路径）。全缺时 converter=none、text_reader=none、status=partial，仍写 `result.json`。
-6. **内容映射**：`python content_map.py out/deck.pptx out/page_plan.json --out out/content_map.json`。逐页核对标题、每条要点（前 10 字符）、图片页是否真有图、图注是否落页；缺一项即 blocking `content_missing`。
-7. **一次跑完**：`python run_pipeline.py template.pptx paper.md out_dir --case-id <id> [--slide-count N] [--converter ...]` 串联 1–6 并写 `result.json`（状态、`pptx`、`pages[]`、`slide_count_target/actual`、failures、uncertainties、中间件路径、`environment`）；给 `--contract` 时再校验输出契约。
+3. **填充**：`python fill_slots.py template.pptx paper.md work/presentation.pptx --map … --plan …`。`add_slide(layout)` 建页、占位符继承版式；标题 major、正文 minor，按主题 `major_families` / `minor_families` 分别写 `a:latin`、`a:ea`、`a:cs`（主题槽为空时在 run 级回退并在 `fill_log` 记录）；标题先试单行最大字号，须换行时只在词边界拆并写 `<a:br/>`；图片 contain 等比；页脚用布局占位符（没有才用比例替补框），页码写原生 `<a:fld type="slidenum">` 域，不写死数字。缺占位符按**页面比例**算替补框并记入 `fill_log.fallbacks`。
+4. **逐页体检**：`python batch_check.py work/presentation.pptx --plan … --map … --log … --out work/deck_check.json`。查版式名、**内容是否落对槽位**（名字对但错位即 blocking `content_placement`）、空标题、继承比例、最小字号（<9 pt 告警）、溢出（按字体度量重估行高）、越界（出页面即 blocking）、图片比例（1 %）、图号连续性、页码、空占位符、标题与正文重叠（>10 % blocking）。`layout_match` = 版式名 + 落位都过，仅名字相同另报 `layout_name_match`。
+5. **逐页偏差**：`python deviation_report.py work/presentation.pptx --plan … --map … --log … --out work/page_deviations.json`。每页独立记录 `format_fit`、`inheritance_chain`（slide→layout→master→theme）、`effective_font_pt`（显式/继承来源）、`geometry_audit`（盒子、页面边界、溢出、标题重叠）；`result.json.pages[].deviation_path` 指回本文件与页码。
+6. **OOXML 关系链**：`python ooxml_verify.py work/presentation.pptx --out work/ooxml_chain.json`。逐页校验 `slide→layout→master→theme`、原生 `a:fld type=slidenum`，再查主题 major/minor × latin/ea/cs 六个槽；CLI 打印 `OOXML chain: passed/total`，`result.json.ooxml_chain` 保存通过项数。
+7. **导出比对**：`python render_diff.py work/presentation.pptx work/render --out work/render_diff.json [...]`。先读 `environment/resources.yaml` 里 office-renderer 与 pdf-text-tool 的描述（命令、参数形式）按其调用；没有描述再试子命令式、`--in/--out` 式、`soffice --headless --convert-to pdf` 式三种形状。比对页数、页面盒子、字符覆盖率与图片数；再将 PDF 逐页渲染为 PNG（PyMuPDF，缺则 pdftoppm），写 `render_checklist.json`，逐页查非空、文字覆盖、图片数、标题断行。全缺时 converter=none、status=unknown，仍写报告。
+8. **内容映射**：`python content_map.py work/presentation.pptx work/page_plan.json --out work/content_map.json`。逐页核对标题、每条要点（前 10 字符）、图片页是否真有图、图注是否落页；缺一项即 blocking `content_missing`。
+9. **一次跑完**：`python run_pipeline.py template.pptx paper.md out_dir [--case-id …] [--slide-count N] [--work-dir …]` 串联 1–8，默认再跑 `baseline_compare.py`。`out_dir` 只放 `presentation.pptx` 与 `result.json`；中间件、渲染、基线全部落 `work_dir`（`/app/output` 时默认 `/app/work`）。`result.json` 在流程开始先写骨架，异常也保留；`result.pages[]` 带 `deviation_path` 与页码。
 
-**页数优先级**：case 指定 > 模板单页容量 > 长度公式。`--slide-count N` 必须精确等于 N：`plan_pages.resize()` 拆页（标题加"（续）"）或合并续页，每步记进 `slide_count_adjustments`；做不到就 `fail` + `slide_count_infeasible`，不多一页也不少一页。
+**页数优先级**：case 指定 > 模板单页容量 > 长度公式。`--slide-count N` 必须精确等于 N：`plan_pages.resize()` 先合并续页，再删除目录页，最后在每页要点上限内合并相邻小节，每步记进 `slide_count_adjustments`；做不到就 `fail` + `slide_count_infeasible`，不多一页也不少一页。`result.page_count` 只读最终 PDF 的 `pymupdf document.page_count`；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。
 
-8. **改编已有 deck**：`python run_pipeline.py template.pptx out_dir --adapt source.pptx`（或 `python adapt_deck.py source.pptx template.pptx out_dir`）。逐页读原 deck，按角色换成目标版式，保留页序与文字；写完逐页比对内容签名（标题 + 段落层级与文字 + 图片 sha256），一致才 `content_preserved=true`，否则 blocking `adapt_content_changed`。这是"给定起始 deck"主线，不是从模板新建。
+10. **改编已有 deck**：`python run_pipeline.py template.pptx out_dir --adapt source.pptx`（或 `python adapt_deck.py source.pptx template.pptx out_dir`）。逐页读原 deck，按角色换成目标版式，保留页序与文字；写完逐页比对内容签名（标题 + 段落层级与文字 + 图片 sha256），一致才 `content_preserved=true`，否则 blocking `adapt_content_changed`。这是"给定起始 deck"主线，不是从模板新建。
 
 ## 状态怎么定
 
 | status | 含义 |
 | --- | --- |
-| `pass` | 无 blocking、`fill_log` 无替补、导出比对实测通过 |
+| `pass` | 无 blocking、`fill_log` 无替补、OOXML 关系链全过、导出比对与 PNG 清单实测通过 |
 | `partial` | 已产出且无 blocking，但有替补/丢弃记录，或导出比对 `unknown` |
-| `fail` | 有 blocking（溢出、越界、比例失真、导出丢字、契约不满足、页数不符） |
+| `fail` | 有 blocking（溢出、越界、比例失真、导出丢字、OOXML 链断、输出卫生、契约不满足、页数不符） |
 | `failed` | 流程抛错，`result.json` 有 `error` 与 `traceback` |
 
 `all_pass` 只在"无 failures 且导出比对不否"时为真；`partial` 永不算 all_pass。
@@ -52,14 +58,18 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 
 | 文件 | 内容 |
 | --- | --- |
-| `deck.pptx` | 成稿，版式与主题继承自模板 |
-| `template_map.json` | 模板探测结果与角色匹配规则 |
+| `presentation.pptx` | 成稿（`out_dir` 只留这一个 PPTX），版式与主题继承自模板 |
+| `result.json` | 骨架先行：状态、`pptx`、`page_count`（最终 PDF 实测）、`pages[]`（含 `deviation_path`）、`ooxml_chain`、`render`、`output_hygiene`、`baseline`、failures、uncertainties |
+| `template_map.json` | 模板探测结果与角色匹配规则；主题字体含 `major_families`/`minor_families` 三族 |
 | `page_plan.json` | 每页角色、版式、标题、要点、图与来源行号，含 `slide_count_target/actual` |
-| `fill_log.json` | 每页实际字号/盒子/图片比例，以及全部 `fallbacks` |
+| `fill_log.json` | 每页实际字号/盒子/图片比例/页码域来源，以及全部 `fallbacks` |
 | `deck_check.json` | 逐页体检与全稿统计（blocking/warnings/图号/最小字号/`layout_match_rate`） |
+| `page_deviations.json` | 逐页 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`，独立文件 |
+| `ooxml_chain.json` | 逐页 slide→layout→master→theme、原生页码域、主题六槽的通过项数 |
 | `render_diff.json` | 导出 PDF、页数、页面盒子、逐页字符覆盖率与图片数、`converter`/`text_reader` |
+| `render/render_checklist.json` | 每页 PNG 清单：非空、文字覆盖、图片数、标题断行；PNG 在 `render/png/` |
 | `content_map.json` | 计划要点 → 页 → 元素的逐条核对，含 `content_delivery_rate` |
-| `result.json` | 上述路径 + 状态 + failures + uncertainties + `content_delivery` + `environment` |
+| `gain_report.json` | 工作目录里的增益报告：无模板/仅套模板两个基线 vs 本技能，六项逐页判定与 `five_dimensions` 五维量化增益；报告写包外，不随包提交 |
 
 三个比率各管一件事，不要混用：`slot_fill_rate`（占位符是否填了，1.0 只证明没漏槽）、`text_coverage`（导出后是否丢字）、`content_delivery_rate`（要点是否真进了对应页）；版式看 `layout_match_rate`（名字 + 落位），不是 `layout_name_match`。
 
@@ -76,8 +86,12 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 ## 自查方法
 
 ```
-python selftest/run_selftest.py           # 四案例 × 三次：正常、极简模板、固定 12 页、改编 8 页 deck
-python baseline_compare.py template.pptx paper.md out   # stock / template 两个基线 + 逐页判定 + 告警台账
-python negative_control.py template.pptx paper.md _nc   # 破坏 7 处（含"名字对、内容错位"两例），逐条报警
-python compliance_check.py .              # 文件数/体积/二进制/符号链接/凭据/frontmatter
+python selftest/run_selftest.py --out /tmp/ppt-template-fitter-test_report.json
+python baseline_compare.py template.pptx paper.md out --out /tmp/ppt-template-fitter-gain_report.json
+python negative_control.py template.pptx paper.md /tmp/ppt-template-fitter-nc
+python ooxml_verify.py out/presentation.pptx --out out/ooxml_chain.json
+python deviation_report.py out/presentation.pptx --plan out/page_plan.json --map out/template_map.json --log out/fill_log.json --out out/page_deviations.json
+python compliance_check.py . --report /tmp/ppt-template-fitter-compliance_report.json
 ```
+
+自测报告与增益报告写包外，不随包提交；合规报告由打包时按最终文件生成。跑完包内文件数与总字节不变。

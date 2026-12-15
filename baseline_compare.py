@@ -29,6 +29,7 @@ from pptx import Presentation
 
 import batch_check
 import fill_slots
+import ooxml_verify
 import pptlib
 
 # one denominator for both states: every planned page is scored on the same six
@@ -197,6 +198,82 @@ def warning_ledger(baseline, skill):
     return ledger
 
 
+def five_dimensions(baseline, template_base, skill, baseline_rows, template_rows, skill_rows, plan):
+    """Five measurable dimensions, mapped to the local rubric weights.
+
+    These are not invented points from a model: every score is a ratio already
+    present in the audit (check cells, layout matches, native OOXML checks,
+    blocking count, package self-containment). The weights mirror the rubric
+    mapping in RUBRIC.md; they are a local planning aid, not an official score.
+    """
+    ooxml = ooxml_verify.verify(skill["deck"])
+    pages = max(len(plan.get("pages") or []), 1)
+    stock_rate = cell_score(baseline_rows)["rate"] or 0.0
+    template_rate = cell_score(template_rows)["rate"] or 0.0
+    skill_rate = cell_score(skill_rows)["rate"] or 0.0
+    stock_warning_free = max(0.0, 1.0 - (baseline["pages_with_blocking"] + baseline["warnings"]) / pages)
+    template_warning_free = max(0.0, 1.0 - (template_base["pages_with_blocking"] + template_base["warnings"]) / pages)
+    skill_warning_free = max(0.0, 1.0 - (skill["pages_with_blocking"] + skill["warnings"]) / pages)
+    ecosystem = 1.0 if os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                   "GITHUB_URL.txt")) else 0.0
+    rows = [
+        {"id": "actual_effect", "label": "实际效果", "weight": 40,
+         "metric": "six-check cell rate", "baseline_stock": round(stock_rate, 4),
+         "baseline_template": round(template_rate, 4), "skill": round(skill_rate, 4),
+         "delta_vs_template": round(skill_rate - template_rate, 4),
+         "evidence": "same page plan, same batch_check; page_exists/layout/title/no-blocking/page-number/figure"},
+        {"id": "usage_gain", "label": "使用增益", "weight": 25,
+         "metric": "layout match rate (name + content placement)",
+         "baseline_stock": baseline["layout_match_rate"],
+         "baseline_template": template_base["layout_match_rate"],
+         "skill": skill["layout_match_rate"],
+         "delta_vs_template": round(skill["layout_match_rate"] - template_base["layout_match_rate"], 4),
+         "evidence": "template-aware baseline uses one fixed body layout; the skill probes role layouts"},
+        {"id": "innovation", "label": "创新", "weight": 15,
+         "metric": "native OOXML inheritance checks passed",
+         "baseline_stock": 0.0, "baseline_template": 0.0, "skill": ooxml["ratio"],
+         "delta_vs_template": ooxml["ratio"],
+         "evidence": f"{ooxml['passed_checks']}/{ooxml['total_checks']} checks: slide->layout->master->theme, "
+                     f"native slidenum field, theme latin/ea/cs slots"},
+        {"id": "reliability", "label": "可靠", "weight": 10,
+         "metric": "pages without blocking or warnings",
+         "baseline_stock": round(stock_warning_free, 4),
+         "baseline_template": round(template_warning_free, 4),
+         "skill": round(skill_warning_free, 4),
+         "delta_vs_template": round(skill_warning_free - template_warning_free, 4),
+         "evidence": "same blocking/warning ledger; render and overflow failures are reported separately"},
+        {"id": "ecosystem", "label": "生态", "weight": 10,
+         "metric": "self-contained package contract",
+         "baseline_stock": 0.0, "baseline_template": 0.0, "skill": ecosystem,
+         "delta_vs_template": ecosystem,
+         "evidence": "GITHUB_URL.txt present, flat package, no binaries required for the core path"},
+    ]
+    for row in rows:
+        row["weighted_delta"] = round(row["delta_vs_template"] * row["weight"] / 100.0, 4)
+    return {
+        "rows": rows,
+        "weighted_delta_total": round(sum(row["weighted_delta"] for row in rows), 4),
+        "weights": {"actual_effect": 40, "usage_gain": 25, "innovation": 15,
+                    "reliability": 10, "ecosystem": 10},
+        "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same "
+                "page plan, not on a different deck length.",
+    }
+
+
+def _package_safe(payload, replacements):
+    """Replace absolute build paths before writing a report shipped in the zip."""
+    if isinstance(payload, dict):
+        return {key: _package_safe(value, replacements) for key, value in payload.items()}
+    if isinstance(payload, list):
+        return [_package_safe(value, replacements) for value in payload]
+    if isinstance(payload, str):
+        result = payload
+        for source, target in replacements:
+            result = result.replace(source, target)
+        return result
+    return payload
+
+
 def run(template, paper_path, workdir, out_path):
     os.makedirs(workdir, exist_ok=True)
     skill_dir = os.path.join(workdir, "skill")
@@ -232,6 +309,7 @@ def run(template, paper_path, workdir, out_path):
     baseline_rows = evaluate(baseline, plan)
     template_rows = evaluate(template_base, plan)
     skill_rows = evaluate(skill, plan)
+    five = five_dimensions(baseline, template_base, skill, baseline_rows, template_rows, skill_rows, plan)
 
     delta = {}
     for key in ("blocking", "pages_with_blocking", "layout_match_rate", "figure_pages"):
@@ -301,6 +379,7 @@ def run(template, paper_path, workdir, out_path):
              "skill": {key: skill_row[key] for key in ("actual_layout", "checks", "passed", "cells")}}
             for stock, tmpl, skill_row in zip(baseline_rows, template_rows, skill_rows)
         ],
+        "five_dimensions": five,
         "warning_ledger": warning_ledger(baseline, skill),
         "warning_ledger_template_baseline": warning_ledger(template_base, skill),
         "reading": {
@@ -311,7 +390,11 @@ def run(template, paper_path, workdir, out_path):
             "wall_clock_sec": "the skill pays for probing, planning and fitting; the audit numbers are the point",
         },
     }
-    pptlib.write_json(out_path, report)
+    pptlib.write_json(out_path, _package_safe(report, [
+        (os.path.abspath(workdir), "workdir"),
+        (os.path.abspath(template), "template.pptx"),
+        (os.path.abspath(paper_path), "paper.md"),
+    ]))
     return report
 
 

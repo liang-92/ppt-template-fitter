@@ -1,72 +1,96 @@
 # ppt-template-fitter
 
-把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不再是"看起来还行"，而是逐页给出证据。
+把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不是"看起来还行"，而是逐页给出证据。
 
 ## 它解决什么问题
 
-模板已经定好（学校模板、课题组模板、会议要求），但模板的价值恰恰是最容易被破坏的东西：版式被顶替、主题字体被换掉、图片被拉变形、页码凭空消失、页脚压住正文。人工检查这些事很枯燥，也常常只看封面就交付。
+模板已经定好（学校模板、课题组模板、会议要求），但模板的价值恰恰是最容易被破坏的东西：版式被顶替、主题字体被换掉、图片被拉变形、页码变成死数字、页脚压住正文。人工检查这些事很枯燥，也常常只看封面就交付。
 
-这个包把"适配"拆成可验证的五步：探测 → 规划 → 填充 → 体检 → 导出比对。每一步都留下文件，任何一条结论都能回到具体某一页、某个形状、某个字号。
+这个包把"适配"拆成可验证的链路：探测 → 规划 → 填充 → 逐页体检 → 逐页偏差 → OOXML 关系链 → 导出与 PNG 复核 → 基线对照。每一步都留下文件，任何一条结论都能回到具体某一页、某个形状、某个字号。
+
+## 运行依赖
+
+`requirements.txt` 固定了直接依赖。Python 3.13 实测版本：`python-pptx 1.0.2`、`PyMuPDF 2.2`、`matplotlib 3.11.2`、`numpy 2.5.5`、`Pillow 13.0.0`、`lxml 6.2.1`。`PyMuPDF` 不是本次页数改动新引入的，`render_diff.py` 的 PDF 几何读取和 D-16 的文本块修正已经依赖它；此前没有依赖声明，这次补上。
+
+```text
+python -m pip install -r requirements.txt
+```
+
+`PyMuPDF` 通过 `render_diff.py:111` 的 `pymupdf_module()` 懒加载；优先 `import pymupdf`，旧包名 `fitz` 只作兼容回退。最终 PDF 页数读取位置是 `render_diff.py:509` 的 `document.page_count`。
 
 ## 一分钟跑通
 
-```
-python examples/build_example_template.py            # 生成示例模板与示例配图
-python run_pipeline.py examples/template_example.pptx examples/paper_example.md out --case-id demo
-```
-
-预期输出：
+示例模板与配图是二进制，不能写进提交包；脚本默认写到系统临时目录。Linux/macOS 示例：
 
 ```
-status=pass pages=8 failures=0 uncertainties=0
+python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
+cp examples/paper_example.md /tmp/ppt-template-fitter-examples/
+python run_pipeline.py /tmp/ppt-template-fitter-examples/template_example.pptx \
+  /tmp/ppt-template-fitter-examples/paper_example.md out --case-id demo
 ```
 
-`out/` 下会有 `deck.pptx`、`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`render_diff.json`、`deck.pdf`、`result.json`。
+Windows 把 `/tmp` 换成 `%TEMP%` 即可。跑完示例后包内文件数与总字节不变，`examples/` 下不会多出 `.pptx` 或 `.png`。
+
+`out/` 只会有两个文件：
+
+```
+presentation.pptx
+result.json
+```
+
+中间件、PDF/PNG 渲染、两个基线稿与 `gain_report.json` 全部在 `out_work/`（平台路径为 `/app/output` 时自动落到 `/app/work`）。`result.json` 在流程开始时先写骨架，失败也保留。`result.page_count` 只从最终 PDF 的 `pymupdf document.page_count` 读取；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。
 
 ## 设计取舍
 
-**版式继承不做样子。** 页面一律用 `slides.add_slide(layout)` 建，占位符继承自版式；标题与正文的字体来自 `theme1.xml` 的 major/minor，不写死字体名。这样在 PowerPoint 里改母版，成稿会跟着变。
+**真实继承，不重画。** 页面一律用 `slides.add_slide(layout)` 建，占位符继承自版式；页码是原生 `<a:fld type="slidenum">` 域，不是写死的数字；标题与正文按主题 `major_families` / `minor_families` 分别写 `a:latin`、`a:ea`、`a:cs`。`ooxml_verify.py` 再打开保存后的包，逐页走 `slide→layout→master→theme` 并打印通过项数。
 
-**缺占位符就记账，不装作没事。** 模板没有图片占位符时，替补框的位置按页面尺寸的比例算（16:9 与 4:3 都落在页内），并把"用了替补框"写进 `fill_log.fallbacks`，`status` 降为 `partial`。
+**逐页偏差独立成文件。** `page_deviations.json` 每页记录 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`；`result.json.pages[]` 带 `deviation_path` 与页码，能直接指回去。
 
-**图和要点分两页。** 含图的小节，图片页只放图与图注；该节要点另起一页。早期版本把要点塞进图片页，结果覆盖了正文占位符——那是内容丢失，不是排版瑕疵。
+**缺占位符就记账，不装作没事。** 模板没有图片/正文/副标题占位符时，替补框按页面尺寸比例计算，写进 `fill_log.fallbacks`，`status` 降为 `partial`。
 
-**导出比对按字符算。** 中文换行会把词切断，按 token 比会得到假 drift；改用字符多重集后，阈值 0.9 才有意义。
+**图和要点分两页。** 含图小节，图片页只放图与图注；该节要点另起一页。早期版本把要点塞进图片页，覆盖正文占位符，那是内容丢失，不是排版瑕疵。
 
-**没有转换器就说 unknown。** 机器上没有 LibreOffice、也没有 PowerPoint COM 时，`render_diff` 明确写 `unknown` 并给原因，绝不用"应该没问题"顶替证据。
+**导出比对按字符算，溢出显式阻断。** 中文换行会把词切断，按 token 比会得到假 drift；改用字符多重集，阈值 0.9 才有意义。`fit_text` 的降字号阶梯与最终字号写进 `fill_log`；仍不 fit 时 `batch_check` 报 blocking overflow，不静默压缩。
+
+**没有转换器就说 unknown。** 机器上没有 LibreOffice、也没有 PowerPoint COM 时，`render_diff` 明确写 `unknown` 并给原因；有 PDF 后逐页渲染 PNG，写 `render_checklist.json`，非空、文字覆盖、图片数、标题断行逐项检查。
 
 ## 目录
 
 ```
 SKILL.md                 入口：适用/不适用、步骤、状态语义、自查
-run_pipeline.py          一条命令跑完，产出 result.json
-probe_template.py        模板探测：尺寸、主题、版式、占位符、角色匹配
+RUBRIC.md                五维评分映射矩阵（本地口径，不是官方分数）
+run_pipeline.py          一条命令跑完，输出卫生 + result.json 骨架先行
+probe_template.py        模板探测：尺寸、主题三族字体、版式、占位符、角色匹配
 plan_pages.py            论文 → 页计划（角色、版式、要点、图、来源行号）
 fit_text.py              字号阶梯与行高估算
-fill_slots.py            填充：继承占位符、主题字体、等比图片、页脚页码
+fill_slots.py            填充：继承占位符、主题字体三族、原生页码域、等比图片
 batch_check.py           逐页体检：版式/溢出/越界/比例/图号/页码/重叠
-render_diff.py           真实导出 PDF 并与 pptx 比对
-baseline_compare.py      与"默认模板直倒"对照，量化收益
+deviation_report.py      逐页偏差：format_fit / 继承链 / 有效字号 / 几何审计
+ooxml_verify.py          slide→layout→master→theme 与主题六槽校验
+render_diff.py           真实导出 PDF + 逐页 PNG 清单
+baseline_compare.py      stock / template 两个基线 + 五维量化增益
 contract_guard.py        输出契约校验
 compliance_check.py      六项合规扫描
 pptlib.py                共用工具：解析论文、读写 JSON、度量与指纹
 references/              模板准备与版面规则
-selftest/                两案例 × 三次的自检与收益报告
+selftest/                四案例 × 三次的自检与负控
 examples/                示例模板生成脚本与示例论文
 ```
 
-## 实测数据
+## 实测数据（示例论文，8 页，同页计划）
 
-| 指标 | 基线（默认模板直倒） | 本包 | 差异 |
-| --- | --- | --- | --- |
-| 页数 | 5 | 8 | +3（补齐目录、图片页、结论页） |
-| 版式匹配率 | 0.00 | 1.00 | +1.00 |
-| 含图页 | 0 | 1 | +1 |
-| 告警数 | 15 | 0 | −15 |
-| blocking | 0 | 0 | 0 |
-| 自检 | — | 2 案例 × 3 次全部幂等 | 状态：pass / partial |
+| 指标 | stock 基线 | 仅套模板基线 | 本包 |
+| --- | ---: | ---: | ---: |
+| 页数 | 8 | 8 | 8 |
+| 六项逐页判定 | 30/48 | 36/48 | 48/48 |
+| 版式匹配率 | 0.00 | 0.75 | 1.00 |
+| 含图页 | 0 | 0 | 1 |
+| 告警数 | 18 | 12 | 0 |
+| blocking | 1 | 1 | 0 |
+| 最小字号 | — | — | 10 pt |
+| OOXML 关系链 | 未校验 | 未校验 | 38/38 |
 
-数字来自 `selftest/gain_report.json` 与 `selftest/test_report.json`，可重跑复现。
+五维加权差（对仅套模板基线）为 `0.5125`；这是本地映射值，不是平台得分。数字来自 `gain_report.json`，可用 `baseline_compare.py` 重跑。
 
 ## 已知边界
 

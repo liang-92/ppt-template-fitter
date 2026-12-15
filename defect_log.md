@@ -14,7 +14,7 @@
 | D-08 | P0 | 4:3 模板导出后每行末尾少 6 个字，覆盖率 0.897 | 替补框用绝对英寸（0.75/1.55/11.8/5.2），10 in 宽的页面上右缘到 12.55 in，超出被裁 | 替补框改为按页面尺寸比例算（`BOX_FRACTIONS`）；`batch_check` 增加 `inside_page` blocking 检查 | case_02 截图核对：PDF 文字行尾完整，8 页 `coverage=1.0` |
 | D-09 | P1 | 连跑三次，第三次导出 `unknown`（`PowerPoint.Application.Quit` 失败） | 上一次 COM 实例未完全退出，`Open/Quit` 撞上忙状态 | 导出最多 3 次重试，退避 3 s/6 s，次数记 `export_attempts` | 三轮自检 6 次导出全部 `measured` |
 | D-10 | P2 | 自检生成的最小模板一个版式都不剩，探测直接报"没有可用版式" | 用 `master.part.rels` 读版式 blob 取名失败，`name` 为空字符串，全部被判为"不在保留名单" | 改用 `sldLayoutIdLst` 与 `layout.name` 对齐后删除，同时 `drop_rel` | 最小模板只剩 `Blank` / `Title Only`，`template_map.layouts` 2 项 |
-| D-11 | P2 | 自检报"不幂等"，但两次产物内容一致 | 用 zip 字节判幂等，pptx 内时间戳不同 | 新增 `pptlib.deck_fingerprint`（版式 + 形状几何 + 文字），`byte_identical` 与 `idempotent` 分开记 | `test_report.json`：`idempotent_cases=2`，`byte_identical=false` 属预期 |
+| D-11 | P2 | 自检报"不幂等"，但两次产物内容一致 | 用 zip 字节判幂等，pptx 内时间戳不同 | 新增 `pptlib.deck_fingerprint`（版式 + 形状几何 + 文字），`byte_identical` 与 `idempotent` 分开记 | 包外自测报告：`idempotent_cases=2`，`byte_identical=false` 属预期 |
 | D-12 | P1 | 传入契约时恒判失败，`missing: ["output_contract"]` | 案件文件把字段表包在 `{"output_contract": {...}}` 里，校验器把包装键当字段名 | `contract_guard.normalise_contract` 先解包 `output_contract` 再取 `required`/`properties` | `--contract examples/contract_example.json` 跑出 `contract.ok=true`、`missing=[]` |
 | D-13 | P0 | 导出比对依赖 PowerPoint COM，Linux 平台无 COM、无 PowerPoint，`render=matched` 在提交环境不可复现；若运行时代码 import win32com 还会直接崩 | 旧 `render_diff.py` 只有 COM 一条路 | 改为探测链：`probe_converters()` → `choose_converter()`（LibreOffice 优先，COM 仅 win32 且能 import pywin32，否则 None）；`--converter auto\|libreoffice\|powerpoint-com\|none`；三条分支实测 | `out6`：`converter=libreoffice`、8 页 8/8 matched；`--converter none` → `partial` 不崩；`--converter powerpoint-com` → pass |
 | D-14 | P1 | `coverage` 被当作"内容对"的证据，实际只是字符覆盖率；`slot_fill_rate` 与它混称 | 旧文档同时用 "coverage" 指两个比率 | `text_coverage` 定名"字符覆盖率"；单列 `slot_fill_rate`；新增 `content_map.json` 回答"论文要点是否落页" | `out6`：coverage 1.0、slot_fill 1.0、content_delivery 27/27 |
@@ -31,9 +31,9 @@
 - **不许改需求让检查变绿**：唯一一次想动的是 D-03，早期想法是"把要点缩短到能塞进图片页"。做法错在把内容让给排版；正确做法是拆页并保留全部要点。
 - **`partial` 的边界**：只要 `fill_log` 里有 `fallbacks`（替补框、丢副标题、图片缺失），状态就不得是 `pass`。这条由 `run_pipeline.py` 直接判定，测试见 `selftest` case_02。
 - **`unknown` 的边界**：`render_diff` 只有 `measured` 与 `unknown` 两种；`unknown` 时 `ok=null`，不参与 `all_pass` 的通过判定，但会把状态压到 `partial`。
-- **证据链的边界**：`render_diff` 的 `converter` 与 `text_reader` 必须写进 `result.json.environment`。评审看到 `converter=null` 时，应理解为"这台机器没有 PDF 转换器"，而不是"成稿有问题"。
+- **证据链的边界**：`render_diff` 的 `converter` 与 `text_reader` 必须写进 `result.json.environment`。验收方看到 `converter=null` 时，应理解为"这台机器没有 PDF 转换器"，而不是"成稿有问题"。
 - **检查器的边界**：`negative_control.py` 是本包的自证工具，5 项破坏 5 项命中；若某项没命中，说明尺子短了，此时任何"0 告警"都不成立。
-## 第三轮（v0.7）
+## v0.7 补充记录（2026-12-15）
 
 | ID | 级别 | 现象 | 触发 | 修复 | 回归 |
 | --- | --- | --- | --- | --- | --- |
@@ -49,9 +49,10 @@
 - **版式名的边界**：`layout_name_match` 与 `layout_match` 是两个数。前者只证明选对了版式，后者才证明内容落在了该落的位置；对外只引用后者。
 - **页数的边界**：`slide_count_target` 为 null 表示 case 没指定，此时 `slide_count_source` 是公式；两者都不允许在报告里含糊成"约 N 页"。
 
-## 第五轮（v0.9）
+## v0.9 补充记录（2026-12-15）
 
 | ID | 级别 | 现象 | 触发 | 修复 | 回归 |
 | --- | --- | --- | --- | --- | --- |
-| D-27 | P0 | 封面标题在 PDF 里断成“定量表 / 征”，断点在词内；`text_coverage=1.0` 只比字符数，看不见断行位置 | 评审第五轮，PDF 首页文本 | 标题改为显式断行：先试单行，放不下才按词边界拆（`fit_text.wrap_title`，保护双字词与英文/数字串，5% 安全余量），写入 `<a:br/>`；`render_diff` 增 `title_wrap` 断言（每行是原句连续子串、切点在词边界、PDF 行序一致），不通过即 blocking `title_break` | 封面标题单行通过；窄框 4.0 in 强制换行 3 行且切点合法；故意坏例“定量表/征”被断言拒绝 |
-| D-28 | P0 | 版式角色按名字匹配（name +3 高于类型 +2），平台模板若叫 `Slide 1` 就全错 | 评审第五轮第 3 条 | `probe_template.structure_score()`：按占位符类型与几何位置打分（封面 CENTER_TITLE+SUBTITLE、正文 TITLE+BODY、图片 TITLE+PICTURE），名字只作 0.5 分 tie-breaker；`selftest` 增 `role_probe`：全部版式改名 `Layout NN` 后角色索引必须不变 | 改名后 cover/content/picture 索引 0/1/8 不变，`name_hit=false` |
+| D-27 | P0 | 封面标题在 PDF 里断成“定量表 / 征”，断点在词内；`text_coverage=1.0` 只比字符数，看不见断行位置 | 验收记录，PDF 首页文本 | 标题改为显式断行：先试单行，放不下才按词边界拆（`fit_text.wrap_title`，保护双字词与英文/数字串，5% 安全余量），写入 `<a:br/>`；`render_diff` 增 `title_wrap` 断言（每行是原句连续子串、切点在词边界、PDF 行序一致），不通过即 blocking `title_break` | 封面标题单行通过；窄框 4.0 in 强制换行 3 行且切点合法；故意坏例“定量表/征”被断言拒绝 |
+| D-28 | P0 | 版式角色按名字匹配（name +3 高于类型 +2），平台模板若叫 `Slide 1` 就全错 | 验收记录第 3 条 | `probe_template.structure_score()`：按占位符类型与几何位置打分（封面 CENTER_TITLE+SUBTITLE、正文 TITLE+BODY、图片 TITLE+PICTURE），名字只作 0.5 分 tie-breaker；`selftest` 增 `role_probe`：全部版式改名 `Layout NN` 后角色索引必须不变 | 改名后 cover/content/picture 索引 0/1/8 不变，`name_hit=false` |
+| D-29 | P0 | 目标页数没达到时，`result.json` 仍可能给出 `status=pass`、`all_pass=true`、`failures=[]`；报告里的页数没有独立指向最终 PDF | 目标 6 页、论文可支持 7 页的输入 | `render_diff` 用 `pymupdf document.page_count` 写 `pdf_page_count`；`run_pipeline` 顶层写 `page_count`，目标页数不等即 `page_count_target_mismatch`，`status` 不得为 pass；`plan_pages.resize()` 增加“删目录页 + 相邻小节合并”的显式压缩并记录每一步 | `case_05_target_6_compact`：6/6 页、`page_count=6`、pass；`case_06_target_6_infeasible`：目标 6、实际 7，`status=fail`、`slide_count_infeasible` + `page_count_target_mismatch`、`limits` 1 条 |

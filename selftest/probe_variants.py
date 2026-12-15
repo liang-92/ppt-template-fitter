@@ -11,7 +11,7 @@ Why these three:
                real master looks like before anyone types into it
 
 CLI
-    python selftest/probe_variants.py [--out selftest/template_variants.json]
+    python selftest/probe_variants.py [--out /tmp/ppt-template-fitter-template_variants.json]
 
 Each variant is written next to the report; the report records roles, their
 indexes and the structural score, so a regression is visible without opening
@@ -151,7 +151,8 @@ def run(out_path=None, workdir=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="probe three hostile template variants")
-    parser.add_argument("--out", default=os.path.join(HERE, "template_variants.json"))
+    parser.add_argument("--out", default=os.path.join(tempfile.gettempdir(),
+                                                      "ppt-template-fitter-template_variants.json"))
     args = parser.parse_args(argv)
     payload = run(args.out)
     for row in payload["variants"]:

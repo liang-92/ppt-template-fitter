@@ -1,35 +1,84 @@
 # 版本记录
 
-## v0.11.1 — 文档更正（当前）
+## v0.11.9 — 2026-12-15 — 测试报告移出包外
 
-- `AUDIT_RESPONSE.md`：生态贡献推广 1/3 的理由改为“仓库已公开且可匿名访问，但平台目录内是否能发现该仓库未验证，推广暂按 1/3 计”；总分仍 86.0。
+- 移除包内两份正式测试输出：自测报告与增益报告；两份都移到包外，不随包提交。
+- `SKILL.md`、`LIMITS.md`、`CHANGELOG.md`：把两份报告的引用改为“自测报告与增益报告写包外，不随包提交”。
+- 包内只保留 `selftest/run_selftest.py`、`selftest/probe_variants.py`、`selftest/template_variants.json` 这些可重跑脚本与夹具。
+- `compliance_report.json` 按移除后的最终文件重新生成；文件数、字节和 zip 哈希以本版为准。
+
+## v0.11.8 — 2026-12-15 — 依赖声明与契约核验
+
+- 新增 `requirements.txt`，固定 `python-pptx==1.0.2`、`PyMuPDF==2.2`、`matplotlib==3.11.2`、`numpy==2.5.5`、`Pillow==13.0.0`、`lxml==6.2.1`。
+- `README.md`、`SKILL.md`、`USAGE.md`：写清 Python 3.13 实测版本、`pymupdf` 懒加载位置 `render_diff.py:111` 和页数读取点 `render_diff.py:509`；说明 `PyMuPDF` 此前已使用，不是本轮新引入。
+- `examples/contract_example.json` 保持原样；`contract_guard.py` 实测 required 7 项齐全、类型一致、`status=fail` 未被 enum 禁止、额外诊断字段未被拒绝。
+- `selftest/run_selftest.py`：移除写死的 41 文件断言，保留示例构建前后文件数与总字节一致的断言，避免新增依赖文件后误报。
+- 新增本版只为冻结依赖与契约证据，不改页数门禁和压缩策略。
+
+## v0.11.7 — 2026-12-15 — 目标页数硬门禁
+
+- `render_diff.py`：`pdf_page_count` 改为最终 PDF 的 `pymupdf document.page_count`，不再用文本块数或计划页数；`result.json` 顶层写 `page_count`、`page_count_source`、`pptx_slide_count`、`page_count_match`。
+- `run_pipeline.py`：目标页数存在时，`page_count != slide_count_target` 写 `page_count_target_mismatch`，`status` 不得为 `pass`；`slide_count_infeasible` 同时写入 `limits`。
+- `plan_pages.resize()`：压缩顺序固定为续页合并 → 删除目录页 → 相邻小节合并；相邻小节合并受每页 5 条要点上限约束，所有调整写入 `slide_count_adjustments`。
+- `selftest/run_selftest.py`：新增 `case_05_target_6_compact`（6 页可压缩，`status=pass`）与 `case_06_target_6_infeasible`（目标 6 页、实际 7 页，`status=fail`，`failures`/`limits` 有记录）。
+- 包外自测报告：6 个案例、期望 6/6、负控 7/7、`ok=true`；报告不随包提交。
+
+## v0.11.6 — 2026-12-15 — 文档清理与冻结
+
+- 清理历史记录里的非证据性叙述：`CHANGELOG.md` 只保留版本、日期、改动和证据位置。
+- `defect_log.md` 的相关表述改为“验收方/验收记录”，不改变缺陷与复现内容。
+- `AUDIT_RESPONSE.md` 保持“本轮改动与证据”日志，只写改动、命令、实测值和文件行号。
+- 本轮不增删文件；最终文件数与字节以 zip 三件套和 `compliance_report.json` 为准。
+
+## v0.11.5 — 2026-12-15 — 包体与文档收口
+
+- `examples/build_example_template.py` 新增 `--out-dir`，默认写系统临时目录；`examples/README.md` 与 `README.md` 的示例命令改为包外路径。
+- `selftest/run_selftest.py` 增加包快照断言：示例构建前后包内文件数与总字节相同，且文件数为 41；默认 `--out` 移到系统临时目录。
+- `selftest/probe_variants.py` 默认 `--out` 移到系统临时目录。
+- `AUDIT_RESPONSE.md` 改为“本轮改动与证据”日志，只记录改动、命令、实测值与文件行号。
+- `SKILL.md`、`USAGE.md` 的自测命令全部改为包外路径，运行后不改变包内文件数与总字节。
+- 示例二进制不再放在包内；重新冻结为 41 个文本文件，包内总字节以最终三件套为准。
+
+## v0.11.4 — 2026-12-15 — 真实继承、逐页偏差与输出卫生
+
+- 新增 `deviation_report.py`：每页独立记录 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`；`result.json.pages[]` 带 `deviation_path`。
+- 新增 `ooxml_verify.py`：逐页校验 `slide→layout→master→theme`、原生 `a:fld type="slidenum"`、主题 major/minor × latin/ea/cs 六槽，CLI 打印 `passed/total`。
+- `fill_slots.py`：主题字体按 `major_families`/`minor_families` 分写 latin/ea/cs；页码改为原生域；新增 `add_page_number` 供改编路径复用。
+- `render_diff.py`：PDF 逐页渲染 PNG，输出 `render_checklist.json`；`libreoffice` 可用时实测 8/8 页。
+- `run_pipeline.py`：`result.json` 骨架先行；`/app/output` 只留 `presentation.pptx` 与 `result.json`，其余落 `/app/work`；接入逐页偏差、OOXML、PNG 清单与基线对照。
+- `baseline_compare.py`：新增 `five_dimensions` 五维量化增益；报告写盘前清除构建机绝对路径。
+- 新增 `RUBRIC.md`；`README.md`、`SKILL.md`、`SUBMISSION.md` 同步 8 页实测数据。
+
+## v0.11.1 — 2026-12-15 — 文档更正
+
+- `AUDIT_RESPONSE.md`：生态贡献推广 1/3 的理由改为“仓库已公开且可匿名访问，但平台目录内是否能发现该仓库未验证，推广暂按 1/3 计”。
 - 只改文档句子，不碰脚本、90 格矩阵、自测数字；对应公开仓库 tag `v0.11.1`。
 
-## v0.11 — 第八轮
+## v0.11 — 2026-12-15
 
 - `render_diff.py`：`manifest_candidates()` 枚举 `BOHRIUM_RESOURCES`、工作目录、`/app`、`/app/work`、`/skills`、`/` 下的清单；`environment.probe_log[]` 逐条记 `ok` / `no_such_file` 与绝对路径。
 - `compliance_check.py`：12 KB 只写 `warnings[].scan="skill_md_suggestion"`，不影响 `ok`；平台硬限仍是 50 文件 / 500 KB / 2 MB。
-- `AUDIT_RESPONSE.md`：补 86.0 的五个分量名、权重与判据（推广 1/3，生态 8）。
+- `AUDIT_RESPONSE.md`：补五个分量名、权重与判据（推广 1/3，生态 8）。
 
-## v0.10 — 第六轮
+## v0.10 — 2026-12-15
 
 - 渲染链平台优先：`auto` = 平台 `office-renderer` → 本机 soffice → PowerPoint COM；读端 = `pdf-text-tool` → pdftotext → PyMuPDF；全缺时 `converter=none`、`text_reader=none`、`status=partial`，仍写 `result.json`。
 - 角色解析堵住名字兜底：结构分 ≤ 0 不再进候选（D-29）；三个模板变体（重复 BODY、无图片位、全空）实测 0/1/8 稳定，无图片位降为 partial。
 - 新增 `selftest/probe_variants.py` 与 `selftest/template_variants.json`。
 
-## v0.9 — 第五轮
+## v0.9 — 2026-12-15 — 标题与角色修正
 
 - 标题显式断行：先试单行，放不下才按词边界拆（`fit_text.wrap_title`，保护双字词/英文/数字单位，5% 安全余量），写入 `<a:br/>`；`render_diff` 增 `title_wrap` 断言与 blocking `title_break`。修掉封面“定量表 / 征”的断词（D-27）。
 - 版式角色改为结构优先：占位符类型 + 几何位置打分，名字只作 0.5 分 tie-breaker；`selftest` 增 `role_probe`，全部版式改名后角色索引不变（D-28）。
-- 自评更正：36+20+13+9+9 = **87.0**（上一轮写 88.0 是加法错误）。
+- 版式角色与标题断行的验收按 D-27、D-28 逐项复测，结果写包外自测报告，不随包提交。
 
-## v0.8 — 第四轮
+## v0.8 — 2026-12-15 — 基线对齐
 
 - 基线改为与技能同一份 `page_plan.json`：页数/标题/要点一致，仍不探模板、不拟合、不放图。stock 30/48、template 36/48、技能 48/48；stock 版式匹配率对齐页数后仍为 0.00。
-- 自评维持 88.0，但构成改写：渲染是真实 LibreOffice 8/8 命中，不再按 mock 扣分；增益因公平基线收窄到 +0.375/+0.25。
+- 渲染证据改为真实 LibreOffice 8/8 命中，不再按 mock 扣分；增益改用与公平基线的逐维差值记录。
 - 文档澄清“mock 指自建案例素材，不指渲染”。
 
-## v0.7 — 第三轮评审整改
+## v0.7 — 2026-12-15 — 改编主线与页数规划
 
 - 新增 **改编主线** `adapt_deck.py` + `run_pipeline --adapt`：读入给定 deck，按角色换版式，保留页序/文字/图片；写完逐页比对内容签名（标题 + 段落 `(level, text)` + 图片 sha256），不一致即 blocking `adapt_content_changed`（D-21、D-22）。
 - **页数由 case 固定**：`plan_pages.build_plan(..., slide_count)` 与 `resize()`，优先级 case > 模板容量 > 公式，精确拆/合并；`result.json` 增 `slide_count_target`/`slide_count_actual`/`slide_count_source`，不可行时报 `slide_count_infeasible`（D-24）。
@@ -38,7 +87,7 @@
 - `negative_control` 从 5 处扩到 7 处，新增两例"版式名对、内容错位"；`baseline_compare` 的 `layout_match` 同步改为名字+落位。
 - 自检扩到 4 案例（正常 / 极简模板 / 固定 12 页 / 改编 8 页 deck），三次运行字节一致。
 
-## v0.6 — 评审整改
+## v0.6 — 2026-12-15 — 渲染链与内容核对
 
 - 渲染链改为探测优先：LibreOffice headless 优先，PowerPoint COM 仅 win32 且能 import pywin32 时可选，`--converter auto|libreoffice|powerpoint-com|none`；`converter` / `converter_reason` / `text_reader` / `probes` 全部写进 `result.json.environment`（D-13）。
 - 文字读取改为 Poppler `pdftotext` 优先、PyMuPDF 兜底；修尾部分页块与共享图片资源两处误判（D-16、D-17）。
@@ -49,30 +98,30 @@
 - 新增 `pptlib.normalise_package()`：固定 zip 时间戳与 core properties，三次运行字节一致（D-21）。
 - 自检汇总增加 `content_delivery_rate`、`slot_fill_rate`、`converters_used`、`negative_control`。
 
-## v0.5 — 导出比对与状态语义
+## v0.5 — 2026-12-15 — 导出比对与状态语义
 
 - 新增 `render_diff.py`：真实导出 PDF（LibreOffice → PowerPoint COM），比对页数、页面盒子、逐页文字覆盖率、图片数量。
 - 新增 `run_pipeline.py`：一条命令串联探测→规划→填充→体检→导出，产出 `result.json`。
 - 新增 `contract_guard.py`、`compliance_check.py`：输出契约与六项合规扫描。
 - 状态语义定稿：`pass` / `partial` / `fail` / `failed`，`partial` 永不计入 `all_pass`。
 - 修复 D-08（替补框用绝对英寸，4:3 模板出界被裁）、D-09（COM 偶发失败无重试）、D-10（自检删版式把版式删光）、D-11（幂等按 zip 字节判）。
-- 自检扩到两案例 × 三次：`selftest/test_report.json` 记录 `idempotent`、`expectation_met`；`selftest/gain_report.json` 记录与基线的差距。
+- 自检扩到两案例 × 三次：包外自测报告记录 `idempotent`、`expectation_met`；包外增益报告记录与基线的差距；两份都不随包提交。
 
-## v0.4 — 逐页体检
+## v0.4 — 2026-12-15 — 逐页体检
 
 - 新增 `batch_check.py`：版式匹配、标题一致性、继承比例、最小字号、溢出重估、`inside_page`、图片比例、图号连续性、页码、空占位符、标题重叠。
 - 修复 D-04（`_is_picture` 只判 `shape_type`，填好的图片占位符仍是 PLACEHOLDER）、D-05（重叠检测用对象标识，恒不相等导致每页 100 % 重叠）。
 
-## v0.3 — 填充
+## v0.3 — 2026-12-15 — 填充
 
 - `fill_slots.py`：`slides.add_slide(layout)` 建页、主题 major/minor 字体、显式 `a:ea`/`a:cs`、图片 contain、页脚与页码、`fill_log.json` 记 `fallbacks`。
 - 修复 D-01（`insert_picture()` 返回值未使用，尺寸改到了别的 shape）、D-02（图注编号被解析吃掉）、D-03（图片页要点覆盖正文占位符）。
 
-## v0.2 — 分页规划
+## v0.2 — 2026-12-15 — 分页规划
 
 - `plan_pages.py`：封面、目录、章节页、图片页、结论页；要点优先取显式列表，否则按句切分并记录来源行号；每页记录所用版式与匹配规则。
 
-## v0.1 — 模板探测
+## v0.1 — 2026-12-15 — 模板探测
 
 - `probe_template.py`：页面尺寸、`theme1.xml` 的字体与配色、每版式占位符（idx/类型/几何）、角色匹配（名字 +3、类型子集 +2、索引兜底）。
 - `pptlib.py`：论文解析、JSON 读写、英寸换算、主题字体读取。

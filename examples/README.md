@@ -7,20 +7,22 @@
 ## 生成
 
 ```
-python examples/build_example_template.py
+python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
 ```
 
-产物：
+默认输出目录是系统临时目录下的新目录；不会写进包。产物：
 
 | 文件 | 说明 |
 | --- | --- |
-| `examples/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 均为 `Calibri` |
-| `examples/figure_example.png` | matplotlib 生成的示例图（2.5 : 1），供图片页使用 |
+| `/tmp/ppt-template-fitter-examples/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 均为 `Calibri` |
+| `/tmp/ppt-template-fitter-examples/figure_example.png` | matplotlib 生成的示例图（2.5 : 1），供图片页使用 |
 
 ## 跑示例
 
 ```
-python run_pipeline.py examples/template_example.pptx examples/paper_example.md out --case-id demo
+cp examples/paper_example.md /tmp/ppt-template-fitter-examples/
+python run_pipeline.py /tmp/ppt-template-fitter-examples/template_example.pptx \
+  /tmp/ppt-template-fitter-examples/paper_example.md out --case-id demo
 ```
 
 真实输出：
@@ -44,7 +46,7 @@ status=pass pages=8 failures=0 uncertainties=0
 
 ## 论文写法
 
-`paper_example.md` 展示了全部约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析，所以示例图要放在 `examples/` 下（生成脚本已经放好）。
+`paper_example.md` 展示了全部约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析；上面的命令先把论文复制到生成目录，所以示例图与论文在同一目录。
 
 ## 自己换一套
 

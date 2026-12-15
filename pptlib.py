@@ -76,17 +76,30 @@ def _xml_root(blob):
 
 
 def theme_fonts(prs):
-    """Read major/minor latin typefaces straight out of theme1.xml."""
+    """Read major/minor typefaces for latin/ea/cs from theme1.xml.
+
+    `major` and `minor` keep their old meaning (the latin face) so existing
+    callers do not break. `major_families` / `minor_families` carry all three
+    script slots; an empty ea/cs slot is reported as empty and filled from latin
+    only at run level, never by editing the theme part.
+    """
     from pptx.opc.constants import RELATIONSHIP_TYPE as RT
-    result = {"major": None, "minor": None, "source": "theme1.xml a:fontScheme"}
+    result = {"major": None, "minor": None,
+              "major_families": {"latin": None, "ea": None, "cs": None},
+              "minor_families": {"latin": None, "ea": None, "cs": None},
+              "source": "theme1.xml a:fontScheme"}
     try:
         master = prs.slide_masters[0]
         theme_part = master.part.part_related_by(RT.THEME)
         root = _xml_root(theme_part.blob)
-        major = root.find(".//a:fontScheme/a:majorFont/a:latin", NS)
-        minor = root.find(".//a:fontScheme/a:minorFont/a:latin", NS)
-        result["major"] = major.get("typeface") if major is not None else None
-        result["minor"] = minor.get("typeface") if minor is not None else None
+        for key, tag in (("major", "majorFont"), ("minor", "minorFont")):
+            node = root.find(f".//a:fontScheme/a:{tag}", NS)
+            families = {}
+            for slot in ("latin", "ea", "cs"):
+                element = node.find(f"a:{slot}", NS) if node is not None else None
+                families[slot] = element.get("typeface") if element is not None else None
+            result[f"{key}_families"] = families
+            result[key] = families["latin"]
     except Exception as exc:  # pragma: no cover - exotic packages
         result["error"] = str(exc)
         result["source"] = "unavailable"

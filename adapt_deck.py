@@ -59,7 +59,12 @@ def _is_picture_shape(shape):
 
 def _is_page_number(shape, index, width, height):
     """A page number is furniture, not content: excluded from the signature."""
-    if index is None or not shape.has_text_frame:
+    if not shape.has_text_frame:
+        return False
+    if shape.element.findall(
+            ".//{http://schemas.openxmlformats.org/drawingml/2006/main}fld[@type='slidenum']"):
+        return True
+    if index is None:
         return False
     if shape.text_frame.text.strip() != str(index):
         return False
@@ -165,6 +170,16 @@ def _find_picture_placeholder(slide):
     return pptlib.ensure_picture_placeholder(slide)
 
 
+def _theme_for(map_data):
+    fonts = map_data["theme"]["fonts"]
+    return {
+        "major": fill_slots._families(fonts.get("major_families")
+                                      or fonts.get("major") or fill_slots.SUB_FONT_FALLBACK),
+        "minor": fill_slots._families(fonts.get("minor_families")
+                                      or fonts.get("minor") or fill_slots.SUB_FONT_FALLBACK),
+    }
+
+
 def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, out_name)
@@ -177,7 +192,7 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
 
     target = Presentation(template_path)
     fill_slots.clear_slides(target)
-    theme = map_data["theme"]["fonts"]
+    theme = _theme_for(map_data)
     widths = {"width": target.slide_width, "height": target.slide_height}
     log = {"slides": [], "fallbacks": [], "deviations": []}
 
@@ -243,15 +258,10 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
         # an empty placeholder would export as a dashed "click to add" box
         _drop_empty_placeholders(slide)
 
-        # furniture: a page number, placed where the target layout expects it. It is
-        # decoration, excluded from the content signature by _is_page_number.
-        number_box = fill_slots.box_for("page_number", widths["width"], widths["height"])
-        number = slide.shapes.add_textbox(number_box["left"], number_box["top"],
-                                          number_box["width"], number_box["height"])
-        paragraph = number.text_frame.paragraphs[0]
-        run = paragraph.add_run()
-        run.text = str(index + 1)
-        fill_slots.apply_font(run, theme["minor"], 10)
+        # furniture: a native page-number field, placed where the target layout
+        # expects it. It is decoration, excluded from the content signature by
+        # _is_page_number.
+        fill_slots.add_page_number(slide, index + 1, theme, log, widths)
 
         log["slides"].append({"page": index + 1, "role": role, "layout": layout_name,
                               "layout_rule": rule, "source_layout": source_slide.slide_layout.name})

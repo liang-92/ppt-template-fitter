@@ -3,10 +3,15 @@
 示例，不是真实模板：用 python-pptx 自带模板做底，改两个版式名字（"封面"、
 "正文页"）来验证"按名字+占位符类型匹配，索引只作兜底"这条规则。
 
-    python examples/build_example_template.py
+    python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
+
+The default output is a fresh directory under the system temp directory, never
+the package root: the package may only contain UTF-8 text files.
 """
 
+import argparse
 import os
+import tempfile
 
 import matplotlib
 matplotlib.use("Agg")
@@ -50,8 +55,19 @@ def build_template(path):
     return path
 
 
+def build_examples(out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    template = build_template(os.path.join(out_dir, "template_example.pptx"))
+    figure = build_figure(os.path.join(out_dir, "figure_example.png"))
+    return template, figure
+
+
 if __name__ == "__main__":
-    template = build_template(os.path.join(HERE, "template_example.pptx"))
-    figure = build_figure(os.path.join(HERE, "figure_example.png"))
+    parser = argparse.ArgumentParser(description="build the example template and figure outside the package")
+    parser.add_argument("--out-dir", default=None,
+                        help="output directory; default is a fresh directory under the system temp directory")
+    args = parser.parse_args()
+    target = args.out_dir or tempfile.mkdtemp(prefix="ppt-template-fitter-examples-")
+    template, figure = build_examples(target)
     print(template)
     print(figure)
