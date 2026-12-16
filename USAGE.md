@@ -24,7 +24,7 @@ status=pass pages=8 failures=0 uncertainties=0
 presentation.pptx  result.json
 ```
 
-中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`ooxml_chain.json`、`render_diff.json`、`render/`、`gain_report.json`。`result.json` 先写骨架，异常也保留。`result.json` 的骨架：
+中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`ooxml_chain.json`、`render_diff.json`、`render/`、`gain_report.json`。运行时 `gain_report.json` 写在这里；包根目录的 `gain_report.json` 是发布冻结副本，可用 `python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json` 复算。`result.json` 先写骨架，异常也保留。`result.json` 的骨架：
 
 ```json
 {
@@ -112,10 +112,13 @@ python batch_check.py presentation.pptx --out deck_check.json
 
 ## 自检与合规
 
+包内冻结了 `selftest/selftest_report.json`（6 案例自测）与包根 `gain_report.json`（基线对照、步骤/耗时/轮次）。复跑时把报告写到包外，运行前后包内文件数与总字节不变：
+
 ```
-python selftest/run_selftest.py --out /tmp/ppt-template-fitter-test_report.json
-python baseline_compare.py template.pptx paper.md out --out /tmp/ppt-template-fitter-gain_report.json
-python compliance_check.py . --report /tmp/ppt-template-fitter-compliance_report.json
+python selftest/run_selftest.py --out <outside-dir>/selftest_report_recheck.json
+python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out <outside-dir>/gain_report_recheck.json
+python compliance_check.py . --report <outside-dir>/compliance_report_recheck.json
+python contract_guard.py --result <outside-dir>/out/result.json --contract examples/example_case.json
 ```
 
-`run_selftest.py` 的判定口径是**幂等**而非"字节相同"：pptx 是 zip，写入时间戳会让字节不同，所以比较 `deck_fingerprint`（版式名、每个形状的 id/位置/尺寸、全部文字）。上述命令只写包外临时路径；运行前后包内文件数与总字节不变。
+`run_selftest.py` 的判定口径是**幂等**而非"字节相同"：pptx 是 zip，写入时间戳会让字节不同，所以比较 `deck_fingerprint`（版式名、每个形状的 id/位置/尺寸、全部文字）。上述复跑命令只写包外临时路径；包内 `selftest_report.json` 与 `gain_report.json` 是干净副本实际运行后冻结的发布证据，不是手填数字。

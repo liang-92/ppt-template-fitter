@@ -1,0 +1,865 @@
+{
+  "cases": [
+    {
+      "byte_identical": true,
+      "case_id": "case_01_normal",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_delivery": 1.0,
+        "note": "正常模板与正常论文应全过，且每条论文要点都要落到具体页",
+        "render_matched_all": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "d6c375f928e1f1cb49de9aef487f0bc64b6ef4b47ae15423bae1f184dfe9b0bc",
+          "elapsed_sec": 6.11,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "d6c375f928e1f1cb49de9aef487f0bc64b6ef4b47ae15423bae1f184dfe9b0bc",
+          "elapsed_sec": 4.72,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4",
+          "deck_sha256": "d6c375f928e1f1cb49de9aef487f0bc64b6ef4b47ae15423bae1f184dfe9b0bc",
+          "elapsed_sec": 4.58,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_02_minimal_template",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "min_pages": 8,
+        "note": "模板只有 Blank / Title Only：没有图片、正文、副标题占位符，应当仍然产出完整页数、每个替代位置都写进 fill_log，状态降为 partial",
+        "status": "partial"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "6a6c221e0f129289b22d26606f5b9d6d9479e258f59798cad96c81a22d7bf211",
+          "elapsed_sec": 4.13,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "6a6c221e0f129289b22d26606f5b9d6d9479e258f59798cad96c81a22d7bf211",
+          "elapsed_sec": 3.8,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b462ba8ca4411904b50437eb3f2712fb9e5a39091f1228575224ab0e0a9d9786",
+          "deck_sha256": "6a6c221e0f129289b22d26606f5b9d6d9479e258f59798cad96c81a22d7bf211",
+          "elapsed_sec": 3.91,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_03_fixed_12",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_delivery": 1.0,
+        "note": "case 固定 12 页：计划公式只给 8 页，必须靠拆页精确到 12，且不多不少",
+        "pages_exact": 12,
+        "placement_clean": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ddb074a005d9738ee710f58dab5996a2379a4794cffd174b8db53d87914a5fb4",
+          "elapsed_sec": 5.15,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 12,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 1,
+          "slide_count_actual": 12,
+          "slide_count_adjustments": [
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "结论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "讨论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "谱学证据"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "活性结果"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ddb074a005d9738ee710f58dab5996a2379a4794cffd174b8db53d87914a5fb4",
+          "elapsed_sec": 6.33,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 12,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 2,
+          "slide_count_actual": 12,
+          "slide_count_adjustments": [
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "结论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "讨论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "谱学证据"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "活性结果"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "ddb074a005d9738ee710f58dab5996a2379a4794cffd174b8db53d87914a5fb4",
+          "elapsed_sec": 6.2,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 12,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 12,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 3,
+          "slide_count_actual": 12,
+          "slide_count_adjustments": [
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "结论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "讨论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "谱学证据"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "活性结果"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_04_adapt_deck",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_preserved": true,
+        "layout_changes_min": 6,
+        "note": "给定一份 8 页错版式 deck：改版式不改内容，逐页内容签名必须一致",
+        "pages_exact": 8,
+        "placement_clean": true,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "d6c30fb5e342e9d37b4b0b1df5bac0bd7e71abde6021fdedcffdc3c5573c8cbb",
+          "elapsed_sec": 5.0,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "d6c30fb5e342e9d37b4b0b1df5bac0bd7e71abde6021fdedcffdc3c5573c8cbb",
+          "elapsed_sec": 4.93,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
+          "deck_sha256": "d6c30fb5e342e9d37b4b0b1df5bac0bd7e71abde6021fdedcffdc3c5573c8cbb",
+          "elapsed_sec": 5.09,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_05_target_6_compact",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "content_delivery": 1.0,
+        "note": "目标 6 页、初始计划 8 页：先删目录页，再合并两个相邻小节，所有要点保留；PDF 页数、result.page_count 与 pages 长度必须一致",
+        "page_count": 6,
+        "page_count_matches_pages": true,
+        "pages_exact": 6,
+        "status": "pass"
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "478de30b4278049293b4a71e3ad553a81d2607af5d11f2db83637337e56b2229",
+          "deck_sha256": "ee570f01a30ac075efebaffc7a75ccfdd54f06c090a2c2ea429f8ef471a617e9",
+          "elapsed_sec": 5.18,
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "page_count": 6,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 6,
+          "placement_violations": 0,
+          "render_matched": 6,
+          "run": 1,
+          "slide_count_actual": 6,
+          "slide_count_adjustments": [
+            {
+              "action": "drop_outline",
+              "page": "报告结构"
+            },
+            {
+              "action": "merge_sections",
+              "bullets_after": 2,
+              "from": [
+                "背景",
+                "方法"
+              ],
+              "into": "背景 / 方法"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 6,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    },
+    {
+      "byte_identical": true,
+      "case_id": "case_06_target_6_infeasible",
+      "distinct_fingerprints": 1,
+      "expectation": {
+        "failure_check": "slide_count_infeasible",
+        "limits_present": true,
+        "note": "目标 6 页、每节 5 条要点：合并任两节都会超过每页 5 条上限，必须如实报 blocking，不能自报 pass",
+        "page_count": 7,
+        "page_count_matches_pages": true,
+        "pages_exact": 7,
+        "status_not_pass": true
+      },
+      "expectation_met": true,
+      "idempotent": true,
+      "runs": [
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "7a3f82c46b2f1e6f1639b604129a558f4f990a64cb6cbd23acb61e2ed3b5bb8d",
+          "deck_sha256": "319b4e5085def1967247a9c35e9fef1afd5efd8f8dc2fb83c8e7f562ad616f7f",
+          "elapsed_sec": 5.1,
+          "error": null,
+          "failure_checks": [
+            "slide_count_infeasible",
+            "page_count_target_mismatch"
+          ],
+          "failures": 2,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [
+            "the case fixes 6 pages and the paper supports 7 after documented compaction; no bullet was dropped and no page was invented"
+          ],
+          "page_count": 7,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 7,
+          "placement_violations": 0,
+          "render_matched": 7,
+          "run": 1,
+          "slide_count_actual": 7,
+          "slide_count_adjustments": [
+            {
+              "action": "drop_outline",
+              "page": "报告结构"
+            }
+          ],
+          "slide_count_feasible": false,
+          "slide_count_target": 6,
+          "slot_fill_rate": 1.0,
+          "status": "fail",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        }
+      ]
+    }
+  ],
+  "generated_at": "2026-12-16T22:49:08",
+  "negative_control": {
+    "deck": "selftest/_tmp/selftest_run\\negative_control\\clean.pptx",
+    "reading": "each mutation breaks one thing and the same batch_check must fire the matching check; a miss means the ruler is short and every 0-warning claim is void",
+    "rows": [
+      {
+        "expected": null,
+        "fired": [],
+        "ok": true,
+        "target": "clean deck"
+      },
+      {
+        "expected": "title_text",
+        "fired": [
+          "title_text"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "wrong title on page 3"
+      },
+      {
+        "expected": "footer",
+        "fired": [
+          "footer"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "page number cleared on page 2"
+      },
+      {
+        "expected": "inside_page",
+        "fired": [
+          "inside_page",
+          "overlap"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "body pushed off the slide on page 3"
+      },
+      {
+        "expected": "overflow",
+        "fired": [
+          "overflow"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "body overfilled on page 4"
+      },
+      {
+        "expected": "picture_missing",
+        "fired": [
+          "picture_missing"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "picture dropped on page 5"
+      },
+      {
+        "expected": "content_placement",
+        "fired": [
+          "title_text",
+          "empty_placeholder",
+          "content_placement"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "title typed into the body frame on page 2"
+      },
+      {
+        "expected": "content_placement",
+        "fired": [
+          "content_placement"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "picture moved into the caption band on page 5"
+      }
+    ],
+    "summary": {
+      "clean_deck_clean": true,
+      "detected": 7,
+      "mutations": 7,
+      "ok": true
+    }
+  },
+  "python": "3.13.16",
+  "summary": {
+    "byte_identical_cases": 6,
+    "cases": 6,
+    "converters_used": [
+      "libreoffice"
+    ],
+    "decks_produced": 6,
+    "expectations_met": 6,
+    "idempotent_cases": 6,
+    "negative_control": {
+      "clean_deck_clean": true,
+      "detected": 7,
+      "mutations": 7,
+      "ok": true
+    },
+    "ok": true,
+    "package_files": 43,
+    "package_unchanged_after_example": true,
+    "repeat": 3,
+    "role_probe": {
+      "definition": "roles are resolved by placeholder types and geometry; the name is a 0.5-point tie-breaker, so renaming every layout must not change the chosen index",
+      "ok": true,
+      "renamed_layouts": 11,
+      "rows": {
+        "content": {
+          "layout_index_base": 1,
+          "layout_index_renamed": 1,
+          "name_hit_renamed": false,
+          "types": [
+            "DATE",
+            "FOOTER",
+            "OBJECT",
+            "SLIDE_NUMBER",
+            "TITLE"
+          ]
+        },
+        "cover": {
+          "layout_index_base": 0,
+          "layout_index_renamed": 0,
+          "name_hit_renamed": false,
+          "types": [
+            "CENTER_TITLE",
+            "DATE",
+            "FOOTER",
+            "SLIDE_NUMBER",
+            "SUBTITLE"
+          ]
+        },
+        "picture": {
+          "layout_index_base": 8,
+          "layout_index_renamed": 8,
+          "name_hit_renamed": false,
+          "types": [
+            "BODY",
+            "DATE",
+            "FOOTER",
+            "PICTURE",
+            "SLIDE_NUMBER",
+            "TITLE"
+          ]
+        }
+      }
+    },
+    "title_wrap": {
+      "all_boundaries_ok": true,
+      "bad_wrap_problems": [
+        "cut at 16 splits '表征'"
+      ],
+      "bad_wrap_rejected": true,
+      "cases": 4,
+      "ok": true,
+      "rows": [
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化行为的定量表征"
+          ],
+          "size_pt": 36,
+          "title": "微流控芯片上细菌趋化行为的定量表征",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析"
+          ],
+          "size_pt": 26,
+          "title": "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "cuts_ok": true,
+          "lines": [
+            "A microfluidic device for bacterial chemotaxis at 25 C"
+          ],
+          "size_pt": 30,
+          "title": "A microfluidic device for bacterial chemotaxis at 25 C",
+          "total_lines": 1
+        },
+        {
+          "boundary_ok": true,
+          "box_in": {
+            "height": 1.2,
+            "width": 4.0
+          },
+          "cuts_ok": true,
+          "lines": [
+            "微流控芯片上细菌趋化",
+            "行为的定量表征与单细胞",
+            "水平的时空动力学分析"
+          ],
+          "size_pt": 22,
+          "title": "微流控芯片上细菌趋化行为的定量表征与单细胞水平的时空动力学分析",
+          "total_lines": 3
+        }
+      ],
+      "wrapped_case_present": true
+    }
+  },
+  "workdir": "selftest/_tmp/selftest_run"
+}

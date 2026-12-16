@@ -37,7 +37,7 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 6. **OOXML 关系链**：`python ooxml_verify.py work/presentation.pptx --out work/ooxml_chain.json`。逐页校验 `slide→layout→master→theme`、原生 `a:fld type=slidenum`，再查主题 major/minor × latin/ea/cs 六个槽；CLI 打印 `OOXML chain: passed/total`，`result.json.ooxml_chain` 保存通过项数。
 7. **导出比对**：`python render_diff.py work/presentation.pptx work/render --out work/render_diff.json [...]`。先读 `environment/resources.yaml` 里 office-renderer 与 pdf-text-tool 的描述（命令、参数形式）按其调用；没有描述再试子命令式、`--in/--out` 式、`soffice --headless --convert-to pdf` 式三种形状。比对页数、页面盒子、字符覆盖率与图片数；再将 PDF 逐页渲染为 PNG（PyMuPDF，缺则 pdftoppm），写 `render_checklist.json`，逐页查非空、文字覆盖、图片数、标题断行。全缺时 converter=none、status=unknown，仍写报告。
 8. **内容映射**：`python content_map.py work/presentation.pptx work/page_plan.json --out work/content_map.json`。逐页核对标题、每条要点（前 10 字符）、图片页是否真有图、图注是否落页；缺一项即 blocking `content_missing`。
-9. **一次跑完**：`python run_pipeline.py template.pptx paper.md out_dir [--case-id …] [--slide-count N] [--work-dir …]` 串联 1–8，默认再跑 `baseline_compare.py`。`out_dir` 只放 `presentation.pptx` 与 `result.json`；中间件、渲染、基线全部落 `work_dir`（`/app/output` 时默认 `/app/work`）。`result.json` 在流程开始先写骨架，异常也保留；`result.pages[]` 带 `deviation_path` 与页码。
+9. **一次跑完**：`python run_pipeline.py template.pptx paper.md out_dir [--case-id …] [--slide-count N] [--work-dir …] [--contract …]` 串联 1–8，默认再跑 `baseline_compare.py`。`out_dir` 只放 `presentation.pptx` 与 `result.json`；中间件、渲染、基线全部落 `work_dir`（`/app/output` 时默认 `/app/work`）。`result.json` 在流程开始先写骨架，异常也保留；`result.pages[]` 带 `deviation_path` 与页码。运行时增益报告写 `work_dir/gain_report.json`；包根 `gain_report.json` 为发布证据，用 `baseline_compare.py ... --out gain_report.json` 复算（见 README）。
 
 **页数优先级**：case 指定 > 模板单页容量 > 长度公式。`--slide-count N` 必须精确等于 N：`plan_pages.resize()` 先合并续页，再删除目录页，最后在每页要点上限内合并相邻小节，每步记进 `slide_count_adjustments`；做不到就 `fail` + `slide_count_infeasible`，不多一页也不少一页。`result.page_count` 只读最终 PDF 的 `pymupdf document.page_count`；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。
 
@@ -69,7 +69,9 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 | `render_diff.json` | 导出 PDF、页数、页面盒子、逐页字符覆盖率与图片数、`converter`/`text_reader` |
 | `render/render_checklist.json` | 每页 PNG 清单：非空、文字覆盖、图片数、标题断行；PNG 在 `render/png/` |
 | `content_map.json` | 计划要点 → 页 → 元素的逐条核对，含 `content_delivery_rate` |
-| `gain_report.json` | 工作目录里的增益报告：无模板/仅套模板两个基线 vs 本技能，六项逐页判定与 `five_dimensions` 五维量化增益；报告写包外，不随包提交 |
+| `gain_report.json` | 增益报告：两基线 vs 本技能，`comparison`、六项逐页判定、`five_dimensions`、`steps`/`timing`/`rounds`、`reproduce`；运行时写 `work_dir`，包根同名文件是发布证据 |
+| `selftest/selftest_report.json` | 包内自测报告：6 案例重复、负控 7/7、role probe、title wrap；干净副本 `--out selftest/selftest_report.json` 生成 |
+| `examples/example_case.json` | 示例案例声明：引用 `examples/paper_example.md`，内嵌 `output_contract`（与 `contract_example.json`、实际 `result.json` 一致） |
 
 三个比率各管一件事，不要混用：`slot_fill_rate`（占位符是否填了，1.0 只证明没漏槽）、`text_coverage`（导出后是否丢字）、`content_delivery_rate`（要点是否真进了对应页）；版式看 `layout_match_rate`（名字 + 落位），不是 `layout_name_match`。
 
@@ -85,13 +87,16 @@ description: 把论文填进指定 PPT 模板，或把现成 deck 改版式，�
 
 ## 自查方法
 
+复跑时把 `--out`/`--report` 指到包外目录，不改冻结包体：
+
 ```
-python selftest/run_selftest.py --out /tmp/ppt-template-fitter-test_report.json
-python baseline_compare.py template.pptx paper.md out --out /tmp/ppt-template-fitter-gain_report.json
-python negative_control.py template.pptx paper.md /tmp/ppt-template-fitter-nc
-python ooxml_verify.py out/presentation.pptx --out out/ooxml_chain.json
-python deviation_report.py out/presentation.pptx --plan out/page_plan.json --map out/template_map.json --log out/fill_log.json --out out/page_deviations.json
-python compliance_check.py . --report /tmp/ppt-template-fitter-compliance_report.json
+python selftest/run_selftest.py --out <outside-dir>/selftest_report_recheck.json
+python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out <outside-dir>/gain_report_recheck.json
+python negative_control.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/negative_control
+python ooxml_verify.py <outside-dir>/out/presentation.pptx --out <outside-dir>/out/ooxml_chain.json
+python deviation_report.py <outside-dir>/out/presentation.pptx --plan <outside-dir>/out_work/page_plan.json --map <outside-dir>/out_work/template_map.json --log <outside-dir>/out_work/fill_log.json --out <outside-dir>/out_work/page_deviations.json
+python compliance_check.py . --report <outside-dir>/compliance_report_recheck.json
+python contract_guard.py --result <outside-dir>/out/result.json --contract examples/example_case.json
 ```
 
-自测报告与增益报告写包外，不随包提交；合规报告由打包时按最终文件生成。跑完包内文件数与总字节不变。
+包内两份报告是冻结证据；复跑写包外，不覆盖包内副本。示例与运行物只写 `<outside-dir>`，`examples/` 不会多出 `.pptx`/`.png`。合规报告按最终文件打包时生成；跑前后包内文件数与总字节不变。

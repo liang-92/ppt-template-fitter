@@ -1,5 +1,15 @@
 # 版本记录
 
+## v0.11.10 — 2026-12-16 — P1-B6 包内证据闭合
+
+- 新增包根 `gain_report.json`：按 `baseline_compare.py` 对示例模板与 `examples/paper_example.md` 实际运行生成；保留 stock/template/skill 三状态、六项逐页判定 30/48、36/48、48/48，`five_dimensions.weighted_delta_total=0.5125`。
+- `baseline_compare.py`：新增真实 `comparison` 指标表、`steps`（7 步，每步实测耗时）、`timing`（各步秒数）、`rounds`（3 份 deck、3 次审计）与 `reproduce`（生成命令和脚本来源）；不手填数字，原有指标字段与计算口径不变。
+- 新增 `selftest/selftest_report.json`：从干净副本运行 `python selftest/run_selftest.py --out selftest/selftest_report.json` 生成；6 个案例、期望 6/6、幂等 6/6、负控 7/7、`summary.ok=true`。运行夹具与二进制产物全部在包外临时目录，不入包。
+- 新增 `examples/example_case.json`：引用 `examples/paper_example.md`，内嵌 `output_contract`（7 个 required 字段与 `examples/contract_example.json`、`run_pipeline.py` 实际 `result.json` 一致）；`examples/README.md` 补 `--out-dir` 到包外、复制论文、按 case JSON 与 `--contract` 运行的步骤，原命令保留可用。
+- `README.md`、`SUBMISSION.md`、`SKILL.md`、`USAGE.md`、`LIMITS.md`、`examples/README.md`：同步版本 v0.11.10、43 文件 / 474,307 字节、两份包内报告与示例 case 的生成/复算方式；明确 `run_pipeline.py` 运行时仍写 `work_dir/gain_report.json`，包根同名文件为发布冻结副本。
+- `compliance_report.json` 按最终 43 个文件重新生成；最终 zip 为 `dist/ppt-template-fitter_v0.11.10.zip`。
+- 注：v0.11.9 的“两份报告都写包外”口径由本版按主控复核修订，v0.11.9 历史条目保留其当时行为。
+
 ## v0.11.9 — 2026-12-15 — 测试报告移出包外
 
 - 移除包内两份正式测试输出：自测报告与增益报告；两份都移到包外，不随包提交。

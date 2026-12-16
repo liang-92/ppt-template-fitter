@@ -1,5 +1,7 @@
 # ppt-template-fitter
 
+当前版本：v0.11.10（2026-12-16）。包体 43 个文本文件，共 474,307 字节（以最终 zip 与 `compliance_report.json` 为准）。
+
 把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不是"看起来还行"，而是逐页给出证据。
 
 ## 它解决什么问题
@@ -20,16 +22,22 @@ python -m pip install -r requirements.txt
 
 ## 一分钟跑通
 
-示例模板与配图是二进制，不能写进提交包；脚本默认写到系统临时目录。Linux/macOS 示例：
+示例模板与配图是二进制，不能写进提交包；脚本默认写到系统临时目录或 `--out-dir` 指定的包外目录。Linux/macOS 示例：
 
 ```
-python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
-cp examples/paper_example.md /tmp/ppt-template-fitter-examples/
-python run_pipeline.py /tmp/ppt-template-fitter-examples/template_example.pptx \
-  /tmp/ppt-template-fitter-examples/paper_example.md out --case-id demo
+python examples/build_example_template.py --out-dir <outside-dir>
+cp examples/paper_example.md <outside-dir>/
+python run_pipeline.py <outside-dir>/template_example.pptx \
+  <outside-dir>/paper_example.md <outside-dir>/out --case-id demo
 ```
 
-Windows 把 `/tmp` 换成 `%TEMP%` 即可。跑完示例后包内文件数与总字节不变，`examples/` 下不会多出 `.pptx` 或 `.png`。
+Windows 把复制命令换成 `copy examples\paper_example.md <outside-dir>\` 即可。等价的机器可读案例声明在 `examples/example_case.json`（引用 `paper_example.md` 并声明 `output_contract`）；要校验契约，在原命令后加 `--contract examples/contract_example.json`，再运行：
+
+```
+python contract_guard.py --result <outside-dir>/out/result.json --contract examples/example_case.json
+```
+
+跑完示例后包内文件数与总字节不变，`examples/` 下不会多出 `.pptx` 或 `.png`。
 
 `out/` 只会有两个文件：
 
@@ -39,6 +47,19 @@ result.json
 ```
 
 中间件、PDF/PNG 渲染、两个基线稿与 `gain_report.json` 全部在 `out_work/`（平台路径为 `/app/output` 时自动落到 `/app/work`）。`result.json` 在流程开始时先写骨架，失败也保留。`result.page_count` 只从最终 PDF 的 `pymupdf document.page_count` 读取；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。
+
+## 发布证据与复算方式
+
+包根目录的 `gain_report.json` 和包内 `selftest/selftest_report.json` 是随包冻结的真实运行证据，均由干净工作副本实际运行得到，不手填数字：
+
+```
+python baseline_compare.py <outside-dir>/template_example.pptx \
+  <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json
+```
+
+- `gain_report.json`：三个状态（stock 基线、仅套模板基线、本技能）使用同一份 `page_plan.json`；含 `comparison` 指标表、`states`、`checks`、`per_page`、`five_dimensions`、`steps`（7 步）、`timing`（各步实测耗时，秒）、`rounds`（各状态 1 次、共 3 份 deck、3 次审计）和 `reproduce`（生成命令与脚本来源）。`run_pipeline.py` 仍把运行时报告写到 `out_work/gain_report.json`，不覆盖包内冻结副本。
+- `selftest/selftest_report.json`：从干净副本运行 `python selftest/run_selftest.py --out selftest/selftest_report.json` 生成，记录 6 个案例、重复运行幂等性、负控 7/7、role probe、title wrap 与 `summary.ok=true`。复跑时把 `--out` 指到包外目录，不改动包内文件。
+- `examples/example_case.json`：引用 `examples/paper_example.md`，内嵌 `output_contract`（7 个 required 字段与 `examples/contract_example.json`、实际 `result.json` 一致）。
 
 ## 设计取舍
 
@@ -73,8 +94,10 @@ contract_guard.py        输出契约校验
 compliance_check.py      六项合规扫描
 pptlib.py                共用工具：解析论文、读写 JSON、度量与指纹
 references/              模板准备与版面规则
-selftest/                四案例 × 三次的自检与负控
-examples/                示例模板生成脚本与示例论文
+selftest/                六案例重复自检、负控与模板变体探针
+examples/                示例模板生成脚本、示例论文与 example_case.json
+gain_report.json         包根冻结证据：基线对照、步骤/耗时/轮次、复算来源
+selftest/selftest_report.json  干净副本自测报告（6 案例、负控 7/7）
 ```
 
 ## 实测数据（示例论文，8 页，同页计划）
@@ -90,7 +113,7 @@ examples/                示例模板生成脚本与示例论文
 | 最小字号 | — | — | 10 pt |
 | OOXML 关系链 | 未校验 | 未校验 | 38/38 |
 
-五维加权差（对仅套模板基线）为 `0.5125`；这是本地映射值，不是平台得分。数字来自 `gain_report.json`，可用 `baseline_compare.py` 重跑。
+五维加权差（对仅套模板基线）为 `0.5125`；这是本地映射值，不是平台得分。数字来自包根 `gain_report.json`，可用 `baseline_compare.py` 重跑复算；步骤数、各步耗时与轮次记录在同一文件的 `steps`、`timing`、`rounds` 中。
 
 ## 已知边界
 

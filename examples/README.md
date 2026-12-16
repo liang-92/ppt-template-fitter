@@ -1,5 +1,7 @@
 # 示例
 
+当前包版本 v0.11.10。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
+
 ## 为什么模板和配图不在包里
 
 `template_example.pptx` 与 `figure_example.png` 是二进制文件，平台的资源上限只允许 UTF-8 文本，所以它们不随包提交，而是由脚本在运行时生成。好处除了合规，还有一点：示例永远与代码同版本，不会出现"示例是三个月前生成的"。
@@ -7,22 +9,22 @@
 ## 生成
 
 ```
-python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
+python examples/build_example_template.py --out-dir <outside-dir>
 ```
 
 默认输出目录是系统临时目录下的新目录；不会写进包。产物：
 
 | 文件 | 说明 |
 | --- | --- |
-| `/tmp/ppt-template-fitter-examples/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 均为 `Calibri` |
-| `/tmp/ppt-template-fitter-examples/figure_example.png` | matplotlib 生成的示例图（2.5 : 1），供图片页使用 |
+| `<outside-dir>/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 均为 `Calibri` |
+| `<outside-dir>/figure_example.png` | matplotlib 生成的示例图（2.5 : 1），供图片页使用 |
 
-## 跑示例
+## 跑示例（原命令）
 
 ```
-cp examples/paper_example.md /tmp/ppt-template-fitter-examples/
-python run_pipeline.py /tmp/ppt-template-fitter-examples/template_example.pptx \
-  /tmp/ppt-template-fitter-examples/paper_example.md out --case-id demo
+copy examples\paper_example.md <outside-dir>\paper_example.md    # Linux/macOS: cp examples/paper_example.md <outside-dir>/
+python run_pipeline.py <outside-dir>/template_example.pptx \
+  <outside-dir>/paper_example.md <outside-dir>/out --case-id demo
 ```
 
 真实输出：
@@ -30,6 +32,22 @@ python run_pipeline.py /tmp/ppt-template-fitter-examples/template_example.pptx \
 ```
 status=pass pages=8 failures=0 uncertainties=0
 ```
+
+## 按示例 case JSON 跑（声明 output_contract）
+
+`examples/example_case.json` 只引用文本论文；模板和配图仍先由脚本生成到包外：
+
+1. `python examples/build_example_template.py --out-dir <outside-dir>`，得到 `template_example.pptx` 与 `figure_example.png`。
+2. 把 `examples/paper_example.md` 复制到 `<outside-dir>`，与生成的图放在同一目录（论文里的 `figure_example.png` 是相对路径）。
+3. 按 case 声明的契约跑并校验：
+
+```
+python run_pipeline.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md \
+  <outside-dir>/out --case-id example-paper-8p --contract examples/contract_example.json
+python contract_guard.py --result <outside-dir>/out/result.json --contract examples/example_case.json
+```
+
+`examples/example_case.json` 的 `output_contract.required` 为 `case_id`、`status`、`pptx`、`pages`、`failures`、`uncertainties`、`all_pass`，`properties` 与 `examples/contract_example.json` 相同；`contract_guard.py` 对该示例 `result.json` 返回 `rc=0`。运行时产物和临时文件全部在 `<outside-dir>`，不会写回包内。
 
 8 页的构成：
 
@@ -46,7 +64,7 @@ status=pass pages=8 failures=0 uncertainties=0
 
 ## 论文写法
 
-`paper_example.md` 展示了全部约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析；上面的命令先把论文复制到生成目录，所以示例图与论文在同一目录。
+`paper_example.md` 展示了全部约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析；上面的命令先把论文复制到生成目录，所以示例图与论文在同一目录。`examples/example_case.json` 里的 `paper` 字段指向的就是这份文本。
 
 ## 自己换一套
 

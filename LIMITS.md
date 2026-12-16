@@ -42,7 +42,7 @@
 
 ## 七、幂等是字节级
 
-同一输入跑两次，`presentation.pptx` 的 sha256 相同：保存后由 `pptlib.normalise_package()` 重打包，zip 成员时间戳固定 1980-01-01、core properties 固定 2020-01-01。自测报告与增益报告写包外，不随包提交；报告里的 `byte_identical` 与 `idempotent` 在本案例均为 true。若某天不同，先查 LibreOffice 版本是否变了——PDF 是它的产物，PDF 不进对比，但 `render_diff` 的页数会受影响。
+同一输入跑两次，`presentation.pptx` 的 sha256 相同：保存后由 `pptlib.normalise_package()` 重打包，zip 成员时间戳固定 1980-01-01、core properties 固定 2020-01-01。包根 `gain_report.json` 与 `selftest/selftest_report.json` 是随包冻结的真实运行证据；复跑时把报告写到包外，不覆盖包内副本，报告里的 `byte_identical` 与 `idempotent` 在本案例均为 true。若某天不同，先查 LibreOffice 版本是否变了——PDF 是它的产物，PDF 不进对比，但 `render_diff` 的页数会受影响。
 
 ## 八、规模
 

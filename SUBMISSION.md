@@ -1,5 +1,7 @@
 # 好任务 / 好作品 / 好效果
 
+版本：v0.11.10（2026-12-16）。包体 43 个文本文件，共 474,307 字节；zip 与 SHA256 以最终冻结记录为准。
+
 ## 好任务：题目本身就是可判定的
 
 "按模板做 PPT"这句话没法判分。这道题把它拆成能测的事：
@@ -42,6 +44,13 @@ status=pass pages=8 failures=0 uncertainties=0
 | OOXML 关系链 | 未校验 | 未校验 | 38/38 |
 
 压力案例（模板只剩 `Blank` / `Title Only`）：8 页照出，替补记录全在 `fill_log` 里，状态 `partial` 而不是假装 `pass`；负控 7 处破坏全部被同一套检查抓到。能力边界写在报告里，不写在注释里。
+
+## 随包证据
+
+- `gain_report.json`（包根）：用示例模板与示例论文真实运行 `baseline_compare.py` 得到的基线对照报告，含 `comparison` 指标表、`states`、`checks`、`per_page`、`five_dimensions`、`steps`（7 步）、`timing`（各步实测秒数）、`rounds`（3 份 deck、3 次审计）和 `reproduce` 复算命令；上方表格数字与之一致。
+- `selftest/selftest_report.json`：从干净副本运行 `selftest/run_selftest.py` 的真实报告，6 个案例、重复运行幂等、负控 7/7、`summary.ok=true`。
+- `examples/example_case.json`：引用 `examples/paper_example.md`，声明与 `examples/contract_example.json`、`run_pipeline.py` 实际 `result.json` 一致的 `output_contract`（7 个 required 字段），`contract_guard.py` 校验 `rc=0`。
+- 以上三份均为可复跑的文本证据，包内不含 PPTX/PDF/PNG 等二进制；运行时生成物全部写到包外或临时目录。
 
 ## 一句话
 

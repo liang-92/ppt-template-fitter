@@ -1,0 +1,956 @@
+{
+  "checks": {
+    "baseline_stock": {
+      "cells": 48,
+      "passed_cells": 30,
+      "rate": 0.625
+    },
+    "baseline_template": {
+      "cells": 48,
+      "passed_cells": 36,
+      "rate": 0.75
+    },
+    "definition": {
+      "figure_if_planned": "a planned figure page really carries a picture",
+      "layout_match": "slide layout name equals the planned layout name AND the page has no content-placement violation (title in the title slot, picture inside its picture placeholder)",
+      "no_blocking": "the page has no blocking deviation",
+      "page_exists": "the planned page exists",
+      "page_number": "the page carries its page number",
+      "title_match": "the title text equals the planned title"
+    },
+    "ids": [
+      "page_exists",
+      "layout_match",
+      "title_match",
+      "no_blocking",
+      "page_number",
+      "figure_if_planned"
+    ],
+    "skill": {
+      "cells": 48,
+      "passed_cells": 48,
+      "rate": 1.0
+    }
+  },
+  "comparison": [
+    {
+      "baseline_stock": 8,
+      "baseline_template": 8,
+      "delta_skill_minus_stock": 0,
+      "delta_skill_minus_template": 0,
+      "metric": "slides",
+      "skill": 8
+    },
+    {
+      "baseline_stock": 1,
+      "baseline_template": 1,
+      "delta_skill_minus_stock": -1,
+      "delta_skill_minus_template": -1,
+      "metric": "blocking",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 18,
+      "baseline_template": 12,
+      "delta_skill_minus_stock": -18,
+      "delta_skill_minus_template": -12,
+      "metric": "warnings",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 1,
+      "baseline_template": 1,
+      "delta_skill_minus_stock": -1,
+      "delta_skill_minus_template": -1,
+      "metric": "pages_with_blocking",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 0,
+      "baseline_template": 0,
+      "delta_skill_minus_stock": 1,
+      "delta_skill_minus_template": 1,
+      "metric": "figure_pages",
+      "skill": 1
+    },
+    {
+      "baseline_stock": 0.0,
+      "baseline_template": 0.75,
+      "delta_skill_minus_stock": 1.0,
+      "delta_skill_minus_template": 0.25,
+      "metric": "layout_match_rate",
+      "skill": 1.0
+    },
+    {
+      "baseline_stock": 0,
+      "baseline_template": 0,
+      "delta_skill_minus_stock": 0,
+      "delta_skill_minus_template": 0,
+      "metric": "placement_violations",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 0.875,
+      "baseline_template": 0.875,
+      "delta_skill_minus_stock": 0.125,
+      "delta_skill_minus_template": 0.125,
+      "metric": "slot_fill_rate",
+      "skill": 1.0
+    }
+  ],
+  "five_dimensions": {
+    "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same page plan, not on a different deck length.",
+    "rows": [
+      {
+        "baseline_stock": 0.625,
+        "baseline_template": 0.75,
+        "delta_vs_template": 0.25,
+        "evidence": "same page plan, same batch_check; page_exists/layout/title/no-blocking/page-number/figure",
+        "id": "actual_effect",
+        "label": "实际效果",
+        "metric": "six-check cell rate",
+        "skill": 1.0,
+        "weight": 40,
+        "weighted_delta": 0.1
+      },
+      {
+        "baseline_stock": 0.0,
+        "baseline_template": 0.75,
+        "delta_vs_template": 0.25,
+        "evidence": "template-aware baseline uses one fixed body layout; the skill probes role layouts",
+        "id": "usage_gain",
+        "label": "使用增益",
+        "metric": "layout match rate (name + content placement)",
+        "skill": 1.0,
+        "weight": 25,
+        "weighted_delta": 0.0625
+      },
+      {
+        "baseline_stock": 0.0,
+        "baseline_template": 0.0,
+        "delta_vs_template": 1.0,
+        "evidence": "38/38 checks: slide->layout->master->theme, native slidenum field, theme latin/ea/cs slots",
+        "id": "innovation",
+        "label": "创新",
+        "metric": "native OOXML inheritance checks passed",
+        "skill": 1.0,
+        "weight": 15,
+        "weighted_delta": 0.15
+      },
+      {
+        "baseline_stock": 0.0,
+        "baseline_template": 0.0,
+        "delta_vs_template": 1.0,
+        "evidence": "same blocking/warning ledger; render and overflow failures are reported separately",
+        "id": "reliability",
+        "label": "可靠",
+        "metric": "pages without blocking or warnings",
+        "skill": 1.0,
+        "weight": 10,
+        "weighted_delta": 0.1
+      },
+      {
+        "baseline_stock": 0.0,
+        "baseline_template": 0.0,
+        "delta_vs_template": 1.0,
+        "evidence": "GITHUB_URL.txt present, flat package, no binaries required for the core path",
+        "id": "ecosystem",
+        "label": "生态",
+        "metric": "self-contained package contract",
+        "skill": 1.0,
+        "weight": 10,
+        "weighted_delta": 0.1
+      }
+    ],
+    "weighted_delta_total": 0.5125,
+    "weights": {
+      "actual_effect": 40,
+      "ecosystem": 10,
+      "innovation": 15,
+      "reliability": 10,
+      "usage_gain": 25
+    }
+  },
+  "generated_at": "2026-12-16T22:46:27",
+  "method": {
+    "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
+    "baseline_author": "this package: baseline_compare.naive_deck and .template_deck, both readable here",
+    "baseline_stock": "stock python-pptx template (4:3, 'Title and Content'); the same page plan as the skill (same page count, titles, bullets), no template probing, no figures, no page numbers, no fitting",
+    "baseline_template": "the given template used as a skin only: one fixed body layout for every planned page, planned title into the title slot, planned bullets into the body at the inherited size, no per-role layout, no fitting, no figures, no page numbers",
+    "page_count_fix": "earlier rounds compared a five-slide baseline against an eight-slide skill on a 48-cell table; the three missing pages were counted as failures, so part of the gap was page count. Both baselines now follow the same plan and the table is 48 cells for every state",
+    "skill": "probe_template -> plan_pages -> fill_slots with the given template",
+    "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a template-aware baseline is reported next to it and the gain is quoted against both"
+  },
+  "page_count": {
+    "baseline_stock": 8,
+    "baseline_template": 8,
+    "planned": 8,
+    "skill": 8
+  },
+  "paper": "paper.md",
+  "per_page": [
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "page": 1,
+      "planned_layout": "封面",
+      "role": "cover",
+      "skill": {
+        "actual_layout": "封面",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 2,
+      "planned_layout": "正文页",
+      "role": "outline",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 3,
+      "planned_layout": "正文页",
+      "role": "content",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 4,
+      "planned_layout": "正文页",
+      "role": "content",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": false,
+          "layout_match": false,
+          "no_blocking": false,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 2
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": false,
+          "layout_match": false,
+          "no_blocking": false,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 2
+      },
+      "page": 5,
+      "planned_layout": "Picture with Caption",
+      "role": "picture",
+      "skill": {
+        "actual_layout": "Picture with Caption",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 6,
+      "planned_layout": "正文页",
+      "role": "content",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 7,
+      "planned_layout": "正文页",
+      "role": "content",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    },
+    {
+      "baseline_stock": {
+        "actual_layout": "Title and Content",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": false,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 4
+      },
+      "baseline_template": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": false,
+          "title_match": true
+        },
+        "passed": 5
+      },
+      "page": 8,
+      "planned_layout": "正文页",
+      "role": "conclusion",
+      "skill": {
+        "actual_layout": "正文页",
+        "cells": 6,
+        "checks": {
+          "figure_if_planned": true,
+          "layout_match": true,
+          "no_blocking": true,
+          "page_exists": true,
+          "page_number": true,
+          "title_match": true
+        },
+        "passed": 6
+      }
+    }
+  ],
+  "reading": {
+    "check_cells": "six checks x planned pages, identical denominator for all decks",
+    "figure_pages": "pages that actually carry an image",
+    "layout_match_rate": "share of planned pages whose layout name matches AND whose content sits in the right slot",
+    "wall_clock_sec": "the skill pays for probing, planning and fitting; the audit numbers are the point",
+    "warning_ledger": "each baseline warning with the same check's behaviour in the skill deck"
+  },
+  "reproduce": {
+    "gain_report": "python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md work/baseline --out gain_report.json",
+    "note": "all numbers in this file come from the commands above; no hand-entered metrics. run_pipeline.py also writes the same report to <out_dir>_work/gain_report.json; running baseline_compare.py with --out gain_report.json writes the package-root copy.",
+    "paper": "copy examples/paper_example.md into <outside-dir>; build_example_template.py also writes figure_example.png there",
+    "pipeline": "python run_pipeline.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md out --case-id demo",
+    "source": {
+      "audit": "batch_check.py",
+      "example_paper": "examples/paper_example.md",
+      "example_template_generator": "examples/build_example_template.py",
+      "gain_generator": "baseline_compare.py",
+      "ooxml": "ooxml_verify.py"
+    },
+    "template": "python examples/build_example_template.py --out-dir <outside-dir>"
+  },
+  "rounds": {
+    "audit_passes": 3,
+    "baseline_stock_builds": 1,
+    "baseline_template_builds": 1,
+    "deck_builds": 3,
+    "repeat_stability": "this report is one measured pass per state; selftest/run_selftest.py --repeat 3 records repeat stability",
+    "skill_passes": 1
+  },
+  "states": {
+    "baseline_stock": {
+      "blocking": 1,
+      "deck": "workdir\\baseline\\naive_deck.pptx",
+      "figure_pages": 0,
+      "inheritance_ratio_mean": 1.0,
+      "layout_match_rate": 0.0,
+      "layout_name_only_rate": 0.0,
+      "min_font_pt": null,
+      "ok": false,
+      "pages_with_blocking": 1,
+      "placement_violations": 0,
+      "slides": 8,
+      "slot_fill_rate": 0.875,
+      "wall_clock_sec": 0.04,
+      "warnings": 18
+    },
+    "baseline_template": {
+      "blocking": 1,
+      "deck": "workdir\\baseline\\template_deck.pptx",
+      "figure_pages": 0,
+      "inheritance_ratio_mean": 1.0,
+      "layout_match_rate": 0.75,
+      "layout_name_only_rate": 0.75,
+      "min_font_pt": null,
+      "ok": false,
+      "pages_with_blocking": 1,
+      "placement_violations": 0,
+      "slides": 8,
+      "slot_fill_rate": 0.875,
+      "wall_clock_sec": 0.06,
+      "warnings": 12
+    },
+    "delta_skill_minus_baseline_stock": {
+      "blocking": -1,
+      "check_cells": 0.375,
+      "check_cells_vs_template_baseline": 0.25,
+      "figure_pages": 1,
+      "layout_match_rate": 1.0,
+      "pages_with_blocking": -1,
+      "wall_clock_sec": 0.3
+    },
+    "skill": {
+      "blocking": 0,
+      "deck": "workdir\\skill\\paper_deck.pptx",
+      "figure_pages": 1,
+      "inheritance_ratio_mean": 0.512,
+      "layout_match_rate": 1.0,
+      "layout_name_only_rate": 1.0,
+      "min_font_pt": 10.0,
+      "ok": true,
+      "pages_with_blocking": 0,
+      "placement_violations": 0,
+      "slides": 8,
+      "slot_fill_rate": 1.0,
+      "wall_clock_sec": 0.34,
+      "warnings": 0
+    }
+  },
+  "steps": [
+    {
+      "call": "fill_slots.fill(template, paper, workdir/skill/paper_deck.pptx)",
+      "elapsed_sec": 0.3432,
+      "name": "skill_probe_plan_fill",
+      "output": "workdir/skill/paper_deck.pptx",
+      "step": 1
+    },
+    {
+      "call": "baseline_compare.naive_deck(paper, page_plan, workdir/baseline/naive_deck.pptx)",
+      "elapsed_sec": 0.0444,
+      "name": "baseline_stock_build",
+      "output": "workdir/baseline/naive_deck.pptx",
+      "step": 2
+    },
+    {
+      "call": "baseline_compare.template_deck(template, page_plan, workdir/baseline/template_deck.pptx)",
+      "elapsed_sec": 0.0632,
+      "name": "baseline_template_build",
+      "output": "workdir/baseline/template_deck.pptx",
+      "step": 3
+    },
+    {
+      "call": "batch_check.check(naive_deck, page_plan, template_map, None)",
+      "elapsed_sec": 0.1835,
+      "name": "audit_baseline_stock",
+      "output": "states.baseline_stock",
+      "step": 4
+    },
+    {
+      "call": "batch_check.check(template_deck, page_plan, template_map, None)",
+      "elapsed_sec": 0.1759,
+      "name": "audit_baseline_template",
+      "output": "states.baseline_template",
+      "step": 5
+    },
+    {
+      "call": "batch_check.check(skill_deck, page_plan, template_map, fill_log)",
+      "elapsed_sec": 0.1821,
+      "name": "audit_skill",
+      "output": "states.skill",
+      "step": 6
+    },
+    {
+      "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
+      "elapsed_sec": 0.0059,
+      "name": "five_dimensions",
+      "output": "five_dimensions",
+      "step": 7
+    }
+  ],
+  "template": "template.pptx",
+  "timing": {
+    "audit_baseline_stock_sec": 0.1835,
+    "audit_baseline_template_sec": 0.1759,
+    "audit_skill_sec": 0.1821,
+    "baseline_stock_build_sec": 0.0444,
+    "baseline_template_build_sec": 0.0632,
+    "five_dimensions_sec": 0.0059,
+    "skill_fill_sec": 0.3432,
+    "total_sec": 1.005
+  },
+  "warning_ledger": [
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '封面'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "empty_placeholder",
+      "detail": "placeholder idx 1 (OBJECT) is empty",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 2,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 2,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 3,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 3,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 4,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 4,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned 'Picture with Caption'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "empty_placeholder",
+      "detail": "placeholder idx 1 (OBJECT) is empty",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "picture_missing",
+      "detail": "page 5 is planned as a figure page (figure_example.png) but carries no picture",
+      "in_skill_deck": "not fired",
+      "level": "blocking",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 6,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 6,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 7,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 7,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout 'Title and Content' != planned '正文页'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 8,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 8,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    }
+  ],
+  "warning_ledger_template_baseline": [
+    {
+      "check": "layout_name",
+      "detail": "layout '正文页' != planned '封面'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "empty_placeholder",
+      "detail": "placeholder idx 1 (OBJECT) is empty",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 1,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 2,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 3,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 4,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "layout_name",
+      "detail": "layout '正文页' != planned 'Picture with Caption'",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "empty_placeholder",
+      "detail": "placeholder idx 1 (OBJECT) is empty",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "picture_missing",
+      "detail": "page 5 is planned as a figure page (figure_example.png) but carries no picture",
+      "in_skill_deck": "not fired",
+      "level": "blocking",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 5,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 6,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 7,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    },
+    {
+      "check": "footer",
+      "detail": "no page number text on the slide",
+      "in_skill_deck": "not fired",
+      "level": "warning",
+      "page": 8,
+      "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
+    }
+  ],
+  "workdir": "workdir"
+}

@@ -275,6 +275,7 @@ def _package_safe(payload, replacements):
 
 
 def run(template, paper_path, workdir, out_path):
+    run_started = time.time()
     os.makedirs(workdir, exist_ok=True)
     skill_dir = os.path.join(workdir, "skill")
     naive_dir = os.path.join(workdir, "baseline")
@@ -299,17 +300,27 @@ def run(template, paper_path, workdir, out_path):
     template_path = template_deck(template, plan, os.path.join(naive_dir, "template_deck.pptx"))
     template_elapsed = time.time() - started
 
+    started = time.time()
     baseline = audit(naive_path, plan_path, map_path, None)
+    baseline_audit_elapsed = time.time() - started
     baseline["wall_clock_sec"] = round(naive_elapsed, 2)
+
+    started = time.time()
     template_base = audit(template_path, plan_path, map_path, None)
+    template_audit_elapsed = time.time() - started
     template_base["wall_clock_sec"] = round(template_elapsed, 2)
+
+    started = time.time()
     skill = audit(summary["output"], plan_path, map_path, log_path)
+    skill_audit_elapsed = time.time() - started
     skill["wall_clock_sec"] = round(skill_elapsed, 2)
 
     baseline_rows = evaluate(baseline, plan)
     template_rows = evaluate(template_base, plan)
     skill_rows = evaluate(skill, plan)
+    started = time.time()
     five = five_dimensions(baseline, template_base, skill, baseline_rows, template_rows, skill_rows, plan)
+    five_elapsed = time.time() - started
 
     delta = {}
     for key in ("blocking", "pages_with_blocking", "layout_match_rate", "figure_pages"):
@@ -320,6 +331,84 @@ def run(template, paper_path, workdir, out_path):
     delta["check_cells"] = round(cell_score(skill_rows)["rate"] - cell_score(baseline_rows)["rate"], 4)
     delta["check_cells_vs_template_baseline"] = round(
         cell_score(skill_rows)["rate"] - cell_score(template_rows)["rate"], 4)
+
+    comparison = []
+    for key in ("slides", "blocking", "warnings", "pages_with_blocking", "figure_pages",
+                "layout_match_rate", "placement_violations", "slot_fill_rate"):
+        values = [baseline[key], template_base[key], skill[key]]
+        comparison.append({
+            "metric": key,
+            "baseline_stock": values[0],
+            "baseline_template": values[1],
+            "skill": values[2],
+            "delta_skill_minus_stock": (round(values[2] - values[0], 4)
+                                        if isinstance(values[2], (int, float))
+                                        and isinstance(values[0], (int, float)) else None),
+            "delta_skill_minus_template": (round(values[2] - values[1], 4)
+                                           if isinstance(values[2], (int, float))
+                                           and isinstance(values[1], (int, float)) else None),
+        })
+    timing = {
+        "skill_fill_sec": round(skill_elapsed, 4),
+        "baseline_stock_build_sec": round(naive_elapsed, 4),
+        "baseline_template_build_sec": round(template_elapsed, 4),
+        "audit_baseline_stock_sec": round(baseline_audit_elapsed, 4),
+        "audit_baseline_template_sec": round(template_audit_elapsed, 4),
+        "audit_skill_sec": round(skill_audit_elapsed, 4),
+        "five_dimensions_sec": round(five_elapsed, 4),
+        "total_sec": round(time.time() - run_started, 4),
+    }
+    steps = [
+        {"step": 1, "name": "skill_probe_plan_fill",
+         "call": "fill_slots.fill(template, paper, workdir/skill/paper_deck.pptx)",
+         "elapsed_sec": timing["skill_fill_sec"], "output": "workdir/skill/paper_deck.pptx"},
+        {"step": 2, "name": "baseline_stock_build",
+         "call": "baseline_compare.naive_deck(paper, page_plan, workdir/baseline/naive_deck.pptx)",
+         "elapsed_sec": timing["baseline_stock_build_sec"], "output": "workdir/baseline/naive_deck.pptx"},
+        {"step": 3, "name": "baseline_template_build",
+         "call": "baseline_compare.template_deck(template, page_plan, workdir/baseline/template_deck.pptx)",
+         "elapsed_sec": timing["baseline_template_build_sec"], "output": "workdir/baseline/template_deck.pptx"},
+        {"step": 4, "name": "audit_baseline_stock",
+         "call": "batch_check.check(naive_deck, page_plan, template_map, None)",
+         "elapsed_sec": timing["audit_baseline_stock_sec"], "output": "states.baseline_stock"},
+        {"step": 5, "name": "audit_baseline_template",
+         "call": "batch_check.check(template_deck, page_plan, template_map, None)",
+         "elapsed_sec": timing["audit_baseline_template_sec"], "output": "states.baseline_template"},
+        {"step": 6, "name": "audit_skill",
+         "call": "batch_check.check(skill_deck, page_plan, template_map, fill_log)",
+         "elapsed_sec": timing["audit_skill_sec"], "output": "states.skill"},
+        {"step": 7, "name": "five_dimensions",
+         "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
+         "elapsed_sec": timing["five_dimensions_sec"], "output": "five_dimensions"},
+    ]
+    rounds = {
+        "skill_passes": 1,
+        "baseline_stock_builds": 1,
+        "baseline_template_builds": 1,
+        "deck_builds": 3,
+        "audit_passes": 3,
+        "repeat_stability": "this report is one measured pass per state; "
+                            "selftest/run_selftest.py --repeat 3 records repeat stability",
+    }
+    reproduce = {
+        "template": "python examples/build_example_template.py --out-dir <outside-dir>",
+        "paper": "copy examples/paper_example.md into <outside-dir>; "
+                 "build_example_template.py also writes figure_example.png there",
+        "gain_report": "python baseline_compare.py <outside-dir>/template_example.pptx "
+                       "<outside-dir>/paper_example.md work/baseline --out gain_report.json",
+        "pipeline": "python run_pipeline.py <outside-dir>/template_example.pptx "
+                    "<outside-dir>/paper_example.md out --case-id demo",
+        "source": {
+            "gain_generator": "baseline_compare.py",
+            "example_template_generator": "examples/build_example_template.py",
+            "example_paper": "examples/paper_example.md",
+            "audit": "batch_check.py",
+            "ooxml": "ooxml_verify.py",
+        },
+        "note": "all numbers in this file come from the commands above; no hand-entered metrics. "
+                "run_pipeline.py also writes the same report to <out_dir>_work/gain_report.json; "
+                "running baseline_compare.py with --out gain_report.json writes the package-root copy.",
+    }
 
     report = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -349,13 +438,20 @@ def run(template, paper_path, workdir, out_path):
             "baseline_template": template_base["slides"],
             "skill": skill["slides"],
         },
-        "states": {"baseline_stock": {key: value for key, value in baseline.items()
-                                      if key not in ("pages", "deviations")},
-                   "baseline_template": {key: value for key, value in template_base.items()
-                                         if key not in ("pages", "deviations")},
-                   "skill": {key: value for key, value in skill.items()
-                             if key not in ("pages", "deviations")},
-                   "delta_skill_minus_baseline_stock": delta},
+        "comparison": comparison,
+        "steps": steps,
+        "timing": timing,
+        "rounds": rounds,
+        "reproduce": reproduce,
+        "states": {
+            "baseline_stock": {key: value for key, value in baseline.items()
+                               if key not in ("pages", "deviations")},
+            "baseline_template": {key: value for key, value in template_base.items()
+                                  if key not in ("pages", "deviations")},
+            "skill": {key: value for key, value in skill.items()
+                      if key not in ("pages", "deviations")},
+            "delta_skill_minus_baseline_stock": delta,
+        },
         "checks": {
             "ids": CHECK_IDS,
             "definition": {
