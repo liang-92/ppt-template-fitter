@@ -1,11 +1,11 @@
 {
   "info": {
-    "file_count": 43,
+    "file_count": 46,
     "frontmatter": [
       "name",
       "description"
     ],
-    "total_kb": 463.19
+    "total_kb": 671.39
   },
   "limits": {
     "max_file_kb": 500,

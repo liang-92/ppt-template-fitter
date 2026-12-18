@@ -162,6 +162,8 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
     ooxml = ooxml_verify.verify(deck_path)
     plan = pptlib.read_json(plan_path) if plan_path and os.path.isfile(plan_path) else {}
     map_data = pptlib.read_json(map_path) if map_path and os.path.isfile(map_path) else {}
+    fill_log = pptlib.read_json(log_path) if log_path and os.path.isfile(log_path) else {}
+    fill_pages = {row.get("page"): row for row in fill_log.get("slides", []) if isinstance(row, dict)}
     planned = {page["page"]: page for page in plan.get("pages", [])}
     ooxml_pages = {row["page"]: row for row in ooxml.get("slides", [])}
     width = pptlib.inches(prs.slide_width)
@@ -181,8 +183,48 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
                 if minimum is not None:
                     min_sizes.append(minimum)
         chain = ooxml_pages.get(index, {})
+        fill_row = fill_pages.get(index, {})
         placeholders = sum(1 for shape in slide.shapes if shape.is_placeholder)
         added = len(slide.shapes) - placeholders
+        title_decision = fill_row.get("title") or {}
+        body_decision = fill_row.get("body") or {}
+        overflow_audits = page_check.get("overflow_audits") or []
+        compression = fill_row.get("compression") or {
+            "title": None, "body": None, "total_steps_dropped": 0, "any_compressed": False,
+        }
+        overflow_compression = {
+            "effect": "diagnostic_only",
+            "title": {
+                "size_pt": title_decision.get("size_pt"),
+                "requested_pt": title_decision.get("requested_pt"),
+                "chosen_pt": title_decision.get("chosen_pt", title_decision.get("size_pt")),
+                "steps_dropped": title_decision.get("steps_dropped", 0),
+                "compressed": title_decision.get("compressed", False),
+                "compression_ratio": title_decision.get("compression_ratio"),
+                "estimated_height_in": title_decision.get("estimated_height_in"),
+                "box_in": title_decision.get("box_in"),
+                "fits": title_decision.get("fits"),
+                "total_lines": title_decision.get("total_lines"),
+            },
+            "body": {
+                "size_pt": body_decision.get("size_pt"),
+                "requested_pt": body_decision.get("requested_pt"),
+                "chosen_pt": body_decision.get("chosen_pt", body_decision.get("size_pt")),
+                "steps_dropped": body_decision.get("steps_dropped", 0),
+                "compressed": body_decision.get("compressed", False),
+                "compression_ratio": body_decision.get("compression_ratio"),
+                "estimated_height_in": body_decision.get("estimated_height_in"),
+                "box_in": body_decision.get("box_in"),
+                "fits": body_decision.get("fits"),
+                "total_lines": body_decision.get("total_lines"),
+            },
+            "compression_steps_total": int(compression.get("total_steps_dropped") or 0),
+            "compressed": bool(compression.get("any_compressed")),
+            "fill_overflow_risk": bool(fill_row.get("overflow_risk")),
+            "overflow_audits": overflow_audits,
+            "estimated_overflow": any(item.get("would_overflow") for item in overflow_audits),
+            "max_fill_ratio": max((item.get("fill_ratio") or 0 for item in overflow_audits), default=None),
+        }
         page = {
             "page": index,
             "role": expected.get("role"),
@@ -221,6 +263,7 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
                               "not-specified is reported as null, not guessed",
             },
             "geometry_audit": _geometry(slide, prs.slide_width, prs.slide_height, page_check),
+            "overflow_compression": overflow_compression,
             "deviations": page_check.get("deviations", []),
         }
         page["format_fit"]["pass"] = bool(page["format_fit"]["pass"] and page["format_fit"]["size_match"])
@@ -243,11 +286,21 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
             "geometry_pass": sum(1 for page in pages if page["geometry_audit"]["pass"]),
             "blocking": sum(len([item for item in page["deviations"] if item["level"] == "blocking"])
                             for page in pages),
+            "compression_pages": [page["page"] for page in pages
+                                  if page["overflow_compression"]["compressed"]],
+            "compression_steps_total": sum(page["overflow_compression"]["compression_steps_total"]
+                                           for page in pages),
+            "overflow_estimated_pages": [page["page"] for page in pages
+                                          if page["overflow_compression"]["estimated_overflow"]],
+            "fill_model_risk_pages": [page["page"] for page in pages
+                                       if page["overflow_compression"]["fill_overflow_risk"]],
         },
         "definition": ("One row per page. `format_fit` checks the page box and layout/placement; "
                        "`inheritance_chain` walks the saved OOXML relationships and counts native placeholders; "
                        "`effective_font_pt` resolves the run size through paragraph/list-style/layout/master; "
-                       "`geometry_audit` records boxes, page bounds, overflow and title/body overlap."),
+                       "`geometry_audit` records boxes, page bounds, overflow and title/body overlap; "
+                       "`overflow_compression` records the font-ladder rungs chosen and the per-shape overflow "
+                       "estimates as diagnostic evidence only, never as a status gate."),
     }
 
 

@@ -1,6 +1,6 @@
 # 使用说明
 
-所有命令都在包根目录执行。Python 3.13 实测；直接依赖固定在 `requirements.txt`：`python-pptx==1.0.2`、`PyMuPDF==2.2`、`matplotlib==3.11.2`、`numpy==2.5.5`、`Pillow==13.0.0`、`lxml==6.2.1`。导出比对默认用 `PyMuPDF`；Windows 的 PowerPoint COM 还需要 `pywin32`，它不在必需依赖内，缺省走 LibreOffice。
+所有命令都在包根目录执行。Python 3.13 实测；直接依赖固定在 `requirements.txt`：`python-pptx==1.0.2`、`PyMuPDF==2.2`（可选：缺失时回退 `pdftotext`/平台工具或 `unknown`，不会 `failed`）、`matplotlib==3.11.2`、`numpy==2.5.5`、`Pillow==13.0.0`、`lxml==6.2.1`。导出比对默认用 `PyMuPDF`；Windows 的 PowerPoint COM 还需要 `pywin32`，它不在必需依赖内，缺省走 LibreOffice。
 
 ```text
 python -m pip install -r requirements.txt
@@ -24,7 +24,7 @@ status=pass pages=8 failures=0 uncertainties=0
 presentation.pptx  result.json
 ```
 
-中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`ooxml_chain.json`、`render_diff.json`、`render/`、`gain_report.json`。运行时 `gain_report.json` 写在这里；包根目录的 `gain_report.json` 是发布冻结副本，可用 `python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json` 复算。`result.json` 先写骨架，异常也保留。`result.json` 的骨架：
+中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`overflow_compression.json`、`ooxml_chain.json`、`adaptation_evidence.json`、`render_diff.json`、`render/`、`gain_report.json`。`out_dir` 里若原有旧稿、旧 PDF、日志等普通文件，启动时会移入 `work/quarantine/` 并记入 `result.json.output_hygiene.quarantined`，最终保留 `presentation.pptx`、`presentation.pdf` 与 `result.json`；最终 PDF 复验可读后由 `result.export_pdf` 指向。运行时 `gain_report.json` 写在这里；包根目录的 `gain_report.json` 是发布冻结副本，可用 `python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json` 复算。`result.json` 先写骨架，异常也保留；缺输入或非法 contract JSON 返回 2，但仍写 `status=failed` 的 `result.json`（含 `evidence`/`notes` 与 `pages=[]` 等失败契约字段）；空论文写 `EMPTY_PAPER`/`NO_SECTION` 失败且不生成封面。`result.json` 的骨架：
 
 ```json
 {
@@ -86,6 +86,7 @@ python batch_check.py presentation.pptx --out deck_check.json
 - `#` 第一行标题作为封面标题，紧随其后含"作者"的行作为副标题。
 - `##` 每个标题一页（含图的小节例外：图片页 + 要点页）。
 - `-` 列表是首选要点；没有列表时按 `。！？；.!?` 切句并原样搬运，同时记录来源行号。
+- Markdown pipe table（`| 表头 | ... |` + `| --- | ... |` + 数据行）解析为独立 table 页，表头/单元格写入原生表格；紧随的 `**表 N.**` 或 `**Table N.**` 作为表题。每页自动生成演讲者备注写入 notes slide。
 - `![](path)` 图片路径相对论文文件所在目录解析。
 - `**图 N.**` 紧跟图片，作为图注；编号缺失时按出现顺序补 `图 N. `。
 
@@ -112,7 +113,7 @@ python batch_check.py presentation.pptx --out deck_check.json
 
 ## 自检与合规
 
-包内冻结了 `selftest/selftest_report.json`（6 案例自测）与包根 `gain_report.json`（基线对照、步骤/耗时/轮次）。复跑时把报告写到包外，运行前后包内文件数与总字节不变：
+包内冻结了 `selftest/selftest_report.json`（6 主案例 + 附加断言 + 8 项边界回归）与包根 `gain_report.json`（三态真实渲染基线对照、步骤/耗时/轮次与三态输出路径）。复跑时把报告写到包外，运行前后包内文件数与总字节不变：
 
 ```
 python selftest/run_selftest.py --out <outside-dir>/selftest_report_recheck.json

@@ -144,6 +144,40 @@ def write_title_lines(frame, lines, family, size_pt):
         apply_font(run, family, size_pt, bold=True)
 
 
+def _compression_meta(decision, estimated_height_in=None):
+    """Record which rung of the size ladder was chosen and how many were skipped.
+
+    This is evidence only: it explains a reduced font size without changing the
+    fitting rule or the acceptance decision.
+    """
+    ladder = list(decision.get("ladder") or [])
+    chosen = decision.get("size_pt")
+    requested = ladder[0] if ladder else chosen
+    steps = 0
+    if ladder and chosen is not None:
+        for index, value in enumerate(ladder):
+            if abs(float(value) - float(chosen)) < 1e-6:
+                steps = index
+                break
+        else:
+            steps = max(0, len(ladder) - 1)
+    estimated = estimated_height_in
+    if estimated is None and chosen is not None:
+        estimated = round(decision.get("total_lines", 0) * chosen * 1.22 / 72.0, 3)
+    return {
+        "requested_pt": requested,
+        "chosen_pt": chosen,
+        "ladder": ladder,
+        "steps_dropped": steps,
+        "compressed": bool(steps > 0),
+        "compression_ratio": round(float(chosen) / float(requested), 4) if requested and chosen else None,
+        "estimated_height_in": estimated,
+        "box_in": decision.get("box_in"),
+        "fits": decision.get("fits"),
+        "total_lines": decision.get("total_lines"),
+    }
+
+
 def set_title(slide, text, theme, log, page, sizes):
     title = slide.shapes.title
     if title is None:
@@ -161,9 +195,10 @@ def set_title(slide, text, theme, log, page, sizes):
         height_in = pptlib.inches(title.height) or 1.0
     decision = fit_text.choose_title(text, width_in, height_in)
     write_title_lines(frame, decision["lines"], theme["major"], decision["size_pt"])
+    meta = _compression_meta(decision)
     log["title"] = {"size_pt": decision["size_pt"], "total_lines": decision["total_lines"],
                     "lines": decision["lines"], "cuts_ok": decision["cuts_ok"],
-                    "box_in": decision["box_in"], "fits": decision["fits"]}
+                    "box_in": decision["box_in"], "fits": decision["fits"], **meta}
     return decision
 
 
@@ -198,10 +233,152 @@ def set_body(slide, bullets, theme, log, page, role, sizes):
         run.text = item["text"]
         apply_font(run, theme["minor"], decision["size_pt"])
         paragraph.space_after = Pt(round(decision["size_pt"] * 0.35, 1))
+    meta = _compression_meta(decision, decision.get("estimated_height_in"))
     log["body"] = {"size_pt": decision["size_pt"], "total_lines": decision["total_lines"],
                    "box_in": decision["box_in"], "fits": decision["fits"],
-                   "origin": origin}
+                   "origin": origin, **meta}
     return decision
+
+
+def _table_box(slide, sizes):
+    """Prefer a native table placeholder, else the body placeholder, else fallback."""
+    table_ph = find_placeholder(slide, lambda ph: "TABLE" in str(ph.placeholder_format.type))
+    if table_ph is not None:
+        return {"left": table_ph.left, "top": table_ph.top, "width": table_ph.width,
+                "height": table_ph.height, "origin": "table_placeholder",
+                "inherited_placeholder": True,
+                "left_in": pptlib.inches(table_ph.left), "top_in": pptlib.inches(table_ph.top),
+                "width_in": pptlib.inches(table_ph.width), "height_in": pptlib.inches(table_ph.height)}
+    body_ph = find_placeholder(slide, lambda ph: ph.placeholder_format.idx != 0 and
+                               ("BODY" in str(ph.placeholder_format.type) or
+                                "OBJECT" in str(ph.placeholder_format.type)))
+    if body_ph is not None:
+        return {"left": body_ph.left, "top": body_ph.top, "width": body_ph.width,
+                "height": body_ph.height, "origin": "body_placeholder",
+                "inherited_placeholder": True,
+                "left_in": pptlib.inches(body_ph.left), "top_in": pptlib.inches(body_ph.top),
+                "width_in": pptlib.inches(body_ph.width), "height_in": pptlib.inches(body_ph.height)}
+    box = box_for("body", sizes["width"], sizes["height"])
+    return {"left": box["left"], "top": box["top"], "width": box["width"], "height": box["height"],
+            "origin": "fallback_body_box", "inherited_placeholder": False,
+            "left_in": box["left_in"], "top_in": box["top_in"],
+            "width_in": box["width_in"], "height_in": box["height_in"]}
+
+
+def _remove_empty_content_placeholders(slide):
+    """Keep a table page clean: remove the now-unused body/object placeholder."""
+    removed = []
+    for placeholder in list(slide.placeholders):
+        kind = str(placeholder.placeholder_format.type)
+        if placeholder.placeholder_format.idx == 0 or "TITLE" in kind or "SLIDE_NUMBER" in kind \
+                or "FOOTER" in kind or "DATE" in kind:
+            continue
+        if placeholder.has_text_frame and placeholder.text_frame.text.strip():
+            continue
+        if placeholder.element.findall(".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"):
+            continue
+        placeholder._element.getparent().remove(placeholder._element)
+        removed.append({"idx": placeholder.placeholder_format.idx, "type": kind})
+    return removed
+
+
+def add_table(slide, table, theme, log, page, sizes):
+    """Insert a native DrawingML table bound to the planned markdown rows."""
+    header = [str(item) for item in (table.get("header") or [])]
+    rows = [[str(item) for item in row] for row in (table.get("rows") or [])]
+    if not header:
+        return None
+    cols = max(len(header), max((len(row) for row in rows), default=0))
+    header = (header + [""] * cols)[:cols]
+    rows = [(row + [""] * cols)[:cols] for row in rows]
+    row_count = len(rows) + 1
+    box = _table_box(slide, sizes)
+    width_in = float(box["width_in"])
+    height_in = float(box["height_in"])
+    usable_col_in = max(width_in / cols - 0.12, 0.2)
+    max_cell_chars = max([len(cell) for cell in header] + [len(cell) for row in rows for cell in row] or [1])
+    ladder = [16, 15, 14, 13, 12, 11, 10, 9, 8]
+    size_pt = ladder[-1]
+    for candidate in ladder:
+        fits_height = row_count * candidate * 1.55 / 72.0 <= max(height_in, 0.5)
+        fits_width = max_cell_chars * candidate * 0.58 / 72.0 <= usable_col_in
+        if fits_height and fits_width:
+            size_pt = candidate
+            break
+    width_in = max(width_in, cols * 0.25)
+    height_in = max(height_in, row_count * 0.22)
+    row_h_in = min(0.62, height_in / row_count)
+    row_h_in = max(row_h_in, min(height_in / row_count, 0.22))
+    table_shape = slide.shapes.add_table(row_count, cols, box["left"], box["top"],
+                                         Inches(width_in), Inches(row_h_in * row_count))
+    table_obj = table_shape.table
+    for index in range(cols):
+        table_obj.columns[index].width = Inches(width_in / cols)
+    for index in range(row_count):
+        table_obj.rows[index].height = Inches(row_h_in)
+    all_rows = [header] + rows
+    for row_index, values in enumerate(all_rows):
+        is_header = row_index == 0
+        for col_index, value in enumerate(values):
+            cell = table_obj.cell(row_index, col_index)
+            cell.text = ""
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            try:
+                cell.margin_left = Inches(0.05)
+                cell.margin_right = Inches(0.05)
+                cell.margin_top = Inches(0.03)
+                cell.margin_bottom = Inches(0.03)
+            except Exception:
+                pass
+            cell.fill.solid()
+            if is_header:
+                cell.fill.fore_color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+            else:
+                cell.fill.fore_color.rgb = RGBColor(0xF2, 0xF5, 0xF8) if row_index % 2 == 0 \
+                    else RGBColor(0xFF, 0xFF, 0xFF)
+            frame = cell.text_frame
+            frame.word_wrap = True
+            paragraph = frame.paragraphs[0]
+            paragraph.alignment = PP_ALIGN.LEFT
+            run = paragraph.add_run()
+            run.text = value
+            apply_font(run, theme["minor"], size_pt, bold=is_header,
+                       color=RGBColor(0xFF, 0xFF, 0xFF) if is_header else RGBColor(0x1A, 0x1A, 0x1A))
+    meta = {
+        "shape_id": table_shape.shape_id,
+        "shape_name": table_shape.name,
+        "rows": row_count,
+        "cols": cols,
+        "data_rows": len(rows),
+        "cells": row_count * cols,
+        "header": header,
+        "row_values": rows,
+        "size_pt": size_pt,
+        "origin": box["origin"],
+        "inherited_placeholder": bool(box["inherited_placeholder"]),
+        "fallback_box_used": not bool(box["inherited_placeholder"]),
+        "box_in": {"left": round(box["left_in"] or 0.0, 3), "top": round(box["top_in"] or 0.0, 3),
+                   "width": round(width_in, 3), "height": round(row_h_in * row_count, 3)},
+        "source_line": table.get("source_line"),
+        "caption": table.get("caption"),
+        "binding": "native DrawingML table (a:tbl) placed in the planned template area",
+    }
+    log["table"] = meta
+    log["table"]["unused_placeholders_removed"] = _remove_empty_content_placeholders(slide)
+    return table_shape
+
+
+def write_notes(slide, page, log):
+    """Write paper-derived speaker notes onto the slide's notes page."""
+    text = str(page.get("notes") or "").strip()
+    if not text:
+        return None
+    frame = slide.notes_slide.notes_text_frame
+    frame.text = text
+    meta = {"present": bool(frame.text.strip()), "chars": len(frame.text),
+            "source": "page_plan.notes", "effect": "diagnostic_only"}
+    log["notes"] = meta
+    return meta
 
 
 def place_picture(slide, figure, base_dir, theme, log, page, sizes):
@@ -406,6 +583,8 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
                "fonts": "major typeface for titles, minor for body, both read from theme1.xml",
                "pictures": "contain fit, aspect ratio preserved to within 1 %",
                "overflow": "font ladder from fit_text.py, estimated lines recorded per page",
+               "tables": "native DrawingML table from markdown pipe rows, placed in table/body placeholder geometry",
+               "notes": "speaker notes derived from the same source lines stored on each slide notes page",
            }}
 
     layout_by_index = {entry["index"]: entry for entry in map_data["layouts"]}
@@ -454,8 +633,30 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
             page_log["picture"] = local_log.get("picture")
             page_log["caption"] = local_log.get("caption")
 
+        if page.get("table"):
+            add_table(slide, page["table"], theme, local_log, page["page"], sizes)
+            page_log["table"] = local_log.get("table")
+
+        write_notes(slide, page, local_log)
+        page_log["notes"] = local_log.get("notes")
+
         add_footer(slide, page["page"], plan["title"] or "", theme, local_log, sizes)
         page_log["footer"] = local_log.get("footer")
+        title_meta = _compression_meta(title_decision or {})
+        body_meta = _compression_meta(body_decision or {}, (body_decision or {}).get("estimated_height_in")) \
+            if body_decision else None
+        page_log["compression"] = {
+            "title": title_meta if title_decision else None,
+            "body": body_meta,
+            "total_steps_dropped": int((title_meta or {}).get("steps_dropped", 0))
+                                  + int((body_meta or {}).get("steps_dropped", 0)),
+            "any_compressed": bool((title_meta or {}).get("compressed")
+                                   or (body_meta or {}).get("compressed")),
+            "table": ({"font_pt": page_log["table"]["size_pt"],
+                       "rows": page_log["table"]["rows"], "cols": page_log["table"]["cols"],
+                       "effect": "diagnostic_only"} if page_log.get("table") else None),
+            "note": "font ladder rung chosen by fit_text; recorded for audit, not a separate gate",
+        }
         page_log["overflow_risk"] = bool((title_decision and not title_decision["fits"]) or
                                          (body_decision and not body_decision["fits"]))
         log["slides"].append(page_log)

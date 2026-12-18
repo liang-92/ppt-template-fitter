@@ -1,6 +1,6 @@
 # 示例
 
-当前包版本 v0.11.10。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
+当前包版本 v0.11.16。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
 
 ## 为什么模板和配图不在包里
 
@@ -64,7 +64,9 @@ python contract_guard.py --result <outside-dir>/out/result.json --contract examp
 
 ## 论文写法
 
-`paper_example.md` 展示了全部约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析；上面的命令先把论文复制到生成目录，所以示例图与论文在同一目录。`examples/example_case.json` 里的 `paper` 字段指向的就是这份文本。
+`paper_example.md` 展示了基础约定：`#` 题目、`作者：` 行、`##` 章节、`-` 列表要点、`![](figure_example.png)` 图片、`**图 1.**` 图注。图片路径相对论文文件解析；上面的命令先把论文复制到生成目录，所以示例图与论文在同一目录。`examples/example_case.json` 里的 `paper` 字段指向的就是这份文本。
+
+另支持 Markdown pipe table（`| 列1 | 列2 |`、`| --- | --- |` 与数据行），每张表生成一个独立 `table` 页并写入原生表格；紧随的 `**表 N.**` 或 `**Table N.**` 为表题。每页会根据标题、章节和要点生成演讲者备注并写入 notes slide。示例论文不含表格，因此主示例仍为 8 页；表格与备注边界样例由自测在包外动态生成并核对（6 页、`table_count=1`、`notes_pages=6`）。
 
 ## 自己换一套
 

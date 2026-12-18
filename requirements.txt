@@ -1,5 +1,8 @@
 python-pptx==1.0.2
-PyMuPDF==2.2
+# PyMuPDF is optional at runtime: when absent, render_diff falls back to pdftotext / text blocks or
+# reports status=unknown; the pipeline stays pass/partial and never becomes failed. Keep the pin here
+# so a normal install gets PDF geometry, page_count and PNG rendering.
+PyMuPDF==2.2  # optional accelerator; fallback is recorded in result.json
 matplotlib==3.11.2
 numpy==2.5.5
 Pillow==13.0.0

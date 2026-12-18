@@ -1,6 +1,6 @@
 # ppt-template-fitter
 
-当前版本：v0.11.10（2026-12-16）。包体 43 个文本文件，共 474,307 字节（以最终 zip 与 `compliance_report.json` 为准）。
+当前版本：v0.11.16（2026-12-18）。包体 46 个文本文件（≤50），总字节、单文件上限与最终哈希以包根 `compliance_report.json` 和冻结 zip 记录为准。
 
 把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不是"看起来还行"，而是逐页给出证据。
 
@@ -12,13 +12,13 @@
 
 ## 运行依赖
 
-`requirements.txt` 固定了直接依赖。Python 3.13 实测版本：`python-pptx 1.0.2`、`PyMuPDF 2.2`、`matplotlib 3.11.2`、`numpy 2.5.5`、`Pillow 13.0.0`、`lxml 6.2.1`。`PyMuPDF` 不是本次页数改动新引入的，`render_diff.py` 的 PDF 几何读取和 D-16 的文本块修正已经依赖它；此前没有依赖声明，这次补上。
+`requirements.txt` 固定直接依赖。Python 3.13 实测版本：`python-pptx 1.0.2`、`PyMuPDF 2.2`、`matplotlib 3.11.2`、`numpy 2.5.5`、`Pillow 13.0.0`、`lxml 6.2.1`。`PyMuPDF` 是可选加速依赖：缺失时文字读取回退到 `pdftotext`/平台工具或报告 `unknown`，整题最多为 `partial`，不会变成 `failed`（`selftest` 的 `pymupdf_fallback` 已验证）。
 
 ```text
 python -m pip install -r requirements.txt
 ```
 
-`PyMuPDF` 通过 `render_diff.py:111` 的 `pymupdf_module()` 懒加载；优先 `import pymupdf`，旧包名 `fitz` 只作兼容回退。最终 PDF 页数读取位置是 `render_diff.py:509` 的 `document.page_count`。
+`PyMuPDF` 通过 `render_diff.py` 的 `pymupdf_module()` 懒加载；优先 `import pymupdf`，旧包名 `fitz` 只作兼容回退。最终 PDF 页数读取位置是 `pdf_pages_by_pymupdf()` 的 `document.page_count`。
 
 ## 一分钟跑通
 
@@ -39,14 +39,15 @@ python contract_guard.py --result <outside-dir>/out/result.json --contract examp
 
 跑完示例后包内文件数与总字节不变，`examples/` 下不会多出 `.pptx` 或 `.png`。
 
-`out/` 只会有两个文件：
+`out/` 只会有三个文件：
 
 ```
 presentation.pptx
+presentation.pdf
 result.json
 ```
 
-中间件、PDF/PNG 渲染、两个基线稿与 `gain_report.json` 全部在 `out_work/`（平台路径为 `/app/output` 时自动落到 `/app/work`）。`result.json` 在流程开始时先写骨架，失败也保留。`result.page_count` 只从最终 PDF 的 `pymupdf document.page_count` 读取；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。
+中间件、PDF/PNG 渲染中间目录、两个基线稿、`overflow_compression.json` 与 `gain_report.json` 全部在 `out_work/`（平台路径为 `/app/output` 时自动落到 `/app/work`）。最终 PDF 在渲染并复验可读后复制到 `out/presentation.pdf`，`result.export_pdf` 与 `result.pdf_path` 指向该最终路径，`result.pdf_page_count` 报告实测页数并与 `result.page_count` 一致；`out_dir` 里除 `presentation.pptx`、`presentation.pdf` 和契约元数据 `result.json` 外的任何旧稿/日志/旧 PDF 都会被移入 `work_dir/quarantine/` 并写入 `output_hygiene.quarantined`，不会删除也不会留在评分目录。`result.json` 在流程开始时先写骨架，失败也保留；缺输入或非法 contract JSON 也写 `status=failed` 的 `result.json`（含 `evidence`/`notes` 与 `pages=[]` 等失败契约字段），CLI 返回 2；空论文在 `build_plan` 前写 `EMPTY_PAPER`/`NO_SECTION` 失败与结构化结果，不生成 `untitled` 封面。`result.page_count` 只从最终 PDF 的 `pymupdf document.page_count` 读取；目标页数存在且不相等时写 `page_count_target_mismatch`，`status` 不得为 `pass`。成功状态保持 v0.11.10 的 `pass` 语义：题面只要求诚实 status 字符串，`output_contract` 只约束 `status` 为 string，没有 `ok` 枚举要求。
 
 ## 发布证据与复算方式
 
@@ -57,8 +58,8 @@ python baseline_compare.py <outside-dir>/template_example.pptx \
   <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json
 ```
 
-- `gain_report.json`：三个状态（stock 基线、仅套模板基线、本技能）使用同一份 `page_plan.json`；含 `comparison` 指标表、`states`、`checks`、`per_page`、`five_dimensions`、`steps`（7 步）、`timing`（各步实测耗时，秒）、`rounds`（各状态 1 次、共 3 份 deck、3 次审计）和 `reproduce`（生成命令与脚本来源）。`run_pipeline.py` 仍把运行时报告写到 `out_work/gain_report.json`，不覆盖包内冻结副本。
-- `selftest/selftest_report.json`：从干净副本运行 `python selftest/run_selftest.py --out selftest/selftest_report.json` 生成，记录 6 个案例、重复运行幂等性、负控 7/7、role probe、title wrap 与 `summary.ok=true`。复跑时把 `--out` 指到包外目录，不改动包内文件。
+- `gain_report.json`：三个状态（stock 基线、仅套模板基线、本技能）使用同一份 `page_plan.json`；含 `comparison` 指标表（页数/告警/overflow/content_delivery_rate/render_match_rate/render_pages_checked/manual_fix_pages/wall_clock_sec 等）、`states`、`checks`、`per_page`、`five_dimensions`、`steps`、`timing`（各步实测耗时，秒）、`rounds`、`outputs`（三态 deck/PDF/render_diff 相对路径与 deck sha256）和 `reproduce`（生成命令与脚本来源）。`states` 也保留三态真实渲染文件；`run_pipeline.py` 仍把运行时报告写到 `out_work/gain_report.json`，不覆盖包内冻结副本。
+- `selftest/selftest_report.json`：从干净副本运行 `python selftest/run_selftest.py --out selftest/selftest_report.json` 生成，记录 6 个主案例、`pymupdf_fallback`、`bad_input`、`pdf_fault_regression`、8 项 `boundary_regression`（全重命名、重复占位符、空模板、预填页、缺字体、长标题、表格+备注、损坏 PDF）、重复运行幂等性、负控 7/7、role probe、title wrap、诊断证据在场与 `summary.ok=true`。复跑时把 `--out` 指到包外目录，不改动包内文件。
 - `examples/example_case.json`：引用 `examples/paper_example.md`，内嵌 `output_contract`（7 个 required 字段与 `examples/contract_example.json`、实际 `result.json` 一致）。
 
 ## 设计取舍
@@ -71,9 +72,11 @@ python baseline_compare.py <outside-dir>/template_example.pptx \
 
 **图和要点分两页。** 含图小节，图片页只放图与图注；该节要点另起一页。早期版本把要点塞进图片页，覆盖正文占位符，那是内容丢失，不是排版瑕疵。
 
-**导出比对按字符算，溢出显式阻断。** 中文换行会把词切断，按 token 比会得到假 drift；改用字符多重集，阈值 0.9 才有意义。`fit_text` 的降字号阶梯与最终字号写进 `fill_log`；仍不 fit 时 `batch_check` 报 blocking overflow，不静默压缩。
+**导出比对按字符算，溢出显式阻断。** 中文换行会把词切断，按 token 比会得到假 drift；改用字符多重集，阈值 0.9 才有意义。`fit_text` 的降字号阶梯与最终字号写进 `fill_log`；`batch_check` 仍按原规则报 blocking overflow，不静默压缩。
 
-**没有转换器就说 unknown。** 机器上没有 LibreOffice、也没有 PowerPoint COM 时，`render_diff` 明确写 `unknown` 并给原因；有 PDF 后逐页渲染 PNG，写 `render_checklist.json`，非空、文字覆盖、图片数、标题断行逐项检查。
+**新增证据只增诊断，不增降档门禁。** 除 `ooxml_chain.json` 的 `placeholder_audit`/`theme_font_audit` 与 `page_deviations.json` 的 `overflow_compression` 外，本轮新增 `work_dir/adaptation_evidence.json`：按页汇总占位符继承链、表格计划匹配与单元格、备注页、图片 sha256 绑定、PDF 实际字体与主题字体差异、逐页偏差与渲染核对，并在 `result.json.pages[]` 给出 `table_count`、`table_cells`、`table_plan_matches`、`notes_present`、`notes_chars`、`pdf_fonts`、`table_binding`、`image_bindings`。它们全部标 `diagnostic_only` 或只进 warnings，不参与 `all_pass`/`status` 判定；无法判断时保持原状态。论文中的 Markdown 表格会生成原生表格页，每页生成演讲者备注；五维差距映射见 `references/gap_audit.md`。公开调研来源与只学结构的边界见 `references/public_research_notes.md`。
+
+**没有转换器就说 unknown。** 机器上没有 LibreOffice、也没有 PowerPoint COM 时，`render_diff` 明确写 `unknown` 并给原因；有 PDF 后先校验文件存在、非空、可打开且页数可读，导出后短暂不可读会按 8 次×0.5 秒轮询重试，测量阶段遇到 `unmeasured` 也重试，全部失败才如实标 `failed` 并让流水线记 `render_unmeasured`；校验通过后逐页渲染 PNG，写 `render_checklist.json`，非空、文字覆盖、图片数、标题断行逐项检查。
 
 ## 目录
 
@@ -86,18 +89,21 @@ plan_pages.py            论文 → 页计划（角色、版式、要点、图�
 fit_text.py              字号阶梯与行高估算
 fill_slots.py            填充：继承占位符、主题字体三族、原生页码域、等比图片
 batch_check.py           逐页体检：版式/溢出/越界/比例/图号/页码/重叠
-deviation_report.py      逐页偏差：format_fit / 继承链 / 有效字号 / 几何审计
-ooxml_verify.py          slide→layout→master→theme 与主题六槽校验
-render_diff.py           真实导出 PDF + 逐页 PNG 清单
-baseline_compare.py      stock / template 两个基线 + 五维量化增益
+deviation_report.py      逐页偏差：format_fit / 继承链 / 有效字号 / 几何 / 溢出压缩诊断
+ooxml_verify.py          slide→layout→master→theme、主题六槽、占位符/字体/表格/备注诊断
+adaptation_audit.py      合并模板继承、表格备注、字体替换、逐页偏差与渲染证据
+references/public_research_notes.md  同题公开来源、核验事实与不复制声明
+references/gap_audit.md  五维差距审计：缺口、代码落点、字段、实测证据
+render_diff.py           真实导出 PDF + 逐页 PNG 清单 + PDF 字体观察
+baseline_compare.py      stock / template 两个基线 + 真实渲染与五维量化增益
 contract_guard.py        输出契约校验
 compliance_check.py      六项合规扫描
 pptlib.py                共用工具：解析论文、读写 JSON、度量与指纹
 references/              模板准备与版面规则
-selftest/                六案例重复自检、负控与模板变体探针
+selftest/                六案例重复自检 + 依赖缺失/坏输入附加断言、负控与模板变体探针
 examples/                示例模板生成脚本、示例论文与 example_case.json
 gain_report.json         包根冻结证据：基线对照、步骤/耗时/轮次、复算来源
-selftest/selftest_report.json  干净副本自测报告（6 案例、负控 7/7）
+selftest/selftest_report.json  干净副本自测报告（6 主案例 + 附加断言 + 8 项边界回归、负控 7/7）
 ```
 
 ## 实测数据（示例论文，8 页，同页计划）
@@ -112,8 +118,11 @@ selftest/selftest_report.json  干净副本自测报告（6 案例、负控 7/7�
 | blocking | 1 | 1 | 0 |
 | 最小字号 | — | — | 10 pt |
 | OOXML 关系链 | 未校验 | 未校验 | 38/38 |
+| 内容交付率 | 0.9259 | 0.9259 | 1.00 |
+| PDF 渲染匹配率 | 0.875 | 0.875 | 1.00 |
+| 人工修改页代理 | 8 | 8 | 0 |
 
-五维加权差（对仅套模板基线）为 `0.5125`；这是本地映射值，不是平台得分。数字来自包根 `gain_report.json`，可用 `baseline_compare.py` 重跑复算；步骤数、各步耗时与轮次记录在同一文件的 `steps`、`timing`、`rounds` 中。
+五维加权差（对仅套模板基线）为本地映射值，不是平台得分；含新增诊断字段的精确值以包根 `gain_report.json` 与 `references/gap_audit.md` 为准，可用 `baseline_compare.py` 重跑复算；步骤数、各步耗时、三态输出路径与轮次记录在同一文件中。
 
 ## 已知边界
 

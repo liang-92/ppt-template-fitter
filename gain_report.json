@@ -82,12 +82,68 @@
       "skill": 1.0
     },
     {
+      "baseline_stock": 8,
+      "baseline_template": 2,
+      "delta_skill_minus_stock": -8,
+      "delta_skill_minus_template": -2,
+      "metric": "layout_mismatch_count",
+      "skill": 0
+    },
+    {
       "baseline_stock": 0,
       "baseline_template": 0,
       "delta_skill_minus_stock": 0,
       "delta_skill_minus_template": 0,
       "metric": "placement_violations",
       "skill": 0
+    },
+    {
+      "baseline_stock": 0,
+      "baseline_template": 0,
+      "delta_skill_minus_stock": 0,
+      "delta_skill_minus_template": 0,
+      "metric": "overflow_count",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 0.9259,
+      "baseline_template": 0.9259,
+      "delta_skill_minus_stock": 0.0741,
+      "delta_skill_minus_template": 0.0741,
+      "metric": "content_delivery_rate",
+      "skill": 1.0
+    },
+    {
+      "baseline_stock": 0.875,
+      "baseline_template": 0.875,
+      "delta_skill_minus_stock": 0.125,
+      "delta_skill_minus_template": 0.125,
+      "metric": "render_match_rate",
+      "skill": 1.0
+    },
+    {
+      "baseline_stock": 8,
+      "baseline_template": 8,
+      "delta_skill_minus_stock": 0,
+      "delta_skill_minus_template": 0,
+      "metric": "render_pages_checked",
+      "skill": 8
+    },
+    {
+      "baseline_stock": 8,
+      "baseline_template": 8,
+      "delta_skill_minus_stock": -8,
+      "delta_skill_minus_template": -8,
+      "metric": "manual_fix_pages",
+      "skill": 0
+    },
+    {
+      "baseline_stock": 7.09,
+      "baseline_template": 7.23,
+      "delta_skill_minus_stock": 0.1,
+      "delta_skill_minus_template": -0.04,
+      "metric": "wall_clock_sec",
+      "skill": 7.19
     },
     {
       "baseline_stock": 0.875,
@@ -110,6 +166,38 @@
         "label": "实际效果",
         "metric": "six-check cell rate",
         "skill": 1.0,
+        "supporting_metrics": {
+          "content_delivery_rate": {
+            "baseline_stock": 0.9259,
+            "baseline_template": 0.9259,
+            "skill": 1.0
+          },
+          "layout_mismatch_count": {
+            "baseline_stock": 8,
+            "baseline_template": 2,
+            "skill": 0
+          },
+          "manual_fix_pages": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 0
+          },
+          "overflow_count": {
+            "baseline_stock": 0,
+            "baseline_template": 0,
+            "skill": 0
+          },
+          "render_match_rate": {
+            "baseline_stock": 0.875,
+            "baseline_template": 0.875,
+            "skill": 1.0
+          },
+          "render_pages_checked": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 8
+          }
+        },
         "weight": 40,
         "weighted_delta": 0.1
       },
@@ -122,6 +210,38 @@
         "label": "使用增益",
         "metric": "layout match rate (name + content placement)",
         "skill": 1.0,
+        "supporting_metrics": {
+          "content_delivery_rate": {
+            "baseline_stock": 0.9259,
+            "baseline_template": 0.9259,
+            "skill": 1.0
+          },
+          "layout_mismatch_count": {
+            "baseline_stock": 8,
+            "baseline_template": 2,
+            "skill": 0
+          },
+          "manual_fix_pages": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 0
+          },
+          "overflow_count": {
+            "baseline_stock": 0,
+            "baseline_template": 0,
+            "skill": 0
+          },
+          "render_match_rate": {
+            "baseline_stock": 0.875,
+            "baseline_template": 0.875,
+            "skill": 1.0
+          },
+          "render_pages_checked": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 8
+          }
+        },
         "weight": 25,
         "weighted_delta": 0.0625
       },
@@ -134,6 +254,38 @@
         "label": "创新",
         "metric": "native OOXML inheritance checks passed",
         "skill": 1.0,
+        "supporting_metrics": {
+          "content_delivery_rate": {
+            "baseline_stock": 0.9259,
+            "baseline_template": 0.9259,
+            "skill": 1.0
+          },
+          "layout_mismatch_count": {
+            "baseline_stock": 8,
+            "baseline_template": 2,
+            "skill": 0
+          },
+          "manual_fix_pages": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 0
+          },
+          "overflow_count": {
+            "baseline_stock": 0,
+            "baseline_template": 0,
+            "skill": 0
+          },
+          "render_match_rate": {
+            "baseline_stock": 0.875,
+            "baseline_template": 0.875,
+            "skill": 1.0
+          },
+          "render_pages_checked": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 8
+          }
+        },
         "weight": 15,
         "weighted_delta": 0.15
       },
@@ -146,6 +298,38 @@
         "label": "可靠",
         "metric": "pages without blocking or warnings",
         "skill": 1.0,
+        "supporting_metrics": {
+          "content_delivery_rate": {
+            "baseline_stock": 0.9259,
+            "baseline_template": 0.9259,
+            "skill": 1.0
+          },
+          "layout_mismatch_count": {
+            "baseline_stock": 8,
+            "baseline_template": 2,
+            "skill": 0
+          },
+          "manual_fix_pages": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 0
+          },
+          "overflow_count": {
+            "baseline_stock": 0,
+            "baseline_template": 0,
+            "skill": 0
+          },
+          "render_match_rate": {
+            "baseline_stock": 0.875,
+            "baseline_template": 0.875,
+            "skill": 1.0
+          },
+          "render_pages_checked": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 8
+          }
+        },
         "weight": 10,
         "weighted_delta": 0.1
       },
@@ -158,10 +342,74 @@
         "label": "生态",
         "metric": "self-contained package contract",
         "skill": 1.0,
+        "supporting_metrics": {
+          "content_delivery_rate": {
+            "baseline_stock": 0.9259,
+            "baseline_template": 0.9259,
+            "skill": 1.0
+          },
+          "layout_mismatch_count": {
+            "baseline_stock": 8,
+            "baseline_template": 2,
+            "skill": 0
+          },
+          "manual_fix_pages": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 0
+          },
+          "overflow_count": {
+            "baseline_stock": 0,
+            "baseline_template": 0,
+            "skill": 0
+          },
+          "render_match_rate": {
+            "baseline_stock": 0.875,
+            "baseline_template": 0.875,
+            "skill": 1.0
+          },
+          "render_pages_checked": {
+            "baseline_stock": 8,
+            "baseline_template": 8,
+            "skill": 8
+          }
+        },
         "weight": 10,
         "weighted_delta": 0.1
       }
     ],
+    "supporting_metrics": {
+      "content_delivery_rate": {
+        "baseline_stock": 0.9259,
+        "baseline_template": 0.9259,
+        "skill": 1.0
+      },
+      "layout_mismatch_count": {
+        "baseline_stock": 8,
+        "baseline_template": 2,
+        "skill": 0
+      },
+      "manual_fix_pages": {
+        "baseline_stock": 8,
+        "baseline_template": 8,
+        "skill": 0
+      },
+      "overflow_count": {
+        "baseline_stock": 0,
+        "baseline_template": 0,
+        "skill": 0
+      },
+      "render_match_rate": {
+        "baseline_stock": 0.875,
+        "baseline_template": 0.875,
+        "skill": 1.0
+      },
+      "render_pages_checked": {
+        "baseline_stock": 8,
+        "baseline_template": 8,
+        "skill": 8
+      }
+    },
     "weighted_delta_total": 0.5125,
     "weights": {
       "actual_effect": 40,
@@ -171,15 +419,38 @@
       "usage_gain": 25
     }
   },
-  "generated_at": "2026-12-16T22:46:27",
+  "generated_at": "2026-12-17T21:31:55",
   "method": {
     "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
     "baseline_author": "this package: baseline_compare.naive_deck and .template_deck, both readable here",
     "baseline_stock": "stock python-pptx template (4:3, 'Title and Content'); the same page plan as the skill (same page count, titles, bullets), no template probing, no figures, no page numbers, no fitting",
     "baseline_template": "the given template used as a skin only: one fixed body layout for every planned page, planned title into the title slot, planned bullets into the body at the inherited size, no per-role layout, no fitting, no figures, no page numbers",
+    "content_delivery": "all three decks compared with the same content_map.build() against page_plan.json",
+    "manual_fix_pages": "planned page with any failed six-check cell, missing content item or failed render page; it is a measurable proxy, not measured human edit time",
     "page_count_fix": "earlier rounds compared a five-slide baseline against an eight-slide skill on a 48-cell table; the three missing pages were counted as failures, so part of the gap was page count. Both baselines now follow the same plan and the table is 48 cells for every state",
+    "render_match": "all three decks exported and checked with render_diff.run() when a converter is available; render_match_rate uses the PDF text match plus PNG checklist page pass",
     "skill": "probe_template -> plan_pages -> fill_slots with the given template",
     "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a template-aware baseline is reported next to it and the gain is quoted against both"
+  },
+  "outputs": {
+    "baseline_stock": {
+      "deck": "baseline/naive_deck.pptx",
+      "deck_sha256": "8b7fafb7f490c9b043add5176bb7ec8f3483eab903c7b07348665534881a083c",
+      "render_diff": "baseline/render_stock.json",
+      "render_pdf": "baseline/render_stock/naive_deck.pdf"
+    },
+    "baseline_template": {
+      "deck": "baseline/template_deck.pptx",
+      "deck_sha256": "886339de4d550fa2fc2dc46bd6d6fcb56737c49edda9c6f798256986ebdf48f0",
+      "render_diff": "baseline/render_template.json",
+      "render_pdf": "baseline/render_template/template_deck.pdf"
+    },
+    "skill": {
+      "deck": "skill/paper_deck.pptx",
+      "deck_sha256": "7263c96487333ec27517a0bdcf4a63e4a3a063639e7deee6fb7c391daedeb699",
+      "render_diff": "skill/render.json",
+      "render_pdf": "skill/render/paper_deck.pdf"
+    }
   },
   "page_count": {
     "baseline_stock": 8,
@@ -544,22 +815,29 @@
   ],
   "reading": {
     "check_cells": "six checks x planned pages, identical denominator for all decks",
+    "content_delivery_rate": "planned title/bullet/figure/caption/table items found in the deck by content_map.py",
     "figure_pages": "pages that actually carry an image",
     "layout_match_rate": "share of planned pages whose layout name matches AND whose content sits in the right slot",
-    "wall_clock_sec": "the skill pays for probing, planning and fitting; the audit numbers are the point",
+    "layout_mismatch_count": "planned pages with wrong layout name or placement violation",
+    "manual_fix_pages": "planned pages needing a human fix under the documented proxy rule",
+    "overflow_count": "blocking batch_check overflow deviations in the deck",
+    "render_match_rate": "measured PDF text/image/PNG checklist match rate; null when no converter",
+    "wall_clock_sec": "build + audit + content map + render time; the audit numbers are the point",
     "warning_ledger": "each baseline warning with the same check's behaviour in the skill deck"
   },
   "reproduce": {
     "gain_report": "python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md work/baseline --out gain_report.json",
-    "note": "all numbers in this file come from the commands above; no hand-entered metrics. run_pipeline.py also writes the same report to <out_dir>_work/gain_report.json; running baseline_compare.py with --out gain_report.json writes the package-root copy.",
+    "note": "all numbers in this file come from the commands above; no hand-entered metrics. run_pipeline.py also writes the same report to <out_dir>_work/gain_report.json; running baseline_compare.py with --out gain_report.json writes the package-root copy. Pass --skip-render only when no PDF converter is installed; real outputs are kept under workdir.",
     "paper": "copy examples/paper_example.md into <outside-dir>; build_example_template.py also writes figure_example.png there",
     "pipeline": "python run_pipeline.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md out --case-id demo",
     "source": {
       "audit": "batch_check.py",
+      "content_map": "content_map.py",
       "example_paper": "examples/paper_example.md",
       "example_template_generator": "examples/build_example_template.py",
       "gain_generator": "baseline_compare.py",
-      "ooxml": "ooxml_verify.py"
+      "ooxml": "ooxml_verify.py",
+      "render": "render_diff.py (LibreOffice/PowerPoint -> PDF -> PNG checklist)"
     },
     "template": "python examples/build_example_template.py --out-dir <outside-dir>"
   },
@@ -567,130 +845,291 @@
     "audit_passes": 3,
     "baseline_stock_builds": 1,
     "baseline_template_builds": 1,
+    "content_map_passes": 3,
     "deck_builds": 3,
+    "render_passes": 3,
     "repeat_stability": "this report is one measured pass per state; selftest/run_selftest.py --repeat 3 records repeat stability",
     "skill_passes": 1
   },
   "states": {
     "baseline_stock": {
       "blocking": 1,
+      "content_delivery_rate": 0.9259,
+      "content_found": 25,
+      "content_items": 27,
+      "content_missing": 2,
+      "content_missing_pages": [
+        5
+      ],
       "deck": "workdir\\baseline\\naive_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.0,
+      "layout_mismatch_count": 8,
+      "layout_mismatch_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "layout_mismatch_rate": 1.0,
       "layout_name_only_rate": 0.0,
+      "manual_fix_definition": "planned page with a failed six-check cell, a missing content item, or a failed PDF render checklist page; a measurable proxy, not human edit time",
+      "manual_fix_page_numbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "manual_fix_pages": 8,
       "min_font_pt": null,
       "ok": false,
+      "overflow_count": 0,
+      "overflow_pages": [],
       "pages_with_blocking": 1,
       "placement_violations": 0,
+      "render_converter": "libreoffice",
+      "render_match_count": 7,
+      "render_match_rate": 0.875,
+      "render_matched_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "render_ok": false,
+      "render_page_count": 8,
+      "render_page_count_match": true,
+      "render_pages_checked": 8,
+      "render_png_pages": 8,
+      "render_status": "measured",
+      "render_text_drift_pages": [],
+      "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 0.04,
+      "wall_clock_sec": 7.09,
       "warnings": 18
     },
     "baseline_template": {
       "blocking": 1,
+      "content_delivery_rate": 0.9259,
+      "content_found": 25,
+      "content_items": 27,
+      "content_missing": 2,
+      "content_missing_pages": [
+        5
+      ],
       "deck": "workdir\\baseline\\template_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.75,
+      "layout_mismatch_count": 2,
+      "layout_mismatch_pages": [
+        1,
+        5
+      ],
+      "layout_mismatch_rate": 0.25,
       "layout_name_only_rate": 0.75,
+      "manual_fix_definition": "planned page with a failed six-check cell, a missing content item, or a failed PDF render checklist page; a measurable proxy, not human edit time",
+      "manual_fix_page_numbers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "manual_fix_pages": 8,
       "min_font_pt": null,
       "ok": false,
+      "overflow_count": 0,
+      "overflow_pages": [],
       "pages_with_blocking": 1,
       "placement_violations": 0,
+      "render_converter": "libreoffice",
+      "render_match_count": 7,
+      "render_match_rate": 0.875,
+      "render_matched_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "render_ok": false,
+      "render_page_count": 8,
+      "render_page_count_match": true,
+      "render_pages_checked": 8,
+      "render_png_pages": 8,
+      "render_status": "measured",
+      "render_text_drift_pages": [],
+      "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 0.06,
+      "wall_clock_sec": 7.23,
       "warnings": 12
     },
     "delta_skill_minus_baseline_stock": {
       "blocking": -1,
       "check_cells": 0.375,
       "check_cells_vs_template_baseline": 0.25,
+      "content_delivery_rate": 0.0741,
       "figure_pages": 1,
       "layout_match_rate": 1.0,
+      "layout_mismatch_count": -8,
+      "manual_fix_pages": -8,
+      "overflow_count": 0,
       "pages_with_blocking": -1,
-      "wall_clock_sec": 0.3
+      "render_match_rate": 0.125,
+      "wall_clock_sec": 0.1
     },
     "skill": {
       "blocking": 0,
+      "content_delivery_rate": 1.0,
+      "content_found": 27,
+      "content_items": 27,
+      "content_missing": 0,
+      "content_missing_pages": [],
       "deck": "workdir\\skill\\paper_deck.pptx",
       "figure_pages": 1,
       "inheritance_ratio_mean": 0.512,
       "layout_match_rate": 1.0,
+      "layout_mismatch_count": 0,
+      "layout_mismatch_pages": [],
+      "layout_mismatch_rate": 0.0,
       "layout_name_only_rate": 1.0,
+      "manual_fix_definition": "planned page with a failed six-check cell, a missing content item, or a failed PDF render checklist page; a measurable proxy, not human edit time",
+      "manual_fix_page_numbers": [],
+      "manual_fix_pages": 0,
       "min_font_pt": 10.0,
       "ok": true,
+      "overflow_count": 0,
+      "overflow_pages": [],
       "pages_with_blocking": 0,
       "placement_violations": 0,
+      "render_converter": "libreoffice",
+      "render_match_count": 8,
+      "render_match_rate": 1.0,
+      "render_matched_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "render_ok": true,
+      "render_page_count": 8,
+      "render_page_count_match": true,
+      "render_pages_checked": 8,
+      "render_png_pages": 8,
+      "render_status": "measured",
+      "render_text_drift_pages": [],
+      "render_visual_all_pass": true,
       "slides": 8,
       "slot_fill_rate": 1.0,
-      "wall_clock_sec": 0.34,
+      "wall_clock_sec": 7.19,
       "warnings": 0
     }
   },
   "steps": [
     {
       "call": "fill_slots.fill(template, paper, workdir/skill/paper_deck.pptx)",
-      "elapsed_sec": 0.3432,
+      "elapsed_sec": 0.4257,
       "name": "skill_probe_plan_fill",
       "output": "workdir/skill/paper_deck.pptx",
       "step": 1
     },
     {
       "call": "baseline_compare.naive_deck(paper, page_plan, workdir/baseline/naive_deck.pptx)",
-      "elapsed_sec": 0.0444,
+      "elapsed_sec": 0.0618,
       "name": "baseline_stock_build",
       "output": "workdir/baseline/naive_deck.pptx",
       "step": 2
     },
     {
       "call": "baseline_compare.template_deck(template, page_plan, workdir/baseline/template_deck.pptx)",
-      "elapsed_sec": 0.0632,
+      "elapsed_sec": 0.0763,
       "name": "baseline_template_build",
       "output": "workdir/baseline/template_deck.pptx",
       "step": 3
     },
     {
       "call": "batch_check.check(naive_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1835,
+      "elapsed_sec": 0.1872,
       "name": "audit_baseline_stock",
       "output": "states.baseline_stock",
       "step": 4
     },
     {
       "call": "batch_check.check(template_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1759,
+      "elapsed_sec": 0.1878,
       "name": "audit_baseline_template",
       "output": "states.baseline_template",
       "step": 5
     },
     {
       "call": "batch_check.check(skill_deck, page_plan, template_map, fill_log)",
-      "elapsed_sec": 0.1821,
+      "elapsed_sec": 0.2353,
       "name": "audit_skill",
       "output": "states.skill",
       "step": 6
     },
     {
       "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
-      "elapsed_sec": 0.0059,
+      "elapsed_sec": 0.032,
       "name": "five_dimensions",
       "output": "five_dimensions",
       "step": 7
+    },
+    {
+      "call": "content_map.build(deck, page_plan) for each of the three outputs",
+      "elapsed_sec": 0.0772,
+      "name": "content_map_three_states",
+      "output": "states.*.content_delivery_rate",
+      "step": 8
+    },
+    {
+      "call": "render_diff.run(deck, render_dir, render_report) for each output when renderer is available",
+      "elapsed_sec": 20.8667,
+      "name": "render_three_states",
+      "output": "states.*.render_match_rate + baseline/*.json + skill/render_diff.json",
+      "step": 9
     }
   ],
   "template": "template.pptx",
   "timing": {
-    "audit_baseline_stock_sec": 0.1835,
-    "audit_baseline_template_sec": 0.1759,
-    "audit_skill_sec": 0.1821,
-    "baseline_stock_build_sec": 0.0444,
-    "baseline_template_build_sec": 0.0632,
-    "five_dimensions_sec": 0.0059,
-    "skill_fill_sec": 0.3432,
-    "total_sec": 1.005
+    "audit_baseline_stock_sec": 0.1872,
+    "audit_baseline_template_sec": 0.1878,
+    "audit_skill_sec": 0.2353,
+    "baseline_stock_build_sec": 0.0618,
+    "baseline_template_build_sec": 0.0763,
+    "content_map_baseline_stock_sec": 0.0168,
+    "content_map_baseline_template_sec": 0.0142,
+    "content_map_skill_sec": 0.0462,
+    "five_dimensions_sec": 0.032,
+    "render_baseline_stock_sec": 7.0151,
+    "render_baseline_template_sec": 7.1406,
+    "render_skill_sec": 6.711,
+    "skill_fill_sec": 0.4257,
+    "total_sec": 22.162
   },
   "warning_ledger": [
     {

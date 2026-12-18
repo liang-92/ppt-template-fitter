@@ -32,9 +32,20 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 import fit_text
 import pptlib
+
+PDF_READ_ATTEMPTS = 8
+PDF_READ_DELAY = 0.5
+
+
+class PDFExportFailure(RuntimeError):
+    """Renderer exited 0 but never produced a readable PDF after retries."""
+
+    render_failed = True
+
 
 WHITESPACE = re.compile(r"\s+")
 SOFFICE_CANDIDATES = [
@@ -180,6 +191,103 @@ def choose_converter(preferred=None):
     if probes["powerpoint_com"]:
         return "powerpoint-com", probes, "auto: no platform renderer or libreoffice, falling back to PowerPoint COM"
     return None, probes, "auto: no platform renderer, no libreoffice, no PowerPoint COM"
+
+
+def inspect_pdf(pdf_path):
+    """Check that an exported PDF exists, is non-empty, opens and has readable pages.
+
+    A renderer can exit 0 a moment before its output file is completely flushed
+    or released by another process. This probe never trusts the exit code or a
+    bare filename: callers retry until it reports `readable` or give up honestly.
+    """
+    info = {"path": os.path.abspath(pdf_path), "exists": False, "bytes": 0,
+            "openable": False, "page_count": None, "readable": False,
+            "reader": None, "reader_available": False, "error": None}
+    if not os.path.isfile(pdf_path):
+        info["error"] = "pdf file does not exist"
+        return info
+    info["exists"] = True
+    try:
+        info["bytes"] = os.path.getsize(pdf_path)
+    except OSError as exc:
+        info["error"] = f"pdf file is not readable: {exc}"
+        return info
+    if info["bytes"] <= 0:
+        info["error"] = "pdf file is empty"
+        return info
+    errors = []
+    pymupdf = pymupdf_module()
+    if pymupdf is not None:
+        info["reader"] = "pymupdf"
+        info["reader_available"] = True
+        document = None
+        try:
+            document = pymupdf.open(pdf_path)
+            count = int(document.page_count)
+            info["openable"] = True
+            info["page_count"] = count
+            if count <= 0:
+                errors.append("pymupdf opened the pdf but it has no pages")
+            else:
+                # Touch the first page so a truncated page tree fails here too.
+                _ = document[0].rect
+                info["readable"] = True
+                info["error"] = None
+                return info
+        except Exception as exc:
+            errors.append(f"pymupdf open failed: {exc}")
+        finally:
+            if document is not None:
+                try:
+                    document.close()
+                except Exception:
+                    pass
+    binary = shutil.which("pdftotext") or shutil.which("pdftotext.exe")
+    if binary:
+        info["reader"] = "pdftotext" if info["reader"] is None else info["reader"] + "+pdftotext"
+        info["reader_available"] = True
+        try:
+            completed = subprocess.run([binary, "-enc", "UTF-8", pdf_path, "-"],
+                                       capture_output=True, timeout=60)
+            if completed.returncode != 0:
+                errors.append(f"pdftotext failed rc={completed.returncode}")
+            else:
+                text = completed.stdout.decode("utf-8", "replace")
+                pages = text.split("\f")
+                if pages and not pages[-1].strip():
+                    pages.pop()
+                info["openable"] = True
+                info["page_count"] = len(pages)
+                if pages:
+                    info["readable"] = True
+                    info["error"] = None
+                    return info
+                errors.append("pdftotext returned no pages")
+        except Exception as exc:
+            errors.append(f"pdftotext failed: {exc}")
+    if not info["reader_available"]:
+        errors.append("no PDF reader available for validation (PyMuPDF/pdftotext)")
+    info["error"] = "; ".join(errors) or "pdf could not be opened"
+    return info
+
+
+def wait_for_readable_pdf(pdf_path, attempts=PDF_READ_ATTEMPTS, retry_delay=PDF_READ_DELAY,
+                          log=None):
+    """Poll a freshly exported PDF until it is readable; return (ok, last_probe)."""
+    last = None
+    for attempt in range(1, max(1, attempts) + 1):
+        last = inspect_pdf(pdf_path)
+        if log is not None:
+            log.append({"attempt": attempt, "stage": "pdf_validation",
+                        "exists": last.get("exists"), "bytes": last.get("bytes"),
+                        "openable": last.get("openable"), "page_count": last.get("page_count"),
+                        "readable": last.get("readable"), "reader": last.get("reader"),
+                        "error": last.get("error")})
+        if last.get("readable"):
+            return True, last
+        if attempt < attempts and retry_delay > 0:
+            time.sleep(retry_delay)
+    return False, last
 
 
 def _invocation(tool, args):
@@ -373,26 +481,37 @@ def convert_with_platform(tool, deck, out_dir):
                        if name.lower().endswith(".pdf")]
         candidates.append(os.path.join(os.path.dirname(deck), stem + ".pdf"))
         hit = next((candidate for candidate in candidates if os.path.isfile(candidate)), None)
-        detail.append({"shape": label, "command": " ".join(cmd), "rc": completed.returncode,
-                       "pdf": hit, "stderr_head": _stderr_head(completed)})
+        entry = {"shape": label, "command": " ".join(cmd), "rc": completed.returncode,
+                 "pdf": hit, "stderr_head": _stderr_head(completed)}
+        detail.append(entry)
         if hit:
-            return hit, detail, {"shape": label, "manifest": manifest, "matched": matched,
-                                 "description": description}
+            readable, probe = wait_for_readable_pdf(hit)
+            entry["validation"] = {key: probe.get(key) for key in
+                                   ("exists", "bytes", "openable", "page_count", "readable", "error")}
+            if readable:
+                return hit, detail, {"shape": label, "manifest": manifest, "matched": matched,
+                                     "description": description}
     return None, detail, {"shape": None, "manifest": manifest, "matched": matched,
                           "description": description}
 
 
-def convert_with_libreoffice(binary, deck, out_dir):
+def convert_with_libreoffice(binary, deck, out_dir, read_attempts=PDF_READ_ATTEMPTS,
+                             retry_delay=PDF_READ_DELAY, validation_log=None):
     """`soffice --headless --convert-to pdf`, plain first.
 
     A private `-env:UserInstallation` profile looks tidy but broke the export on
     LO 26.8 (libpng write error), so the default profile is used first and the
     isolated profile is only a fallback for a locked installation.
+
+    LibreOffice may return before its PDF is flushed and readable. A returned
+    PDF is therefore validated (exists, non-empty, opens, page count readable)
+    with short retries before it is accepted.
     """
     pdf = os.path.join(out_dir, os.path.splitext(os.path.basename(deck))[0] + ".pdf")
     if os.path.isfile(pdf):
         os.remove(pdf)
     attempts = []
+    saw_unreadable_export = False
     variants = [
         [binary, "--headless", "--norestore", "--convert-to", "pdf", "--outdir", out_dir, deck],
         [binary, "--headless", "--norestore", "--nolockcheck",
@@ -400,13 +519,28 @@ def convert_with_libreoffice(binary, deck, out_dir):
          "--convert-to", "pdf", "--outdir", out_dir, deck],
     ]
     for cmd in variants:
+        if os.path.isfile(pdf):
+            try:
+                os.remove(pdf)
+            except OSError:
+                pass
         completed = subprocess.run(cmd, capture_output=True, timeout=600)
-        if completed.returncode == 0 and os.path.isfile(pdf):
-            return pdf
-        attempts.append(f"rc={completed.returncode}: "
-                        f"{completed.stderr.decode('utf-8', 'replace')[:200]}")
-        attempts.append(f"stdout: {completed.stdout.decode('utf-8', 'replace')[:200]}")
-    raise RuntimeError("libreoffice could not convert the deck | " + " | ".join(attempts))
+        if completed.returncode == 0:
+            readable, probe = wait_for_readable_pdf(
+                pdf, attempts=read_attempts, retry_delay=retry_delay, log=validation_log)
+            if readable:
+                return pdf
+            attempts.append("rc=0 but exported pdf was not readable: "
+                            + str(probe.get("error") or "unmeasured"))
+            saw_unreadable_export = True
+        else:
+            attempts.append(f"rc={completed.returncode}: "
+                            f"{completed.stderr.decode('utf-8', 'replace')[:200]}")
+            attempts.append(f"stdout: {completed.stdout.decode('utf-8', 'replace')[:200]}")
+    message = "libreoffice could not convert the deck | " + " | ".join(attempts)
+    if saw_unreadable_export:
+        raise PDFExportFailure(message)
+    raise RuntimeError(message)
 
 
 def convert_with_powerpoint(deck, out_dir, attempts=3, pause=3.0):
@@ -429,6 +563,10 @@ def convert_with_powerpoint(deck, out_dir, attempts=3, pause=3.0):
             presentation.SaveAs(os.path.abspath(pdf), 32)  # 32 = ppSaveAsPDF
             if not os.path.isfile(pdf):
                 raise RuntimeError("powerpoint COM export produced no pdf")
+            readable, probe = wait_for_readable_pdf(pdf)
+            if not readable:
+                raise RuntimeError("powerpoint COM export produced an unreadable pdf: "
+                                   + str(probe.get("error") or "unmeasured"))
             return pdf, attempt
         except Exception as exc:
             errors.append(f"attempt {attempt}: {exc}")
@@ -501,22 +639,45 @@ def pdf_text_by_pdftotext(pdf_path):
     return pages, "pdftotext"
 
 
+def _pdf_page_fonts(page):
+    fonts = set()
+    try:
+        for item in page.get_fonts(full=True):
+            # Tuple layout: (xref, ext, type, basefont, resource_name, ...).
+            # Only the basefont is the actual family; resource_name is just
+            # an internal label such as "F1" and would look like a fake font.
+            if len(item) > 3 and isinstance(item[3], str):
+                value = item[3].strip()
+                if value:
+                    fonts.add(value)
+    except Exception:
+        pass
+    return sorted(fonts)
+
+
 def pdf_pages_by_pymupdf(pdf_path):
     pymupdf = pymupdf_module()
     if pymupdf is None:
         return None, None, "PyMuPDF not importable"
     document = pymupdf.open(pdf_path)
-    page_count = document.page_count
-    texts = [page.get_text("text") or "" for page in document]
-    boxes = [[round(document[i].rect.width, 2), round(document[i].rect.height, 2)]
-             for i in range(page_count)]
-    # get_images() lists the page's resource dictionary, which LibreOffice shares
-    # across pages (every page then "has" the one picture). get_image_info()
-    # lists what is actually drawn on the page - the only number comparable to
-    # the count of picture shapes in the pptx.
-    images = [len(document[i].get_image_info()) for i in range(page_count)]
-    document.close()
-    return texts, {"boxes": boxes, "images": images, "page_count": page_count}, "pymupdf"
+    try:
+        page_count = document.page_count
+        texts = [page.get_text("text") or "" for page in document]
+        boxes = [[round(document[i].rect.width, 2), round(document[i].rect.height, 2)]
+                 for i in range(page_count)]
+        # get_images() lists the page's resource dictionary, which LibreOffice shares
+        # across pages (every page then "has" the one picture). get_image_info()
+        # lists what is actually drawn on the page - the only number comparable to
+        # the count of picture shapes in the pptx.
+        images = [len(document[i].get_image_info()) for i in range(page_count)]
+        fonts = [_pdf_page_fonts(document[i]) for i in range(page_count)]
+        return texts, {"boxes": boxes, "images": images, "page_count": page_count,
+                       "fonts": fonts}, "pymupdf"
+    finally:
+        try:
+            document.close()
+        except Exception:
+            pass
 
 
 def slide_text(slide):
@@ -524,6 +685,11 @@ def slide_text(slide):
     for shape in slide.shapes:
         if shape.has_text_frame and shape.text_frame.text.strip():
             chunks.append(shape.text_frame.text)
+        if getattr(shape, "has_table", False):
+            for row in shape.table.rows:
+                for cell in row.cells:
+                    if cell.text.strip():
+                        chunks.append(cell.text)
     return "\n".join(chunks)
 
 
@@ -706,6 +872,8 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
             "images_pptx": _shape_image_count(slide),
             "pdf_page_pt": (geometry["boxes"][index - 1]
                             if geometry and index - 1 < len(geometry["boxes"]) else None),
+            "pdf_fonts": (geometry.get("fonts", [])[index - 1]
+                          if geometry and index - 1 < len(geometry.get("fonts", [])) else None),
         })
         original, title_lines = slide_title_lines(slide)
         if title_lines:
@@ -770,6 +938,82 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
     return payload
 
 
+def compare_with_retry(deck_path, pdf_path, prs, text_reader_pref="auto",
+                       attempts=PDF_READ_ATTEMPTS, retry_delay=PDF_READ_DELAY):
+    """Measure an exported PDF, retrying transient unreadable states.
+
+    Before each measurement the file is validated (exists, non-empty, opens,
+    page count readable). If validation or measurement fails, the attempt is
+    recorded and retried; only after every attempt fails is the export reported
+    as `status="failed"` instead of silently becoming an unmeasured partial.
+    Missing reader software stays an environment-level `unknown`.
+    """
+    wanted = (text_reader_pref or os.environ.get("PPT_TEXT_READER") or "auto").strip().lower()
+    if wanted in ("none", "off"):
+        return compare(deck_path, pdf_path, prs, text_reader_pref)
+    max_attempts = max(1, int(attempts))
+    retries = []
+    for attempt in range(1, max_attempts + 1):
+        probe = inspect_pdf(pdf_path)
+        if not probe.get("readable"):
+            if not probe.get("reader_available"):
+                result = compare(deck_path, pdf_path, prs, text_reader_pref)
+                if retries:
+                    result["measurement_retries"] = retries
+                return result
+            retries.append({"attempt": attempt, "phase": "pdf_validation",
+                            "exists": probe.get("exists"), "bytes": probe.get("bytes"),
+                            "openable": probe.get("openable"),
+                            "page_count": probe.get("page_count"),
+                            "reader": probe.get("reader"), "error": probe.get("error")})
+            if attempt < max_attempts and retry_delay > 0:
+                time.sleep(retry_delay)
+            continue
+        try:
+            result = compare(deck_path, pdf_path, prs, text_reader_pref)
+        except Exception as exc:
+            result = None
+            retries.append({"attempt": attempt, "phase": "compare",
+                            "error": str(exc)[:300]})
+        if result is not None:
+            if result.get("status") == "measured" and result.get("pdf_page_count") is not None:
+                if retries or attempt > 1:
+                    result["measurement_attempts"] = attempt
+                    result["measurement_retries"] = retries
+                return result
+            reason = str(result.get("reason") or f"status={result.get('status')}")
+            lowered = reason.lower()
+            if result.get("status") == "unknown" and any(
+                    token in lowered for token in
+                    ("no pdf text reader", "not on path", "not importable", "disabled by request")):
+                if retries or attempt > 1:
+                    result["measurement_attempts"] = attempt
+                    result["measurement_retries"] = retries
+                return result
+            if not (retries and retries[-1].get("attempt") == attempt
+                    and retries[-1].get("phase") == "compare"):
+                retries.append({"attempt": attempt, "phase": "measure",
+                                "status": result.get("status"), "reason": reason[:300]})
+        if attempt < max_attempts and retry_delay > 0:
+            time.sleep(retry_delay)
+    last_reason = "unmeasured"
+    if retries:
+        last_reason = (retries[-1].get("error") or retries[-1].get("reason")
+                       or retries[-1].get("status") or last_reason)
+    return {
+        "status": "failed",
+        "ok": False,
+        "text_reader": None,
+        "pdf_pages": None,
+        "pdf_page_count": None,
+        "pdf_page_count_source": None,
+        "reason": f"PDF export was not readable after {max_attempts} attempt(s): {last_reason}",
+        "measurement_attempts": max_attempts,
+        "measurement_retries": retries,
+        "pages": [],
+    }
+
+
 def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
     os.makedirs(out_dir, exist_ok=True)
     from pptx import Presentation
@@ -790,6 +1034,7 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
     else:
         try:
             pdf = None
+            validation_log = []
             if kind == "platform":
                 pdf, attempt_detail, source = convert_with_platform(
                     probes["office_renderer"], deck_path, out_dir)
@@ -801,7 +1046,8 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                     # to the local chain instead of declaring the export dead
                     payload["platform_failure"] = "all platform shapes failed"
                     if probes["libreoffice"]:
-                        pdf = convert_with_libreoffice(probes["libreoffice"], deck_path, out_dir)
+                        pdf = convert_with_libreoffice(probes["libreoffice"], deck_path, out_dir,
+                                                       validation_log=validation_log)
                         payload["converter"] = "platform>libreoffice"
                         payload["converter_reason"] = (reason + "; platform CLI did not produce a PDF, "
                                                        "fell back to local libreoffice")
@@ -815,7 +1061,8 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                         payload["render_source"] = {"shape": "COM fallback",
                                                     "reason": "platform shapes failed"}
             elif kind == "libreoffice":
-                pdf = convert_with_libreoffice(probes["libreoffice"], deck_path, out_dir)
+                pdf = convert_with_libreoffice(probes["libreoffice"], deck_path, out_dir,
+                                               validation_log=validation_log)
                 attempts = 1
             else:
                 pdf, attempts = convert_with_powerpoint(deck_path, out_dir)
@@ -823,8 +1070,14 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                 raise RuntimeError("no renderer produced a PDF")
             payload["pdf"] = pdf
             payload["export_attempts"] = attempts
-            payload.update(compare(deck_path, pdf, prs, text_reader))
-            png = render_pngs(pdf, os.path.join(out_dir, "png"))
+            if validation_log:
+                payload["pdf_validation"] = validation_log
+                payload["pdf_validation_attempts"] = len(validation_log)
+            payload.update(compare_with_retry(deck_path, pdf, prs, text_reader))
+            if payload.get("status") == "measured":
+                png = render_pngs(pdf, os.path.join(out_dir, "png"))
+            else:
+                png = {"engine": "skipped: PDF could not be measured", "pages": [], "ok": False}
             payload["png_render"] = png
             payload["png_pages"] = png["pages"]
             compare_pages = {page["page"]: page for page in payload.get("pages", [])}
@@ -864,15 +1117,24 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                         "and broken title wraps fail. Edge ink is reported for visual inspection, not "
                         "used as a clipping verdict because a coloured template background inks the border.",
             }
-            if not png["pages"]:
+            if payload.get("status") != "measured":
+                # keep the honest failure verdict from compare_with_retry; a
+                # failed export has no page checklist to claim
+                payload.pop("visual_check", None)
+            elif not png["pages"]:
                 payload.setdefault("uncertainties", []).append(
                     "PDF exists but no PNG renderer (PyMuPDF/pdftoppm) was available; page images were not inspected")
             elif not payload["visual_check"]["all_pass"]:
                 payload["ok"] = False
         except Exception as exc:
-            payload.update({"status": "unknown", "reason": f"{kind} export failed: {exc}", "ok": None})
+            if getattr(exc, "render_failed", False):
+                payload.update({"status": "failed", "reason": f"{kind} export failed: {exc}",
+                                "ok": False, "pdf_page_count": None,
+                                "pdf_page_count_source": None, "pages": []})
+            else:
+                payload.update({"status": "unknown", "reason": f"{kind} export failed: {exc}", "ok": None})
     checklist_path = os.path.join(out_dir, "render_checklist.json")
-    if payload.get("visual_check"):
+    if payload.get("visual_check") and payload.get("status") == "measured":
         pptlib.write_json(checklist_path, {
             "schema": "ppt-template-fitter/render-checklist-v1",
             "pdf": os.path.basename(payload.get("pdf") or ""),

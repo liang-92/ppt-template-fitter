@@ -38,7 +38,21 @@ def page_text(slide):
     for shape in slide.shapes:
         if shape.has_text_frame and shape.text_frame.text.strip():
             chunks.append(shape.text_frame.text)
+        if getattr(shape, "has_table", False):
+            for row in shape.table.rows:
+                for cell in row.cells:
+                    if cell.text.strip():
+                        chunks.append(cell.text)
     return normalise("\n".join(chunks))
+
+
+def table_shapes(slide):
+    rows = []
+    for shape in slide.shapes:
+        if getattr(shape, "has_table", False):
+            rows.append({"shape_id": shape.shape_id, "rows": len(shape.table.rows),
+                         "cols": len(shape.table.columns)})
+    return rows
 
 
 def picture_count(slide):
@@ -85,6 +99,22 @@ def build(deck_path, plan_path):
                 items.append({"kind": "caption", "text": caption,
                               "found": bool(probe and probe in text)})
 
+        table = planned.get("table")
+        if table:
+            shapes = table_shapes(slide) if slide is not None else []
+            expected_rows = (1 + len(table.get("rows") or [])) if (table.get("header") or []) else 0
+            items.append({"kind": "table_shape",
+                          "text": f"{expected_rows} rows x {len(table.get('header') or [])} cols",
+                          "found": bool(shapes and any(item["rows"] >= expected_rows for item in shapes))})
+            values = list(table.get("header") or [])
+            for row in table.get("rows") or []:
+                values.extend(row)
+            for value in values:
+                probe = normalise(value)[:10]
+                if probe:
+                    items.append({"kind": "table_cell", "text": value,
+                                  "found": bool(probe in text)})
+
         rows.append({
             "page": index,
             "role": planned["role"],
@@ -113,6 +143,8 @@ def build(deck_path, plan_path):
             "bullet": "first 10 characters of the planned bullet appear in the slide text",
             "figure": "the planned picture page carries at least one picture",
             "caption": "first 10 characters of the caption appear in the slide text",
+            "table": "a native table shape exists on the planned table page; first 10 characters of "
+                     "every header/data cell appear in the slide text",
             "note": "this is content delivery, not typography: layout correctness is batch_check's job",
         },
     }

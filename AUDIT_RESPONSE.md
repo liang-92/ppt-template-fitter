@@ -1,181 +1,84 @@
-# 本轮改动与证据（题 B：ppt-template-fitter）
+# 本轮改动与证据（v0.11.16，题 B：ppt-template-fitter）
 
-本文件只记录改了什么、命令、实测值和证据落在哪个文件；不把本地实测换算成平台得分。
+本文件记录 v0.11.16 相对 v0.11.14 的 P1 修复与实测证据；不写平台得分或预计分。v0.11.16 在保持 v0.11.10–v0.11.14 既有能力不回退的前提下，修复 `710-B1` 小数切句、`710-B2` 最终 PDF 交付、`710-A1` 空论文静默成功与 `710-CONTRACT-PAGES` 失败边界缺必填 `pages`。完整逐案例回归证据、`fix_report.md` 与冻结哈希由交付侧另行保存，包内只保留可复跑的文本证据；未提交平台、未推 GitHub、未填表，A 题 `challenge-aa714625` 与旧冻结包未动。
 
-## 1. 真实继承与 OOXML 关系链
+## 0. v0.11.16 增量（四项 P1，不新增诊断降档门禁）
 
-改动：`fill_slots.py:102` 的 `apply_font()` 按主题 `major_families`/`minor_families` 分写 `a:latin`、`a:ea`、`a:cs`；`fill_slots.py:287` 的 `_add_native_slide_number()` 写原生 `<a:fld type="slidenum">`；`fill_slots.py:325` 的 `add_page_number()` 优先使用版式的页码占位符。`adapt_deck.py` 走同一函数，改编路径也保留原生页码。
+- **小数切句（B1）**：`plan_pages.py` 以 `split_sentences()` 替代原 `SENTENCE_SPLIT` 正则；仅在不位于两个数字之间的标点切句，`10.6/15.1/18.1/0.87/2.4/0.63` 作为完整 token 进入要点。固定页数压缩在常规合并仍超页时，将图片节后的 `关键结果` 文本页移至图片页之前再按 5 条上限合并，调整写入 `slide_count_adjustments`；B p3 实测 5/5 页且包含 `0.63`，p1 6/6、p2 8/8。
+- **PDF 交付（B2）**：`run_pipeline.py` 在 `render_diff.run()` 后校验源 PDF 可读，复制到 `out_dir/presentation.pdf` 并用 `wait_for_readable_pdf()` 复验（最多 3 轮复制/复验）；`result.export_pdf` 与 `result.pdf_path` 指向 `out_dir/presentation.pdf`，`pdf_page_count` 报告实测页数，新增 `pdf_delivery` 记录字节、sha256、页数、尝试；输出卫生允许 `presentation.pptx`、`presentation.pdf`、`result.json`，旧 PDF 启动时移入 quarantine。
+- **空论文失败（A1）**：`pptlib.empty_paper_reason()` 在 `parse_paper()` 后、`build_plan()` 前检测空文档/零 section/无正文；`run_pipeline.py` 直接写 `status=failed`、failures 含 `EMPTY_PAPER` 或 `NO_SECTION`、`pptx=""`、不生成 `untitled` 封面或 presentation 文件；有固定页数时同时记录 `slide_count_infeasible`。`plan_pages.build_plan()` 保留防御性空计划，不落封面。
+- **失败契约（CONTRACT-PAGES）**：`contract_guard.py` 新增 `failure_defaults()`/`apply_failure_defaults()`；`_write_bad_input_result()`、异常出口与空论文出口补齐 `case_id/status/pptx/pages/failures/uncertainties/all_pass/export_pdf/pdf_path/pdf_page_count` 的类型字段并兼容 `status.enum`，默认 `pages=[]`、`pdf_path=""`、`pdf_page_count=0`；只有输入契约显式 `pages.minItems>0` 时用 `produced=false` 的单条失败诊断记录满足容器长度，不伪造任何幻灯片。
+- **自测**：`selftest/run_selftest.py` 增加 `sentence_split`、`empty_paper`、`failure_contract` 回归与三交付物卫生断言；正常/压力/边界案例仍不因诊断项降档。
 
-校验：`ooxml_verify.py:112` 的 `verify()` 打开保存后的 zip，按 `ppt/presentation.xml` 的 `sldIdLst` 解析页序，逐页校验 `slide→layout→master→theme`、原生 `a:fld type="slidenum"`，再查主题 major/minor × latin/ea/cs 六槽。
+## 0.1 v0.11.14 历史增量（在 v0.11.13 基础上，不新增降档门禁）
 
-命令与原始输出：
+- **表格与备注**：`pptlib.parse_paper()` 解析 Markdown pipe table；`plan_pages.py` 为每张表生成独立 `table` 页并为每页生成 `notes`；`probe_template.py` 新增 `table` 角色；`fill_slots.py` 写原生 DrawingML 表格（table/body/fallback 几何、表头与斑马纹、字号阶梯）与 notes slide，并移除未用空内容占位符。示例论文无表格仍保持 8 页；表格边界论文实测 6 页、`table_count=1`、`table_plan_matches=1`、`notes_pages=6`、`status=pass`。
+- **适配证据**：新增 `adaptation_audit.py`，写 `work_dir/adaptation_evidence.json`（`schema=ppt-template-fitter/adaptation-evidence-v1`）并同步摘要到 `result.json.adaptation_evidence`；`result.json.pages[]` 新增 `table_count`、`table_cells`、`table_plan_matches`、`notes_present`、`notes_chars`、`pdf_fonts`、`pdf_fonts_not_matching_theme`、`table_binding`、`image_bindings`。示例 8 页实测：slide→layout 17/17、layout→master 17/17、geometry_from_layout=16、run 字体未声明 0、notes 页 8/8、images 绑定 1 页、诊断项均不改变 `status=pass`。
+- **主题字体与替换观察**：`render_diff.py` 从 PyMuPDF 页面字体的 basefont 字段读实际字体（过滤 `F1` 类资源名），`ooxml_verify.py` 增加只读 `_table_audit()`/`_notes_audit()`；缺失主题字体边界模板主题被改写为未安装字体，流水线仍 `status=pass`、8 页、PDF 实际字体如实记录为替换/回退观察。
+- **真实基线对照**：`baseline_compare.py` 增加三态 `content_map` 与真实 `render_diff` 对照，保留三态 deck/PDF/render_diff 输出路径与 deck sha256；新增内容交付率、版式失配页数、溢出数、渲染匹配率、人工修改页代理（代理定义写在报告与 `references/gap_audit.md`，非人工实测）与耗时。示例三态实测：六项判定 48/48、36/48、30/48；`content_delivery_rate` 1.00、0.9259、0.9259；`render_match_rate` 1.00、0.875、0.875；`manual_fix_pages` 0、8、8；`overflow_count` 均为 0；输出目录只留 `presentation.pptx` 与 `result.json`。
+- **边界回归**：`selftest/run_selftest.py` 新增 `boundary_regression`（8 项）：全重命名、重复占位符、空模板、预填 2 页残留清零、缺主题字体、长标题、表格+备注、真实损坏 PDF；6 个正常边界流水线案例全部 `status=pass`、`page_count` 有效，不因诊断项降级。保留 `pdf_fault_regression`（临时不可读重试成功、真实损坏 PDF 如实失败）与 `pymupdf_fallback`、`bad_input`。
+- **文档**：新增 `references/gap_audit.md` 五维差距矩阵（代码/字段/实测证据/未闭合差距，不写预计分）；`README.md`、`SUBMISSION.md`、`SKILL.md`、`USAGE.md`、`LIMITS.md`、`RUBRIC.md`、`examples/README.md` 更新到 v0.11.14。
 
-```
-python ooxml_verify.py out/presentation.pptx --out out/ooxml_chain.json
-```
+## 1. 公开调研（只学结构，不复制代码/文案）
 
-```
-OOXML chain: 38/38 checks passed; slide_number=8/8; theme_fonts=6/6
-```
+- 新增 `references/public_research_notes.md`：记录 5 个 GitHub 同题公开仓库/归档的链接、commit SHA 或文件 SHA 与可核验结构事实，以及 python-pptx 占位符继承说明、Microsoft MS-OI29500 占位符约束等 3 个规范来源。
+- 平台 leaderboard 页面只返回前端空壳，未读到公开排名或官方分数；仓库自述分数不计入本包证据，也不用于推算分数。
 
-主题六槽均存在；模板原有的 ea/cs 为空槽，未伪造填充，run 级已按三族写入，报告在 `ooxml_chain.json` 中如实记录 `theme.non_empty=2`、`theme.empty_slots=major.cs,major.ea,minor.cs,minor.ea`。
+## 2. 只增证据、不增降档门禁
 
-## 2. 逐页偏差
+- `ooxml_verify.py` 新增 `placeholder_audit` 与 `theme_font_audit`，只读保存后的 OPC XML。正常示例 8 页实测：slide 占位符 17/17 匹配 layout、17/17 匹配 master，17 个中 16 个几何继承自 layout；主题 run 字体家族 1 个，未声明字体 0 个，warnings 0。两者都不参与 `all_pass`。
+- `fill_slots.py` 记录每页标题/正文的请求字号、选用字号、阶梯档数、压缩比；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 产出每页 `overflow_compression`；`run_pipeline.py` 写入 `work_dir/overflow_compression.json` 并在 `result.json.pages[].overflow_compression` 附同样记录，`effect=diagnostic_only`。
+- 正常 8 页示例实测：第 1 页标题从请求 36 pt 降到 32 pt（1 档），其余页无压缩；`overflow_estimated_pages=[]`，`fill_model_risk_pages=[5]`，`max_fill_ratio=0.984`。原 `batch_check` 的 blocking 溢出规则未改。
 
-改动：新增 `deviation_report.py`，每页记录 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`，输出 `page_deviations.json`。构建入口在 `deviation_report.py:159` 的 `build()`；`run_pipeline.py` 把 `pages[].deviation_path` 写进 `result.json`。
+## 3. 输出卫生与坏输入
 
-实测 8 页汇总：
+- `run_pipeline.py` 的 `_quarantine()` 扩展为搬走 `out_dir` 中除 `presentation.pptx` 与 `result.json` 外的所有普通文件到 `work_dir/quarantine/`，不删除并记入 `output_hygiene.quarantined`。自测中预先放入 `old_deck.pptx`、`notes.txt`、`render_diff.json`，运行后 `output_hygiene.files=["presentation.pptx","result.json"]`、`clean=true`、三个旧文件均在 `quarantined`。
+- `run_pipeline.py`：缺输入或非法 contract JSON 时返回 2，并写 `status="failed"` 的 `result.json`，包含 `evidence`、`notes` 与 `bad_input` 失败行；不生成伪造成稿。
+- 状态枚举复核后恢复 v0.11.10 的 `status="pass"` 语义：题面仅要求 `result.json` 含原 `output_contract` 字段与诚实 status，示例契约中 `status` 仅约束为 `string`，没有 `ok` 枚举要求；`partial`/`fail`/`failed` 判定与 `all_pass` 语义不变。
 
-| 指标 | 值 |
-| --- | ---: |
-| format_fit_pass | 8/8 |
-| inheritance_pass | 8/8 |
-| geometry_pass | 8/8 |
-| native_slide_number | 8/8 |
-| blocking | 0 |
+## 4. 依赖与自测
 
-第 1 页：13.333×7.5 in 与模板一致；layout=`封面`；slide→layout、layout→master、master→theme 三项均 true；native placeholders=2；font min/max=10/32 pt；所有盒子 inside_page=true；标题/正文重叠为空。
+- `requirements.txt` 注明 `PyMuPDF` 为可选加速依赖，缺失时走 `pdftotext`/平台工具或 `unknown`，不得 `failed`。
+- `selftest/run_selftest.py` 在原有 6 个主案例外新增两项附加断言：
+  - `pymupdf_fallback`：临时令 `pymupdf_module()` 返回 None，主流程仍产出 8 页；实测 `status=pass`、`text_reader=pdftotext`、`page_count_source=pdf text blocks`、`failures=0`、`pymupdf_probe=null`。
+  - `bad_input`：缺模板与非法 contract JSON 两个子例均 `rc=2`、`result_written=true`、`status=failed`、`has_evidence=true`、`has_notes=true`。
+- 自测报告不写 `generated_at` 与 `elapsed_sec`，`workdir` 固定为相对路径 `selftest/_tmp/selftest_run`，重复生成字节一致，且不含绝对路径、用户名、令牌或墙钟时间字段。
+- 新增 `diagnostic_audits` 与 `package_unchanged_after_selftest` 断言；干净副本自测实测 6 主案例、期望 6/6、幂等 6/6、负控 7/7、`ok=true`、`package_files=44`。
 
-## 3. 渲染复核与输出卫生
+## 5. 回归命令与实测输出
 
-改动：`render_diff.py` 在 PDF 后逐页渲染 PNG，写 `render_checklist.json`；每页检查 `png_exists`、`not_blank`、`text_coverage`、`image_count`、`title_wrap`。`run_pipeline.py:109` 的 `_default_work_dir()` 把 `/app/output` 映射到 `/app/work`；`run_pipeline.py:161` 先写 `result.json` 骨架，`run_pipeline.py:373` 复核输出目录。
-
-实测：
-
-```
-python run_pipeline.py template.pptx paper.md out --case-id demo
-```
-
-```
-status=pass pages=8 failures=0 uncertainties=0 converter=libreoffice
-```
-
-输出目录只有 `presentation.pptx`（105,179 B）与 `result.json`；`render.png_pages=8`、`render.visual_check=true`、`output_hygiene.clean=true`、`output_hygiene.single_presentation=true`。
-
-## 4. 基线对照
-
-改动：`baseline_compare.py:201` 的 `five_dimensions()` 输出五维差值；`gain_report.json` 同时保留 stock、template、skill 三臂和逐页判定。
-
-| 指标 | stock 基线 | 仅套模板基线 | 本包 |
-| --- | ---: | ---: | ---: |
-| 页数 | 8 | 8 | 8 |
-| 六项逐页判定 | 30/48 | 36/48 | 48/48 |
-| 版式匹配率 | 0.00 | 0.75 | 1.00 |
-| 告警数 | 18 | 12 | 0 |
-| blocking | 1 | 1 | 0 |
-| OOXML 关系链 | 未校验 | 未校验 | 38/38 |
-
-`weighted_delta_total=0.5125`，这是本地规划口径，不是平台得分。
-
-## 5. 目标页数硬门禁
-
-改动：`plan_pages.resize()` 的压缩顺序固定为“续页合并 → 删除目录页 → 相邻小节合并”，相邻小节只有在合并后要点数仍不超过 `MAX_BULLETS=5` 时才合并，标题用两个原标题以 `/` 连接，逐条记录 `slide_count_adjustments`。`run_pipeline.py` 的 `result.page_count` 只从最终 PDF 的 `pymupdf document.page_count` 读取，不从计划页数、输入 deck 页数或 PDF 文本块数推算；目标页数存在时，`page_count != slide_count_target` 写 `page_count_target_mismatch`，`status` 不得为 `pass`。
-
-同一输入：目标 6 页，论文初始计划 8 页，每节 5 条要点，压缩后仍为 7 页。
-
-| 字段 | v0.11.6 | v0.11.7 |
-| --- | ---: | ---: |
-| `status` | fail | fail |
-| `all_pass` | false | false |
-| `result.pages` 长度 | 7 | 7 |
-| `result.page_count` | 字段不存在 | 7 |
-| `slide_count_target` | 6 | 6 |
-| `slide_count_actual` | 7 | 7 |
-| `failures[].check` | `slide_count_infeasible` | `slide_count_infeasible`, `page_count_target_mismatch` |
-| `limits` 条数 | 0 | 1 |
-| `deck.pdf` 实际页数 | 7 | 7 |
-
-可压缩输入：目标 6 页、初始计划 8 页、每节 1 条要点；删除目录页后合并“背景 / 方法”，输出 6 页，`status=pass`、`page_count=6`、`page_count_match=true`、`failures=[]`，调整记录为 `drop_outline` + `merge_sections`。
-
-命令：
+干净副本（包外生成模板与运行目录）：
 
 ```
-python run_pipeline.py template.pptx paper.md out --slide-count 6 --work-dir work
-python -c "import pymupdf; print(pymupdf.open(r'work/render/presentation.pdf').page_count)"
-```
-
-## 6. 示例脚本与包体
-
-改动：`examples/build_example_template.py:58` 的 `build_examples(out_dir)` 接受输出目录；`__main__` 的 `--out-dir` 默认使用系统临时目录，不再写 `HERE`。`examples/README.md` 与 `README.md` 的命令都改为包外路径；`selftest/run_selftest.py` 增加包快照断言：示例构建前后包内文件数与总字节相同，不再把文件数写死。
-
-实测：
-
-```
-python examples/build_example_template.py
-```
-
-输出到系统临时目录下的 `ppt-template-fitter-examples-*`；包内 `before_files=40`、`after_files=40`，前后字节相同。`examples/` 下不再有 `.pptx` 或 `.png`。
-
-自测：
-
-```
-python selftest/run_selftest.py --repeat 3 --out /tmp/ppt-template-fitter-test_report.json
-```
-
-6 个案例；期望结果 6/6；字节一致 6/6；幂等 6/6；负控 7/7；role probe 通过；title wrap 通过；`summary.package_files=40`、`summary.package_unchanged_after_example=true`、`ok=true`。新增 `case_05_target_6_compact`（6 页可压缩，`status=pass`）与 `case_06_target_6_infeasible`（7 页不可压缩，`status=fail`，`failures` 与 `limits` 均有记录）。自测报告与增益报告已移出包外，不随包提交。
-
-## 7. 复现入口
-
-```
-python ooxml_verify.py out/presentation.pptx --out out/ooxml_chain.json
-python deviation_report.py out/presentation.pptx --plan out/page_plan.json --map out/template_map.json --log out/fill_log.json --out out/page_deviations.json
-python run_pipeline.py template.pptx paper.md out --case-id demo
-python baseline_compare.py template.pptx paper.md out --out /tmp/ppt-template-fitter-gain_report.json
-python selftest/run_selftest.py --repeat 3 --out /tmp/ppt-template-fitter-test_report.json
-```
-
-## 8. 依赖声明与契约核验
-
-`PyMuPDF` 不是 `v0.11.7` 新引入。`v0.11.6` 的 `render_diff.py:111-117` 已有同一个 `pymupdf_module()`：先 `import pymupdf`，失败回退 `import fitz`。本轮补的是缺失的依赖声明：新增 `requirements.txt`，并在 `README.md`、`SKILL.md`、`USAGE.md` 写清版本。
-
-干净环境命令：
-
-```
-python -m venv %TEMP%\ppt-fitter-clean-env
-set PIP_NO_INDEX=1
-%TEMP%\ppt-fitter-clean-env\Scripts\python.exe -m pip install -r requirements.txt --find-links <offline-wheelhouse>
+python examples/build_example_template.py --out-dir <outside-dir>
+copy examples\paper_example.md <outside-dir>\paper_example.md
+python run_pipeline.py <outside-dir>\template_example.pptx <outside-dir>\paper_example.md <outside-dir>\out --case-id demo
 ```
 
 实测输出：
 
 ```
-pymupdf 2.2
-python-pptx 1.0.2
-matplotlib 3.11.2
-numpy 2.5.5
-Pillow 13.0.0
-lxml 6.2.1
-pymupdf_module pymupdf
-page_count 7
+status=pass pages=8 failures=0 uncertainties=0 converter=libreoffice
 ```
 
-`pymupdf_module()` 在 `render_diff.py:111`；`import pymupdf` 在 `:113`，兼容回退 `import fitz` 在 `:117`；最终 PDF 页数读取在 `render_diff.py:509`。
+`out_dir` 文件集合为 `presentation.pptx`、`result.json`；`page_count=8`、`page_count_source=pymupdf document.page_count`、`pptx_slide_count=8`、`page_count_match=true`、`all_pass=true`、`failures=[]`、`uncertainties=[]`。
 
-契约核验对象是包内唯一可核的 `examples/contract_example.json`。`output_contract.required` 7 项全部存在且类型一致：`case_id:string`、`status:string`、`pptx:string`、`pages:array`、`failures:array`、`uncertainties:array`、`all_pass:boolean`；可选 `export_pdf:string`、`elapsed_sec:number` 也在。`status` 只声明 `type:string`，没有 enum，`fail` 未被禁止；契约没有 `additionalProperties:false`，新增的 `page_count:integer`、`page_count_source:string`、`pptx_slide_count:integer`、`page_count_match:boolean`、`page_count_target_met:boolean` 按 JSON Schema 默认允许。`contract_guard.py` 实测 `ok=true`、`missing=[]`、`wrong_type=[]`。
+A/B（同一模板与论文，v0.11.10 与 v0.11.13 各跑一次，均跳过基线）：
 
-## 9. 空目录三案例复跑
+- 两版本页数均为 8，`content_delivery_rate=1.0`，`render.visual_check=true`，`render.png_pages=8`，失败与不确定均为 0。
+- 两个版本的 `presentation.pptx` 字节 SHA256 相同（`d6c375f928e1f1cb49de9aef487f0bc64b6ef4b47ae15423bae1f184dfe9b0bc`），`deck_fingerprint` 相同（`464a49395b88c6c4fdef4298c1fa3c903580a5adc74508965dcace295341f5c4`）；本轮未减少主产物页数或内容。
 
-解压后的包目录执行三个案例各 1 次，产物全部写到包外：`normal`、`target_6_compact`、`target_6_infeasible`。跑前跑后包内快照一致：
+自测：
 
 ```
-file_count 相同
-total_bytes 相同
-sha256 相同
-unchanged=true
+python selftest/run_selftest.py --out <outside-dir>\selftest_report_recheck.json
 ```
 
-具体文件数、总字节与哈希以最终 zip 和 `compliance_report.json` 为准；三个案例的产物没有写回包内。
+实测摘要：`cases=6`、`expectations_met=6`、`idempotent_cases=6`、`negative_control.ok=true`（7/7）、`diagnostic_audits.ok=true`、`pymupdf_fallback.ok=true`、`bad_input.ok=true`、`package_unchanged_after_example=true`、`package_unchanged_after_selftest=true`、`ok=true`。
 
-| 案例 | page_count | status | all_pass | failures |
-| --- | ---: | --- | --- | --- |
-| normal | 8 | pass | true | 无 |
-| target_6_compact | 6 | pass | true | 无 |
-| target_6_infeasible | 7 | fail | false | `slide_count_infeasible`、`page_count_target_mismatch` |
+## 6. PDF 导出可读性校验与故障回归（v0.11.13）
 
-三个案例的 `page_count_source` 都是 `pymupdf document.page_count`，`page_count_match=true`。不可压缩案例的 `slide_count_target=6`、`slide_count_actual=7`、`page_count_target_met=false`，`limits` 写明“不丢要点、不造页”。
-
-## 10. 正式测试输出移出包外
-
-两份正式测试输出不再随包提交：自测报告与增益报告移到包外，包内只留 `selftest/run_selftest.py`、`selftest/probe_variants.py`、`selftest/template_variants.json`。`SKILL.md` 的“自查方法”改为两份报告写包外；`LIMITS.md`、`CHANGELOG.md`、`defect_log.md` 同步。`compliance_report.json` 按移除后的最终文件重新生成。
-
-未提交、未填表、未推 GitHub。
+- `render_diff.py` 的 `inspect_pdf()` 在测量前校验导出 PDF 存在、非空、可打开、页数可读；`wait_for_readable_pdf()` 对临时不可读按 8 次×0.5 秒轮询重试。LibreOffice、平台 renderer 与 PowerPoint COM 都先通过该校验才返回路径；LibreOffice 返回码 0 但重试后仍不可读时归为 `PDFExportFailure`，主流程标 `failed`。
+- `compare_with_retry()` 在每次测量前再次校验 PDF，并把 `unmeasured` 与测量异常作为临时读取失败重试；全部失败返回 `status="failed"`、`ok=false`、`pdf_page_count=null`、`measurement_attempts` 与 `measurement_retries`。缺少 PyMuPDF/pdftotext 的纯环境限制仍为 `unknown`，不误判 `failed`。
+- `run_pipeline.py` 遇到 `render.status=="failed"` 时追加 blocking 失败 `render_unmeasured`，使结果如实为 `status="fail"`、`all_pass=false`，而不是 `partial`；`result.render` 记录校验/测量重试次数。
+- 自测新增 `pdf_fault_regression`：临时不可读校验在第 3 次探测恢复（`readable_sequence=[false,false,true]`、`page_count=8`）；首轮测量失败后第 2 次成功（`measurement_attempts=2`、`pdf_page_count=8`、`read_calls=2`）；真实损坏 PDF 3 次重试后 `status="failed"`、`pdf_page_count=null`；损坏 PDF 完整流水线得到 `status="fail"`、唯一失败项 `render_unmeasured`、`page_count=null`。

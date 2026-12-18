@@ -109,6 +109,319 @@ def _native_field(slide_xml):
     return bool(slide_xml.findall(".//a:fld[@type='slidenum']", NS))
 
 
+def _placeholder_type(element):
+    """OOXML ph/@type with the schema defaults made explicit."""
+    return (element.get("type") or "obj") if element is not None else "obj"
+
+
+def _placeholder_idx(element):
+    """OOXML ph/@idx default is 0; python-pptx reports it as 0 too."""
+    raw = element.get("idx") if element is not None else None
+    try:
+        return int(raw) if raw is not None else 0
+    except (TypeError, ValueError):
+        return None
+
+
+def _placeholder_list(zf, part):
+    """Read every p:ph in a slide/layout/master shape tree.
+
+    This is deliberately read from the saved OPC XML rather than from the
+    in-memory objects, so the audit can be run on a deck handed over by someone
+    else. Each entry records idx, type and whether its own xfrm is present.
+    """
+    if not part or part not in zf.namelist():
+        return []
+    root = _root(zf, part)
+    rows = []
+    tree = root.find(".//p:cSld/p:spTree", NS)
+    if tree is None:
+        return rows
+    for shape in list(tree):
+        tag = shape.tag.split("}")[-1]
+        if tag == "sp":
+            ph = shape.find("./p:nvSpPr/p:nvPr/p:ph", NS)
+            xfrm = shape.find("./p:spPr/a:xfrm", NS)
+        elif tag == "pic":
+            ph = shape.find("./p:nvPicPr/p:nvPr/p:ph", NS)
+            xfrm = shape.find("./p:spPr/a:xfrm", NS)
+        elif tag == "graphicFrame":
+            ph = shape.find("./p:nvGraphicFramePr/p:nvPr/p:ph", NS)
+            xfrm = shape.find("./p:xfrm", NS)
+        else:
+            continue
+        if ph is None:
+            continue
+        name_node = shape.find(".//p:cNvPr", NS)
+        rows.append({
+            "idx": _placeholder_idx(ph),
+            "type": _placeholder_type(ph),
+            "explicit_xfrm": xfrm is not None,
+            "name": name_node.get("name") if name_node is not None else None,
+        })
+    return rows
+
+
+def _master_key(kind):
+    """Map a layout placeholder type to the matching master placeholder type.
+
+    OOXML layouts inherit text styles from master placeholders by type; the
+    ctrTitle/subTitle/obj variants map to the master's title/body slots.
+    """
+    mapping = {
+        "title": "title", "ctrTitle": "title",
+        "body": "body", "obj": "body", "subTitle": "body",
+        "dt": "dt", "ftr": "ftr", "sldNum": "sldNum",
+        "hdr": "hdr", "pic": "body", "tbl": "body", "chart": "body",
+    }
+    return mapping.get(kind or "obj", kind or "obj")
+
+
+def _duplicate_indices(rows):
+    seen, dup = {}, []
+    for row in rows:
+        idx = row.get("idx")
+        if idx is None:
+            continue
+        if idx in seen:
+            dup.append(idx)
+        seen[idx] = True
+    return sorted(set(dup))
+
+
+def _placeholder_audit(zf, slides):
+    """Diagnostic placeholder inheritance audit, never a pass/fail gate.
+
+    For each slide: duplicate idx check, slide->layout match by idx,
+    layout->master match by type, and whether the slide carries its own xfrm
+    (a missing xfrm means geometry comes from the layout). All findings are
+    reported in `warnings`; no field here is used by `all_pass`.
+    """
+    slide_rows, warnings = [], []
+    totals = {"slide_placeholders": 0, "matched_layout": 0,
+              "matched_master": 0, "geometry_from_layout": 0}
+    for slide in slides:
+        page = slide.get("page")
+        slide_part = slide.get("slide_part")
+        layout_part = slide.get("layout_part")
+        master_part = slide.get("master_part")
+        slide_phs = _placeholder_list(zf, slide_part) if slide_part else []
+        layout_phs = _placeholder_list(zf, layout_part) if layout_part else []
+        master_phs = _placeholder_list(zf, master_part) if master_part else []
+        layout_by_idx = {}
+        for item in layout_phs:
+            layout_by_idx.setdefault(item.get("idx"), item)
+        master_by_key = {}
+        for item in master_phs:
+            master_by_key.setdefault(_master_key(item.get("type")), item)
+
+        duplicate_slide = _duplicate_indices(slide_phs)
+        duplicate_layout = _duplicate_indices(layout_phs)
+        duplicate_master = _duplicate_indices(master_phs)
+        if duplicate_slide:
+            warnings.append({"page": page, "check": "duplicate_slide_placeholder_idx",
+                             "detail": duplicate_slide})
+        if duplicate_layout:
+            warnings.append({"page": page, "check": "duplicate_layout_placeholder_idx",
+                             "detail": duplicate_layout})
+        if duplicate_master:
+            warnings.append({"page": page, "check": "duplicate_master_placeholder_idx",
+                             "detail": duplicate_master})
+
+        entries = []
+        for ph in slide_phs:
+            totals["slide_placeholders"] += 1
+            layout_match = layout_by_idx.get(ph.get("idx"))
+            matched_layout = layout_match is not None
+            master_match = (master_by_key.get(_master_key(layout_match.get("type")))
+                            if layout_match is not None else None)
+            matched_master = master_match is not None
+            geometry_from_layout = bool(matched_layout and not ph.get("explicit_xfrm"))
+            if matched_layout:
+                totals["matched_layout"] += 1
+            if matched_master:
+                totals["matched_master"] += 1
+            if geometry_from_layout:
+                totals["geometry_from_layout"] += 1
+            entry = {
+                "idx": ph.get("idx"),
+                "type": ph.get("type"),
+                "name": ph.get("name"),
+                "explicit_xfrm": bool(ph.get("explicit_xfrm")),
+                "layout_match": matched_layout,
+                "layout_type": layout_match.get("type") if layout_match else None,
+                "master_match": matched_master,
+                "master_type": master_match.get("type") if master_match else None,
+                "geometry_from_layout": geometry_from_layout,
+            }
+            entries.append(entry)
+            if not matched_layout:
+                warnings.append({"page": page, "check": "slide_placeholder_without_layout_match",
+                                 "detail": {"idx": ph.get("idx"), "type": ph.get("type")}})
+            elif not matched_master:
+                warnings.append({"page": page, "check": "layout_placeholder_without_master_match",
+                                 "detail": {"idx": ph.get("idx"), "type": layout_match.get("type")}})
+        slide_rows.append({
+            "page": page,
+            "slide_part": slide_part,
+            "layout_part": layout_part,
+            "master_part": master_part,
+            "slide_placeholders": slide_phs,
+            "layout_placeholder_count": len(layout_phs),
+            "master_placeholder_count": len(master_phs),
+            "duplicate_slide_idx": duplicate_slide,
+            "duplicate_layout_idx": duplicate_layout,
+            "duplicate_master_idx": duplicate_master,
+            "entries": entries,
+            "all_slide_placeholders_matched": bool(slide_phs) and all(
+                item["layout_match"] and item["master_match"] for item in entries),
+        })
+    total = totals["slide_placeholders"]
+    return {
+        "schema": "ppt-template-fitter/placeholder-audit-v1",
+        "effect": "diagnostic_only",
+        "slides": slide_rows,
+        "summary": {
+            **totals,
+            "slides_with_placeholders": sum(1 for row in slide_rows if row["slide_placeholders"]),
+            "all_slide_placeholders_matched": bool(total) and totals["matched_layout"] == total
+                                               and totals["matched_master"] == total,
+            "duplicate_idx_pages": sorted({w["page"] for w in warnings
+                                           if w["check"].startswith("duplicate_")}),
+            "warnings_count": len(warnings),
+        },
+        "warnings": warnings,
+        "definition": ("Each p:ph is read from the saved OPC XML: slide placeholders are matched to the layout "
+                       "by idx, layout placeholders to the master by normalized type (ctrTitle/subTitle/obj → "
+                       "title/body), and a slide placeholder without its own xfrm is reported as geometry "
+                       "inherited from the layout. Results are evidence only and never change status."),
+    }
+
+
+def _run_fonts(zf, slide_part):
+    if not slide_part or slide_part not in zf.namelist():
+        return []
+    root = _root(zf, slide_part)
+    values = set()
+    for tag in ("latin", "ea", "cs"):
+        for node in root.findall(f".//a:{tag}", NS):
+            face = (node.get("typeface") or "").strip()
+            if face and not face.startswith("+"):
+                values.add(face)
+    return sorted(values)
+
+
+def _theme_font_audit(zf, slides, theme_slots):
+    """Diagnostic run-font vs theme-slot audit, never a pass/fail gate."""
+    theme_faces = sorted({item["typeface"].strip() for item in theme_slots.values()
+                          if item["present"] and (item.get("typeface") or "").strip()})
+    slide_rows, warnings, observed = [], [], set()
+    for slide in slides:
+        fonts = _run_fonts(zf, slide.get("slide_part"))
+        observed.update(fonts)
+        unmatched = [face for face in fonts if face not in theme_faces]
+        slide_rows.append({"page": slide.get("page"), "run_fonts": fonts,
+                           "unmatched_to_theme": unmatched})
+        if unmatched:
+            warnings.append({"page": slide.get("page"), "check": "run_font_not_in_theme",
+                             "detail": unmatched})
+    observed_sorted = sorted(observed)
+    return {
+        "schema": "ppt-template-fitter/theme-font-audit-v1",
+        "effect": "diagnostic_only",
+        "theme_part": slides[0].get("theme_part") if slides else None,
+        "declared_theme_typefaces": theme_faces,
+        "observed_run_fonts": observed_sorted,
+        "matched": [face for face in observed_sorted if face in theme_faces],
+        "not_in_theme": [face for face in observed_sorted if face not in theme_faces],
+        "slides": slide_rows,
+        "warnings": warnings,
+        "summary": {
+            "theme_typefaces": len(theme_faces),
+            "run_font_families": len(observed_sorted),
+            "run_fonts_not_in_theme": len([face for face in observed_sorted if face not in theme_faces]),
+            "warnings_count": len(warnings),
+            "all_run_fonts_declared_in_theme": not any(face not in theme_faces for face in observed_sorted),
+        },
+        "definition": ("Theme slots are the non-empty typefaces in majorFont/minorFont × latin/ea/cs; "
+                       "observed faces are the typefaces written on runs in the saved slide XML. A face "
+                       "not present in the theme is reported as a warning (for example a documented "
+                       "run-level fallback when an ea/cs slot is empty), never as a status downgrade."),
+    }
+
+
+def _table_audit(zf, slides):
+    """Diagnostic native-table audit read from saved slide XML."""
+    rows = []
+    total_tables = total_cells = 0
+    for slide in slides:
+        page = slide.get("page")
+        part = slide.get("slide_part")
+        tables = []
+        if part and part in zf.namelist():
+            root = _root(zf, part)
+            for frame in root.findall(".//p:graphicFrame", NS):
+                table = frame.find("./a:graphic/a:graphicData/a:tbl", NS)
+                if table is None:
+                    table = frame.find(".//a:tbl", NS)
+                if table is None:
+                    continue
+                tr_nodes = table.findall("./a:tr", NS)
+                grid = table.find("./a:tblGrid", NS)
+                cols = len(grid.findall("./a:gridCol", NS)) if grid is not None else 0
+                cells = table.findall("./a:tr/a:tc", NS)
+                name_node = frame.find("./p:nvGraphicFramePr/p:cNvPr", NS)
+                tables.append({
+                    "name": name_node.get("name") if name_node is not None else None,
+                    "id": name_node.get("id") if name_node is not None else None,
+                    "rows": len(tr_nodes),
+                    "cols": cols or max((len(tr.findall("./a:tc", NS)) for tr in tr_nodes), default=0),
+                    "cells": len(cells),
+                })
+        total_tables += len(tables)
+        total_cells += sum(item["cells"] for item in tables)
+        rows.append({"page": page, "tables": tables, "table_count": len(tables)})
+    return {
+        "schema": "ppt-template-fitter/table-audit-v1",
+        "effect": "diagnostic_only",
+        "slides": rows,
+        "summary": {"table_count": total_tables, "cell_count": total_cells,
+                    "pages_with_tables": sum(1 for row in rows if row["table_count"])},
+        "definition": "native DrawingML a:tbl graphicFrame read from saved slide XML; "
+                      "counts rows, columns and cells without changing status",
+    }
+
+
+def _notes_audit(zf, slides):
+    """Diagnostic speaker-notes audit read from saved slide relationships."""
+    rows = []
+    for slide in slides:
+        page = slide.get("page")
+        part = slide.get("slide_part")
+        notes_part = None
+        text_chars = 0
+        if part and part in zf.namelist():
+            rel = _first_rel(_rels(zf, part), "/notesSlide")
+            if rel is not None:
+                notes_part = _resolve(part, rel["target"])
+                if notes_part in zf.namelist():
+                    root = _root(zf, notes_part)
+                    text = "".join(node.text or "" for node in root.findall(".//a:t", NS)).strip()
+                    text_chars = len(text)
+        rows.append({"page": page, "notes_part": notes_part,
+                     "has_notes": bool(notes_part and notes_part in zf.namelist()),
+                     "text_chars": text_chars})
+    return {
+        "schema": "ppt-template-fitter/notes-audit-v1",
+        "effect": "diagnostic_only",
+        "slides": rows,
+        "summary": {"pages_with_notes": sum(1 for row in rows if row["has_notes"]),
+                    "pages_with_text": sum(1 for row in rows if row["text_chars"] > 0),
+                    "speaker_notes_slides": sum(1 for row in rows if row["has_notes"])},
+        "definition": "slide .rels -> /notesSlide part; text is the count of a:t characters in saved notes XML",
+    }
+
+
 def verify(path):
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
@@ -181,6 +494,10 @@ def verify(path):
         # the theme and is filled from latin at run level. It is counted
         # separately so "present" is never confused with "non-empty".
         passed = slide_chain_passed + native_passed + slot_present
+        placeholder_audit = _placeholder_audit(zf, slides)
+        theme_font_audit = _theme_font_audit(zf, slides, theme_slots)
+        table_audit = _table_audit(zf, slides)
+        notes_audit = _notes_audit(zf, slides)
         all_pass = bool(slides) and passed == total and not failures
         return {
             "schema": "ppt-template-fitter/ooxml-chain-v1",
@@ -190,6 +507,10 @@ def verify(path):
                       "slots": theme_slots, "present": slot_present,
                       "non_empty": slot_non_empty, "empty_slots": empty_slots,
                       "total": len(theme_slots)},
+            "placeholder_audit": placeholder_audit,
+            "theme_font_audit": theme_font_audit,
+            "table_audit": table_audit,
+            "notes_audit": notes_audit,
             "counts": {
                 "slide_chain_passed": slide_chain_passed,
                 "slide_chain_total": len(slides) * 3,

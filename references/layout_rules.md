@@ -90,7 +90,7 @@ failures 非空                          -> fail
 流程抛错                                -> failed
 ```
 
-`all_pass` 仅在 `pass` 条件下为真；`partial` 一律不算通过。
+`all_pass` 仅在 `pass` 条件下为真；`partial` 一律不算通过。占位符/主题字体/溢出压缩诊断只入 warnings 或独立证据文件，不改变上述判定。
 ## 落位规则（v0.7）
 
 版式名对不等于版式对。`batch_check.placement_report()` 在名字之外再查两件事：

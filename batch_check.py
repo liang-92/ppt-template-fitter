@@ -296,7 +296,9 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
             record["deviations"].append({"check": "font_size", "level": "warning",
                                          "detail": f"font size {min(sizes)} pt below the {MIN_FONT_PT} pt floor"})
 
-        # overflow re-estimation from what is actually on the slide
+        # overflow re-estimation from what is actually on the slide; the full
+        # per-shape measurements are retained as diagnostic evidence
+        overflow_audits = []
         for shape in slide.shapes:
             if not shape.has_text_frame or not shape.text_frame.text.strip():
                 continue
@@ -308,11 +310,22 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
             size_pt = max([run.font.size.pt for paragraph in shape.text_frame.paragraphs
                            for run in paragraph.runs if run.font.size] or [18])
             needed = pptlib.block_height_in(paragraphs, width_in, size_pt)
-            if needed > height_in * 1.02:
+            would_overflow = needed > height_in * 1.02
+            overflow_audits.append({
+                "shape": shape.name,
+                "size_pt": round(float(size_pt), 2),
+                "box_in": {"width": round(width_in, 3), "height": round(height_in, 3)},
+                "needed_in": round(needed, 3),
+                "fill_ratio": round(needed / height_in, 3) if height_in else None,
+                "would_overflow": bool(would_overflow),
+                "rule": "estimated block height > box height * 1.02",
+            })
+            if would_overflow:
                 record["deviations"].append({
                     "check": "overflow", "level": "blocking",
                     "detail": f"'{shape.name}' needs {round(needed, 2)} in but the box is {round(height_in, 2)} in at {size_pt} pt",
                 })
+        record["overflow_audits"] = overflow_audits
         record["overflow_checked"] = True
 
         # inside the page: a shape that leaves the slide is clipped on export,

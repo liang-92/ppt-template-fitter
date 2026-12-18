@@ -1,5 +1,53 @@
 # 版本记录
 
+## v0.11.16 — 2026-12-18 — 补齐真实 PDF 字段与失败枚举兼容
+
+- `run_pipeline.py`：在结果骨架、成功交付、空论文失败、坏输入失败与异常出口统一写入真实 `pdf_path` 与 `pdf_page_count`；成功时 `pdf_path=/app/output/presentation.pdf`（即 `out_dir/presentation.pdf`），页数来自交付后可读 PDF 的实际测量，并与 `export_pdf`/`page_count`/`pdf_delivery` 保持一致；无 PDF 时为空字符串与 0。所有运行结束自动读取 `--contract` 或论文同目录 `contract.json` 并做契约校验。
+- `contract_guard.py`：`failure_defaults()`/`apply_failure_defaults()` 增补 `pdf_path`、`pdf_page_count` 类型字段，并按契约 `status.enum` 选择合法失败标签；`validate()` 新增 enum 校验与 `enum_violations` 报告。
+- `selftest/run_selftest.py`：主案例断言 `pdf_path` 指向最终交付 PDF 且 `pdf_page_count==page_count`；空论文与坏输入断言 `pdf_path=""`/`pdf_page_count=0`；失败契约探针覆盖新增字段和 enum 拒绝；切句断言加入 `12.4/18.7/6.3`。
+- 保持四项最终复核 P1 修复（小数切句、PDF 交付、空论文失败、失败契约）与 v0.11.10/v0.11.13/v0.11.14 不回退；仅改 B 包，未提交平台、未推 GitHub、未填表，A 题与旧冻结包未动。
+
+## v0.11.15 — 2026-12-18 — 修复四项最终复核 P1（小数切句、PDF 交付、空论文失败、失败契约）
+
+- `plan_pages.py`：用 `split_sentences()` 逐字符切句，数字之间的 `.` 不切；`10.6/15.1/18.1/0.87/2.4/0.63` 保持完整数字 token。目标页数压缩时，如仍超页，将图片节后的 `关键结果` 要点页移到图片页前再按每页 5 条上限合并（调整记入 `slide_count_adjustments`），B p3 固定 5 页且不丢 `0.63`。
+- `run_pipeline.py`：渲染并复验可读后，将最终 PDF 复制到 `out_dir/presentation.pdf`（3 次复制/复验重试），`result.export_pdf` 指向该路径，`pdf_delivery` 记录字节、sha256、页数与尝试。输出卫生允许且仅允许 `presentation.pptx`、`presentation.pdf`、`result.json`；旧 PDF 启动时隔离。
+- `pptlib.py`/`plan_pages.py`/`run_pipeline.py`：在 `parse_paper()` 后、`build_plan()` 前检测无标题/零 section/无正文；空论文写 `status=failed`、`failures` 含 `EMPTY_PAPER`/`NO_SECTION`、不生成 `untitled` 封面或 deck。输入契约显式 `pages.minItems>0` 时仅填 `produced=false` 的诊断项满足数组长度，仍无幻灯片。
+- `contract_guard.py`/`run_pipeline.py`：新增 `failure_defaults()`/`apply_failure_defaults()` 失败骨架；缺输入等失败出口补齐 `case_id`、`status`、`pptx`、`pages=[]`、`failures`、`uncertainties`、`all_pass`、`export_pdf` 类型字段，不伪造成稿。`selftest/run_selftest.py` 增设切句、空论文失败与失败契约回归，并同步三交付物卫生断言。
+- 仅改 B 包；未提交平台、未推 GitHub、未填表；A 题 `challenge-aa714625` 与旧冻结包未动。
+
+## v0.11.14 — 2026-12-17 — 五维差距审计、表格与备注、模板适配证据与真实基线对照
+
+- 表格与备注：`pptlib.parse_paper()` 解析 Markdown pipe table（表题、表头、数据行、来源行）；`plan_pages.py` 为每张表生成独立 table 页并为每页生成讲解备注；`probe_template.py` 新增 `table` 角色规则；`fill_slots.py` 用原生 DrawingML 表格（按 table/body/fallback 几何、字号阶梯、表头与斑马纹）落位，写入 notes slide 并清理未用空内容占位符。
+- 证据链：新增 `adaptation_audit.py`，把模板/母版/版式、占位符继承链、主题字体与 PDF 实际字体、表格计划匹配与单元格、备注、图片 sha256 绑定、逐页偏差、渲染视觉与输出卫生合并到 `work_dir/adaptation_evidence.json`，摘要同步到 `result.json.adaptation_evidence`；`content_map.py`、`render_diff.py`、`ooxml_verify.py`、`run_pipeline.py` 增加表格/备注/PDF 字体与每页证据字段。全部新增检查为 `diagnostic_only` 或 warnings，不参与 `all_pass`/`status` 判定，正常案例保持 `status=pass`。
+- 真实基线对照：`baseline_compare.py` 对 stock/template/skill 三态真实产出 deck、PDF 与 render_diff，新增内容交付率、版式失配页数、溢出数、渲染匹配率、人工修改页代理（明确为可量化代理，非人工实测）与耗时；报告保留三态输出相对路径与 deck sha256，并支持 `--skip-render` 仅用于无转换器环境。
+- 边界回归：`selftest/run_selftest.py` 新增 `boundary_regression`，覆盖全重命名、重复占位符、空模板、预填页、缺主题字体、长标题、表格+备注和真实损坏 PDF；6 个正常边界流水线案例均需 `status=pass` 且页数有效，诊断项不降档。
+- 文档：新增 `references/gap_audit.md`（五维差距矩阵、代码/字段映射、实测证据与未闭合差距，不写预计分）；版本与说明同步到 v0.11.14；保留 v0.11.13 的 PDF 校验/重试与 v0.11.10 的 `pass` 语义。未提交平台、未推 GitHub、未填表；A 题 `challenge-aa714625` 未动未纳入，旧冻结包未动。
+
+## v0.11.13 — 2026-12-17 — PDF 导出可读性校验、读取重试与故障回归
+
+- `render_diff.py` 新增 `inspect_pdf()` 与 `wait_for_readable_pdf()`：导出后先校验 PDF 文件存在、非空、可打开且页数可读，任一不满足即按 `PDF_READ_ATTEMPTS=8`、`PDF_READ_DELAY=0.5` 秒轮询重试；LibreOffice / 平台 renderer / PowerPoint COM 均在接受返回前执行该校验。LibreOffice 返回码为 0 但重试后仍不可读时抛 `PDFExportFailure`，由主流程如实记为 `failed`。
+- `render_diff.py` 新增 `compare_with_retry()`：每次测量前再次校验 PDF；`unmeasured` 或测量异常明确记为临时读取失败并重试（默认 8 次、间隔 0.5 秒），全部失败后返回 `status="failed"`、`ok=false`、`pdf_page_count=null` 并带 `measurement_attempts`/`measurement_retries`；无读取器依赖仍保留 `unknown`（环境限制，不误判 `failed`）。PDF 读取失败时跳过 PNG 清单并以失败结论落盘。
+- `run_pipeline.py`：`render.status=="failed"` 时追加 blocking 失败 `render_unmeasured`，最终 `status="fail"`、`all_pass=false`；`result.render` 记录 `pdf_validation_attempts`、`measurement_attempts` 与 `measurement_retries` 供复核。一次临时 PDF 不可读不再让正常案例变成 `partial` + `page_count=null`。
+- `selftest/run_selftest.py` 新增 `pdf_fault_regression` 故障回归：连续两次模拟校验不可读后第 3 次成功，验证 PDF 校验重试；模拟首轮测量读取失败后第 2 次成功，验证 `measurement_attempts=2` 且 `page_count=8`；真实损坏 PDF 经 3 次重试仍失败（`status="failed"`、`page_count=null`）；损坏 PDF 经完整流水线得到 `status="fail"`、唯一失败项 `render_unmeasured`。摘要纳入总 `ok`。
+- 同步 `README.md`、`SUBMISSION.md`、`SKILL.md`、`examples/README.md`、`AUDIT_RESPONSE.md` 版本与行为说明；重新生成 `selftest/selftest_report.json` 与 `compliance_report.json` 后冻结 v0.11.13 zip。未提交平台、未推 GitHub、未填表；A 题 `challenge-aa714625` 未动未纳入。
+
+## v0.11.12 — 2026-12-17 — 状态枚举复核与证据可复现修正
+
+- 状态枚举复核：题面只要求 `result.json` 含原 `output_contract` 字段与诚实 status；`examples/contract_example.json` 与 `examples/example_case.json` 中 `status` 仅约束为 `string`，没有 `ok` 枚举要求。因此恢复 v0.11.10 的 `status="pass"` 语义，`partial`/`fail`/`failed` 判定不变，`all_pass` 语义不变；`main()` 返回码恢复为 `pass`/`partial` 为 0。v0.11.11 的 `ok` 标签尝试不在最终包中保留。
+- 自测报告可复现：`selftest/run_selftest.py` 不再写 `generated_at` 与每次运行的 `elapsed_sec`，`workdir` 固定为相对路径 `selftest/_tmp/selftest_run`；同一环境下重复生成报告字节一致，且不含绝对路径、用户名、令牌或墙钟时间字段。旧 `pass` 期望同步恢复。
+- 调研记录：`references/public_research_notes.md` 明确全篇为原创摘要，所有外部仓库分数/提交号统一标注“仓库自述、未核实”，不写成平台成绩，不复制外部代码或文案。
+- 文档与报告同步：`README.md`、`SKILL.md`、`SUBMISSION.md`、`USAGE.md`、`RUBRIC.md`、`examples/README.md`、`innovation.md`、`references/layout_rules.md`、`AUDIT_RESPONSE.md` 恢复 `pass` 口径并更新为 v0.11.12；重新生成 `selftest/selftest_report.json` 与 `compliance_report.json`，重新冻结 zip。未提交平台、未推 GitHub、未填表；`challenge-aa714625` 未动未纳入。
+
+## v0.11.11 — 2026-12-17 — 第三轮证据增强（不新增降档门禁）
+
+- 调研：新增 `references/public_research_notes.md`，记录 5 个 GitHub 同题公开来源（含 commit SHA/文件 SHA、链接与可验证结构事实）、3 个 python-pptx/Microsoft 规范来源；平台 leaderboard 无公开可读数据，仓库自述分数不作为官方成绩，不复制外部代码或文案。
+- `ooxml_verify.py`：新增只读 `placeholder_audit` 与 `theme_font_audit`。前者逐页记录占位符 idx/类型、slide→layout 按 idx 匹配、layout→master 按归一化类型匹配、是否使用 layout 几何；后者记录 run 字体与主题 major/minor × latin/ea/cs 声明集合的匹配/差异。只写 warnings，不参与 `all_pass`。
+- `fill_slots.py`：记录标题/正文的请求字号、选用字号、阶梯下降档数、压缩比与估算高度；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 新增每页 `overflow_compression`；`run_pipeline.py` 落盘 `work_dir/overflow_compression.json` 并在 `result.json` 写摘要，标注 `effect=diagnostic_only`。
+- `run_pipeline.py` 输出卫生：除 `presentation.pptx` 与 `result.json` 外的任意普通文件均移入 `work_dir/quarantine/` 并记录；`output_hygiene` 增加 `primary_deck`/`metadata_file`；成功标签曾在本中间版本改为 `ok`（判定条件不变），已在 v0.11.12 复核后恢复 `pass`。
+- 坏输入：缺模板/论文/contract 或非法 contract JSON 时仍写出 `status="failed"` 的 `result.json`（含 `evidence`、`notes`、`bad_input` 失败行），CLI 返回 2。
+- `requirements.txt`：注明 PyMuPDF 为可选加速依赖及缺失回退行为；`selftest/run_selftest.py` 在原有 6 主案例之外新增 `pymupdf_fallback`（缺 PyMuPDF 不 failed，同时验证旧文件隔离）与 `bad_input` 两项附加断言，并断言自测前后包内不变。
+- `README.md`、`SKILL.md`、`SUBMISSION.md`、`USAGE.md`、`RUBRIC.md`、`LIMITS.md`、`examples/README.md`、`innovation.md`、`references/layout_rules.md` 同步 v0.11.11 口径；包内仍为文本文件，最终文件数/字节/哈希以 `compliance_report.json` 与最终冻结 zip 为准。未提交平台、未推 GitHub、未填表；`challenge-aa714625` 未纳入。
+
 ## v0.11.10 — 2026-12-16 — P1-B6 包内证据闭合
 
 - 新增包根 `gain_report.json`：按 `baseline_compare.py` 对示例模板与 `examples/paper_example.md` 实际运行生成；保留 stock/template/skill 三状态、六项逐页判定 30/48、36/48、48/48，`five_dimensions.weighted_delta_total=0.5125`。

@@ -19,10 +19,44 @@ import sys
 
 import pptlib
 
-SENTENCE_SPLIT = re.compile(r"(?<=[。！？；;.!?])\s*")
+SENTENCE_PUNCT = "。！？；;!?"
 CONCLUSION_PATTERN = re.compile(r"结论|小结|总结|conclusion|summary", re.IGNORECASE)
 MAX_BULLETS = 5
 MAX_BULLET_CHARS = 78
+
+
+def split_sentences(text):
+    """Split sentences without breaking decimal numbers or units.
+
+    A full stop surrounded by digits (10.6, 0.87) is part of the number, not a
+    sentence boundary. Other sentence punctuation, including a trailing full
+    stop after digits, still ends a sentence.
+    """
+    parts = []
+    start = 0
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        boundary = char in SENTENCE_PUNCT
+        if char == ".":
+            previous = text[index - 1] if index > 0 else ""
+            following = text[index + 1] if index + 1 < length else ""
+            boundary = not (previous.isdigit() and following.isdigit())
+        if boundary:
+            piece = text[start:index + 1].strip()
+            if piece:
+                parts.append(piece)
+            index += 1
+            while index < length and text[index].isspace():
+                index += 1
+            start = index
+            continue
+        index += 1
+    tail = text[start:].strip()
+    if tail:
+        parts.append(tail)
+    return parts
 
 
 def _shorten(text, limit=MAX_BULLET_CHARS):
@@ -37,7 +71,7 @@ def section_bullets(section):
                 for item in section["bullets"][:MAX_BULLETS]]
     bullets = []
     for paragraph in section["paragraphs"]:
-        for sentence in SENTENCE_SPLIT.split(paragraph["text"]):
+        for sentence in split_sentences(paragraph["text"]):
             sentence = sentence.strip()
             if len(sentence) < 6:
                 continue
@@ -47,14 +81,39 @@ def section_bullets(section):
     return bullets
 
 
-def _layout_for(map_data, role):
+def _layout_for(map_data, role, fallback_role=None):
     entry = map_data["roles"].get(role) or {}
     if entry.get("layout_index") is None:
+        if fallback_role:
+            fallback_entry = map_data["roles"].get(fallback_role) or {}
+            if fallback_entry.get("layout_index") is not None:
+                return (fallback_entry["layout_name"], fallback_entry["layout_index"],
+                        f"{fallback_entry.get('rule', '')}; fallback from missing role '{role}' "
+                        f"to '{fallback_role}'")
         # last resort: the first layout that carries a title placeholder
         fallback = next((item for item in map_data["layouts"] if item["title_placeholder"]), None)
         return (fallback["name"], fallback["index"], "fallback:first layout with a title placeholder") \
             if fallback else (None, None, "no layout available")
     return entry["layout_name"], entry["layout_index"], entry["rule"]
+
+
+def _notes_for(section, bullets, role, extra=None):
+    """Speaker notes derived only from paper text, never invented claims."""
+    source = []
+    if extra:
+        source.extend(str(item) for item in extra if item)
+    if section:
+        if section.get("line"):
+            source.append(f"来源行 {section['line']}")
+        paragraphs = [item["text"] for item in section.get("paragraphs") or [] if item.get("text")]
+        if paragraphs:
+            source.extend(paragraphs[:2])
+        if not paragraphs and bullets:
+            source.append("要点：" + "；".join(item["text"] for item in bullets[:3]))
+    text = "；".join(part.strip().rstrip("。；;") for part in source if str(part).strip())
+    if len(text) > 520:
+        text = text[:519].rstrip() + "…"
+    return text or f"{role}页（无额外讲解备注）"
 
 
 def resize(pages, target, max_bullets=MAX_BULLETS):
@@ -146,6 +205,25 @@ def resize(pages, target, max_bullets=MAX_BULLETS):
                                 "bullets_after": len(first["bullets"])})
             merged = True
             break
+        if merged:
+            continue
+
+        # 4. when a figure section's key-results page sits behind its picture
+        #    page, move the text page before the picture so a later merge can
+        #    use the remaining bullet capacity without dropping any result or
+        #    touching the picture page itself.
+        for index in range(len(pages) - 1):
+            picture, following = pages[index], pages[index + 1]
+            if (picture["role"] == "picture" and following["role"] in ("content", "conclusion")
+                    and "关键结果" in following["title"]):
+                pages.insert(index, pages.pop(index + 1))
+                adjustments.append({"action": "reorder_before_picture",
+                                    "title": following["title"],
+                                    "before": picture["title"]})
+                merged = True
+                break
+        if merged:
+            continue
         if not merged:
             break
 
@@ -155,10 +233,35 @@ def resize(pages, target, max_bullets=MAX_BULLETS):
 
 
 def build_plan(paper, map_data, slide_count=None):
+    empty_code, empty_detail = pptlib.empty_paper_reason(paper)
+    if empty_code:
+        return {
+            "paper": paper.get("path"),
+            "template": map_data.get("template"),
+            "title": paper.get("title"),
+            "pages": [],
+            "slide_count_target": int(slide_count) if slide_count else None,
+            "slide_count_actual": 0,
+            "slide_count_source": "case (fixed by the case definition)" if slide_count
+                                  else "formula (one page per section, bounded by template per-page capacity)",
+            "slide_count_feasible": False,
+            "slide_count_adjustments": [],
+            "empty_paper": {"check": empty_code, "detail": empty_detail},
+            "stats": {
+                "pages": 0,
+                "sections": len(paper.get("sections") or []),
+                "figure_pages": 0,
+                "table_pages": 0,
+                "tables": 0,
+                "bullets": 0,
+                "paper_lines": paper.get("source_lines"),
+            },
+        }
     pages = []
     content_layout, content_index, content_rule = _layout_for(map_data, "content")
     cover_layout, cover_index, cover_rule = _layout_for(map_data, "cover")
     picture_layout, picture_index, picture_rule = _layout_for(map_data, "picture")
+    table_layout, table_index, table_rule = _layout_for(map_data, "table", fallback_role="content")
 
     pages.append({
         "page": 1,
@@ -169,6 +272,8 @@ def build_plan(paper, map_data, slide_count=None):
         "subtitle": paper["subtitle"] or "",
         "bullets": [],
         "figure": None,
+        "table": None,
+        "notes": "；".join(item for item in [paper["title"] or "", paper["subtitle"] or ""] if item),
         "evidence": {"title_line": 1, "subtitle_line": 3, "layout_rule": cover_rule},
     })
 
@@ -184,6 +289,8 @@ def build_plan(paper, map_data, slide_count=None):
                                                      if section["heading"] == only),
                          "origin": "heading"} for only in section_headings],
             "figure": None,
+            "table": None,
+            "notes": "报告结构：" + "；".join(section_headings),
             "evidence": {"source": "section headings", "layout_rule": content_rule},
         })
 
@@ -206,6 +313,10 @@ def build_plan(paper, map_data, slide_count=None):
                            "caption": figure.get("caption"),
                            "number": figure.get("number"),
                            "source_line": figure["line"]},
+                "table": None,
+                "notes": _notes_for(section, [], "picture", extra=[
+                    figure.get("caption") or figure.get("alt") or ""
+                ]),
                 "evidence": {"heading_line": section["line"], "layout_rule": picture_rule,
                              "note": "figure page carries the image and its caption; key points go to the next page "
                                      "so the two never fight for the same placeholder"},
@@ -219,20 +330,48 @@ def build_plan(paper, map_data, slide_count=None):
                     "title": section["heading"] + "：关键结果",
                     "bullets": bullets[:MAX_BULLETS],
                     "figure": None,
+                    "table": None,
+                    "notes": _notes_for(section, bullets, "content"),
                     "evidence": {"heading_line": section["line"], "layout_rule": content_rule,
                                  "note": "key points of the figure section, kept off the picture page on purpose"},
                 })
-            continue
-        pages.append({
-            "page": len(pages) + 1,
-            "role": "conclusion" if is_conclusion else "content",
-            "layout_name": content_layout,
-            "layout_index": content_index,
-            "title": section["heading"],
-            "bullets": bullets,
-            "figure": None,
-            "evidence": {"heading_line": section["line"], "layout_rule": content_rule},
-        })
+        elif bullets or not section.get("tables"):
+            pages.append({
+                "page": len(pages) + 1,
+                "role": "conclusion" if is_conclusion else "content",
+                "layout_name": content_layout,
+                "layout_index": content_index,
+                "title": section["heading"],
+                "bullets": bullets,
+                "figure": None,
+                "table": None,
+                "notes": _notes_for(section, bullets, "conclusion" if is_conclusion else "content"),
+                "evidence": {"heading_line": section["line"], "layout_rule": content_rule},
+            })
+        section_tables = section.get("tables") or []
+        for table_no, table in enumerate(section_tables, start=1):
+            suffix = "（表格）" if len(section_tables) == 1 else f"（表格 {table_no}）"
+            pages.append({
+                "page": len(pages) + 1,
+                "role": "table",
+                "layout_name": table_layout,
+                "layout_index": table_index,
+                "title": section["heading"] + suffix,
+                "subtitle": None,
+                "bullets": [],
+                "figure": None,
+                "table": {"header": list(table["header"]), "rows": [list(row) for row in table["rows"]],
+                          "caption": table.get("caption"),
+                          "source_line": table.get("line"),
+                          "source_lines": table.get("source_lines")},
+                "notes": _notes_for(section, [], "table", extra=[
+                    table.get("caption") or "",
+                    "表格 " + str(table.get("line") or ""),
+                ]),
+                "evidence": {"heading_line": section["line"], "table_line": table.get("line"),
+                             "layout_rule": table_rule,
+                             "note": "native PowerPoint table bound to the body area; values come from markdown rows"},
+            })
 
     summary_pages = pages
     adjustments = []
@@ -256,6 +395,8 @@ def build_plan(paper, map_data, slide_count=None):
             "pages": len(pages),
             "sections": len([section for section in paper["sections"] if section["heading"]]),
             "figure_pages": sum(1 for page in pages if page["role"] == "picture"),
+            "table_pages": sum(1 for page in pages if page["role"] == "table"),
+            "tables": sum(1 for page in pages if page.get("table")),
             "bullets": sum(len(page["bullets"]) for page in pages),
             "paper_lines": paper.get("source_lines"),
         },
@@ -264,6 +405,8 @@ def build_plan(paper, map_data, slide_count=None):
             "outline": "one bullet per section heading",
             "content": "explicit markdown bullets win, otherwise leading sentences are lifted verbatim",
             "picture": "a section carrying an image gets a picture page; leftover bullets spill to a continuation page",
+            "table": "each markdown pipe table gets a native table page; values stay cell-for-cell",
+            "notes": "speaker notes are derived from the same source lines and stored on each slide",
             "bullet_cap": f"{MAX_BULLETS} bullets per page, {MAX_BULLET_CHARS} characters each",
         },
     }
@@ -291,7 +434,7 @@ def main(argv=None):
     if args.stdout or not args.out:
         import json
         print(json.dumps(plan, ensure_ascii=False, indent=2, sort_keys=True))
-    return 0
+    return 1 if plan.get("empty_paper") else 0
 
 
 if __name__ == "__main__":

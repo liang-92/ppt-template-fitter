@@ -20,6 +20,7 @@ Accepted contract shapes (all four occur in the wild)
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -59,6 +60,86 @@ def normalise_contract(contract):
     raise ValueError(f"unsupported contract type: {type(contract).__name__}")
 
 
+DEFAULT_BY_TYPE = {
+    "string": "",
+    "number": 0.0,
+    "integer": 0,
+    "boolean": False,
+    "array": [],
+    "object": {},
+    "null": None,
+}
+
+
+def failure_defaults(contract=None):
+    """Build contract-shaped defaults for a failure exit that produced nothing."""
+    payload = {
+        "case_id": "",
+        "status": "failed",
+        "pptx": "",
+        "pages": [],
+        "failures": [],
+        "uncertainties": [],
+        "all_pass": False,
+        "export_pdf": "",
+        "pdf_path": "",
+        "pdf_page_count": 0,
+    }
+    specs = normalise_contract(contract) if contract is not None else {}
+    status_spec = specs.get("status") if isinstance(specs, dict) else None
+    if isinstance(status_spec, dict) and isinstance(status_spec.get("enum"), list):
+        allowed = status_spec["enum"]
+        if payload["status"] not in allowed:
+            for candidate in ("failed", "partial", "fail"):
+                if candidate in allowed:
+                    payload["status"] = candidate
+                    break
+    for field, spec in specs.items():
+        if field in payload:
+            continue
+        declared = spec.get("type") if isinstance(spec, dict) else None
+        if isinstance(declared, list):
+            declared = next((item for item in declared if item != "null"), None)
+        payload[field] = copy.deepcopy(DEFAULT_BY_TYPE.get(declared, ""))
+    return payload
+
+
+def apply_failure_defaults(payload, contract=None):
+    """Fill missing required fields on a failure result without inventing data.
+
+    A failure result never contains deck pages. If the input contract explicitly
+    declares ``pages.minItems > 0``, keep the container length contract-shaped
+    with a non-artifact diagnostic record (``produced=False``); no slide, PDF or
+    cover is generated.
+    """
+    specs = normalise_contract(contract) if contract is not None else {}
+    for field, value in failure_defaults(contract).items():
+        if field not in payload or payload.get(field) is None:
+            payload[field] = copy.deepcopy(value)
+    if not isinstance(payload.get("pages"), list):
+        payload["pages"] = []
+    if not isinstance(payload.get("failures"), list):
+        payload["failures"] = []
+    if not isinstance(payload.get("uncertainties"), list):
+        payload["uncertainties"] = []
+    status_spec = specs.get("status") if isinstance(specs, dict) else None
+    if isinstance(status_spec, dict) and isinstance(status_spec.get("enum"), list):
+        if payload.get("status") not in status_spec["enum"]:
+            payload["status"] = failure_defaults(contract)["status"]
+    page_spec = specs.get("pages") if isinstance(specs, dict) else None
+    min_items = int(page_spec.get("minItems") or 0) if isinstance(page_spec, dict) else 0
+    if min_items > len(payload["pages"]):
+        first_failure = payload["failures"][0] if payload["failures"] else {}
+        check = first_failure.get("check") or "failure"
+        detail = first_failure.get("detail") or "no deck was produced"
+        payload["pages"] = [
+            {"page": 0, "role": "failed", "produced": False,
+             "failure": check, "detail": detail}
+            for _ in range(min_items)
+        ]
+    return payload
+
+
 def _lookup(payload, dotted):
     node = payload
     for part in dotted.split("."):
@@ -71,7 +152,7 @@ def _lookup(payload, dotted):
 
 def validate(result, contract):
     specs = normalise_contract(contract)
-    missing, wrong_type, null_fields, present = [], [], [], []
+    missing, wrong_type, null_fields, present, enum_errors = [], [], [], [], []
     for field, spec in specs.items():
         exists, value = _lookup(result, field)
         if not exists:
@@ -81,6 +162,10 @@ def validate(result, contract):
         if value is None:
             null_fields.append(field)
             continue
+        if isinstance(spec, dict) and isinstance(spec.get("enum"), list):
+            if value not in spec["enum"]:
+                enum_errors.append({"field": field, "value": value, "allowed": spec["enum"]})
+                continue
         if isinstance(spec, dict) and spec.get("type"):
             declared = spec["type"]
             allowed = TYPE_MAP.get(declared if isinstance(declared, str) else "")
@@ -92,13 +177,14 @@ def validate(result, contract):
                 if len(value) < int(spec["minItems"]):
                     wrong_type.append({"field": field, "expected": f"minItems {spec['minItems']}",
                                        "actual": f"len {len(value)}"})
-    ok = not missing and not wrong_type
+    ok = not missing and not wrong_type and not enum_errors
     return {
         "ok": ok,
         "checked_fields": sorted(specs.keys()),
         "present": present,
         "missing": missing,
         "wrong_type": wrong_type,
+        "enum_violations": enum_errors,
         "null_fields": null_fields,
         "note": "null means the value could not be measured; it is reported instead of being invented",
     }

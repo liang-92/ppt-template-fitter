@@ -30,6 +30,7 @@ ROLE_RULES = [
     ("section", "章节|section|divider|过渡", {"TITLE"}),
     ("picture", "图片|picture|figure|图表", {"TITLE", "PICTURE"}),
     ("content", "正文|content|content and|列表|bullets|text", {"TITLE", "OBJECT"}),
+    ("table", "表格|table|数据表", {"TITLE", "TABLE"}),
 ]
 
 # Structure first, name last. A platform template may call its layouts anything
@@ -42,8 +43,9 @@ def layout_flags(entry):
         "center_title": any("CENTER_TITLE" in kind for kind in types),
         "title": any("TITLE" in kind for kind in types),
         "subtitle": any("SUBTITLE" in kind for kind in types),
-        "body": any("BODY" in kind or "OBJECT" in kind or "TABLE" in kind for kind in types),
+        "body": any("BODY" in kind or "OBJECT" in kind for kind in types),
         "picture": any("PICTURE" in kind for kind in types),
+        "table": any("TABLE" in kind for kind in types),
     }
     boxes = entry.get("placeholders") or []
     width = max([box["left_in"] + box["width_in"] for box in boxes] or [0]) or 1.0
@@ -55,6 +57,8 @@ def layout_flags(entry):
     flags["title_top_share"] = round(min((box["top_in"] for box in title_boxes), default=1.0) / height, 3)
     body_area = sum(box["width_in"] * box["height_in"] for box in boxes if box.get("is_body"))
     flags["body_share"] = round(body_area / page_area, 3)
+    table_area = sum(box["width_in"] * box["height_in"] for box in boxes if box.get("is_table"))
+    flags["table_share"] = round(table_area / page_area, 3)
     return flags
 
 
@@ -99,6 +103,16 @@ def structure_score(role, entry):
         elif title and flags["body"]:
             score += 3
             why.append("TITLE+BODY (picture also present)")
+    elif role == "table":
+        if title and flags["table"]:
+            score += 6
+            why.append("TITLE+TABLE")
+            if flags["table_share"] >= 0.15:
+                score += 1
+                why.append(f"table area {flags['table_share']}")
+        elif title and flags["body"] and not flags["picture"]:
+            score += 3
+            why.append("TITLE+BODY (table fallback)")
     return score, why, flags
 
 
@@ -117,6 +131,7 @@ def describe_placeholder(placeholder):
         "is_picture": "PICTURE" in kind,
         "is_title": "TITLE" in kind,
         "is_body": "BODY" in kind or "OBJECT" in kind,
+        "is_table": "TABLE" in kind,
     }
 
 

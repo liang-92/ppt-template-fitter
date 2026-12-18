@@ -1,6 +1,6 @@
 # 好任务 / 好作品 / 好效果
 
-版本：v0.11.10（2026-12-16）。包体 43 个文本文件，共 474,307 字节；zip 与 SHA256 以最终冻结记录为准。
+版本：v0.11.16（2026-12-18）。包体 46 个文本文件；总字节、单文件大小、zip 与 SHA256 以最终冻结记录和 `compliance_report.json` 为准。
 
 ## 好任务：题目本身就是可判定的
 
@@ -20,8 +20,10 @@
 - `fill_log.json` 里记每页实际字号、盒子、图片比例、页码域来源，以及所有 `fallbacks`。
 - `deck_check.json` 逐页给 blocking/warning，阈值写在同一文件的 `thresholds` 里。
 - `page_deviations.json` 逐页给 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`；`result.json.pages[]` 用 `deviation_path` 指回页码。
-- `ooxml_chain.json` 给出 `passed/total`，不通过项带具体页与部件。
+- `ooxml_chain.json` 给出 `passed/total`，不通过项带具体页与部件；附只读 `placeholder_audit`（slide→layout 按 idx、layout→master 按类型、几何继承来源）、`theme_font_audit`（run 字体对主题三族声明）、`table_audit` 与 `notes_audit`，只报 warning，不改变状态。
+- `adaptation_evidence.json`（位于 `work_dir`，`result.json` 同步摘要）按页合并模板继承链、占位符/母版审计、主题字体与 PDF 字体替换观察、表格计划匹配与单元格、备注页文本、图片 sha256 绑定、逐页偏差和渲染视觉核对；每页结果在 `result.json.pages[]` 可追回，全部标 `diagnostic_only`，不新增降档门禁。
 - `render_diff.json` 给每页 `characters_expected` / `characters_matched` / `missing_characters`，缺哪几个字都能看到；`render/render_checklist.json` 给每页 PNG 的非空、文字覆盖、图片数、标题断行结果。
+- `overflow_compression.json`（位于 `work_dir`，`result.json` 同步摘要）逐页记录标题/正文从请求字号到选用字号的下降档数、压缩比、逐形状溢出估算；`effect=diagnostic_only`，不新增降档门禁。
 
 ## 好效果：数字对得上
 
@@ -41,14 +43,17 @@ status=pass pages=8 failures=0 uncertainties=0
 | 含图页 | 0 | 0 | 1 |
 | 告警数 | 18 | 12 | 0 |
 | blocking | 1 | 1 | 0 |
+| 内容交付率 | 0.9259 | 0.9259 | 1.00 |
+| PDF 渲染匹配率 | 0.875 | 0.875 | 1.00 |
+| 人工修改页代理 | 8 | 8 | 0 |
 | OOXML 关系链 | 未校验 | 未校验 | 38/38 |
 
 压力案例（模板只剩 `Blank` / `Title Only`）：8 页照出，替补记录全在 `fill_log` 里，状态 `partial` 而不是假装 `pass`；负控 7 处破坏全部被同一套检查抓到。能力边界写在报告里，不写在注释里。
 
 ## 随包证据
 
-- `gain_report.json`（包根）：用示例模板与示例论文真实运行 `baseline_compare.py` 得到的基线对照报告，含 `comparison` 指标表、`states`、`checks`、`per_page`、`five_dimensions`、`steps`（7 步）、`timing`（各步实测秒数）、`rounds`（3 份 deck、3 次审计）和 `reproduce` 复算命令；上方表格数字与之一致。
-- `selftest/selftest_report.json`：从干净副本运行 `selftest/run_selftest.py` 的真实报告，6 个案例、重复运行幂等、负控 7/7、`summary.ok=true`。
+- `gain_report.json`（包根）：用示例模板与示例论文真实运行 `baseline_compare.py` 得到的基线对照报告，含 `comparison` 指标表（内容交付率、版式/页数偏差、溢出数、渲染匹配、人工修改页代理、耗时）、`states`、`checks`、`per_page`、`five_dimensions`、`steps`、`timing`、`rounds`、`outputs` 三态真实输出路径和 `reproduce` 复算命令；上方表格数字与之一致。
+- `selftest/selftest_report.json`：从干净副本运行 `selftest/run_selftest.py` 的真实报告，6 个主案例 + `pymupdf_fallback`/`bad_input`/`pdf_fault_regression` 与 8 项 `boundary_regression`、重复运行幂等、负控 7/7、`summary.ok=true`；报告不含绝对路径、用户名、令牌或墙钟时间字段。
 - `examples/example_case.json`：引用 `examples/paper_example.md`，声明与 `examples/contract_example.json`、`run_pipeline.py` 实际 `result.json` 一致的 `output_contract`（7 个 required 字段），`contract_guard.py` 校验 `rc=0`。
 - 以上三份均为可复跑的文本证据，包内不含 PPTX/PDF/PNG 等二进制；运行时生成物全部写到包外或临时目录。
 

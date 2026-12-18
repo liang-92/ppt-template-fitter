@@ -134,35 +134,60 @@ def theme_colors(prs):
 FIGURE_PATTERN = re.compile(r"!\[(?P<alt>[^\]]*)\]\((?P<path>[^)]+)\)")
 CAPTION_PATTERN = re.compile(
     r"^\s*(?:\*\*)?\s*(?:图|Figure|Fig\.?)\s*(?P<num>\d+)\s*[\.:：]?\s*(?P<text>.*?)\s*(?:\*\*)?\s*$")
+TABLE_CAPTION_PATTERN = re.compile(
+    r"^\s*(?:\*\*)?\s*(?:表|Table)\s*(?P<num>\d+)?\s*[\.:：]?\s*(?P<text>.*?)\s*(?:\*\*)?\s*$")
 HEADING_PATTERN = re.compile(r"^(?P<hashes>#{1,4})\s+(?P<title>.+)$")
 BULLET_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+[.、)])\s+(.*)$")
 
 
+def _table_row(line):
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|"):
+        text = text[:-1]
+    return [cell.strip().replace("\\|", "|") for cell in text.split("|")]
+
+
+def _table_separator(line):
+    if "|" not in line:
+        return False
+    cells = _table_row(line)
+    return bool(cells) and all(re.match(r"^:?-{3,}:?$", cell) for cell in cells)
+
+
 def parse_paper(path):
-    """Split a markdown paper into a title, sections, bullets and figures.
+    """Split a markdown paper into a title, sections, bullets, figures and tables.
 
     Every returned node keeps the source line numbers so any page in the deck
-    can be traced back to the sentence it came from.
+    can be traced back to the sentence it came from. Pipe tables are parsed as
+    structured rows rather than flattened into bullet paragraphs.
     """
     lines = read_text(path).splitlines()
     document = {"path": os.path.abspath(path), "title": None, "subtitle": None,
-                "sections": [], "figures": [], "source_lines": len(lines)}
+                "sections": [], "figures": [], "tables": [], "source_lines": len(lines)}
 
-    current = {"heading": None, "level": 0, "paragraphs": [], "bullets": [], "figures": [], "line": 0}
+    current = {"heading": None, "level": 0, "paragraphs": [], "bullets": [],
+               "figures": [], "tables": [], "line": 0}
     pending_caption = None
 
     def flush():
-        if current["heading"] or current["paragraphs"] or current["bullets"] or current["figures"]:
+        if (current["heading"] or current["paragraphs"] or current["bullets"]
+                or current["figures"] or current["tables"]):
             document["sections"].append({
                 "heading": current["heading"] or "untitled",
                 "level": current["level"],
                 "paragraphs": list(current["paragraphs"]),
                 "bullets": list(current["bullets"]),
                 "figures": list(current["figures"]),
+                "tables": list(current["tables"]),
                 "line": current["line"],
             })
 
-    for number, raw in enumerate(lines, start=1):
+    index = 0
+    while index < len(lines):
+        number = index + 1
+        raw = lines[index]
         line = raw.rstrip()
         heading = HEADING_PATTERN.match(line)
         if heading:
@@ -172,13 +197,41 @@ def parse_paper(path):
             if level == 1 and document["title"] is None:
                 document["title"] = text
                 current = {"heading": None, "level": 0, "paragraphs": [], "bullets": [],
-                           "figures": [], "line": number}
+                           "figures": [], "tables": [], "line": number}
+                index += 1
                 continue
             current = {"heading": text, "level": level, "paragraphs": [], "bullets": [],
-                       "figures": [], "line": number}
+                       "figures": [], "tables": [], "line": number}
+            index += 1
             continue
 
         if not line.strip():
+            index += 1
+            continue
+
+        if (line.strip().startswith("|") and index + 1 < len(lines)
+                and _table_separator(lines[index + 1])):
+            header = _table_row(line)
+            rows = []
+            table_end = index + 2
+            while table_end < len(lines) and lines[table_end].strip().startswith("|"):
+                rows.append(_table_row(lines[table_end]))
+                table_end += 1
+            width = len(header)
+            rows = [(row + [""] * width)[:width] for row in rows]
+            entry = {"header": header, "rows": rows, "line": number,
+                     "caption": None, "caption_line": None,
+                     "source_lines": [number, table_end]}
+            if table_end < len(lines) and lines[table_end].strip():
+                caption = TABLE_CAPTION_PATTERN.match(lines[table_end])
+                if caption and caption.group("text").strip():
+                    entry["caption"] = re.sub(r"\*{1,2}", "", caption.group("text")).strip()
+                    entry["caption_number"] = caption.group("num")
+                    entry["caption_line"] = table_end + 1
+                    table_end += 1
+            current["tables"].append(entry)
+            document["tables"].append(entry)
+            index = table_end
             continue
 
         figure = FIGURE_PATTERN.search(line)
@@ -188,6 +241,7 @@ def parse_paper(path):
             current["figures"].append(entry)
             document["figures"].append(entry)
             pending_caption = entry
+            index += 1
             continue
 
         caption = CAPTION_PATTERN.match(line)
@@ -200,21 +254,49 @@ def parse_paper(path):
                 target["number"] = caption.group("num")
                 target["caption_line"] = number
             pending_caption = None
+            index += 1
             continue
 
         bullet = BULLET_PATTERN.match(line)
         if bullet:
             current["bullets"].append({"text": bullet.group(1).strip(), "line": number})
+            index += 1
             continue
 
         if document["title"] and document["subtitle"] is None and not current["heading"]:
             document["subtitle"] = line.strip()
+            index += 1
             continue
 
         current["paragraphs"].append({"text": line.strip(), "line": number})
+        index += 1
 
     flush()
     return document
+
+
+def empty_paper_reason(document):
+    """Return (check, detail) when a parsed paper has no usable content.
+
+    A title-only markdown file must not silently become an "untitled" cover.
+    Headings without any body text are also rejected rather than filled with
+    invented placeholder text. Returns (None, None) for a usable paper.
+    """
+    sections = document.get("sections") or []
+    if not document.get("title") and not sections:
+        return ("EMPTY_PAPER", "paper has no title, section or body text")
+    if not sections:
+        return ("EMPTY_PAPER", "paper has no section or body text; refusing to invent an untitled cover")
+    has_body = any(section.get("paragraphs") or section.get("bullets")
+                   or section.get("figures") or section.get("tables")
+                   for section in sections)
+    if not has_body:
+        return ("NO_SECTION", "paper headings contain no body paragraphs, bullets, figures or tables")
+    explicit_headings = [section for section in sections
+                         if section.get("heading") and section.get("heading") != "untitled"]
+    if not explicit_headings:
+        return ("NO_SECTION", "paper has body text but no explicit markdown section heading")
+    return (None, None)
 
 
 # --------------------------------------------------------- text size model

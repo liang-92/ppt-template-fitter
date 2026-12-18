@@ -30,7 +30,9 @@
 
 ## 四、只处理"一个模板 + 一篇文本"
 
-不支持：多模板合并、母版级重设计、动画与切换、图表数据绑定、备注页写作。模板里已有的静态装饰形状会保留，但不会重排。模板自带的示例页默认清空（`--keep-template-slides` 可保留）。
+不支持：多模板合并、母版级重设计、动画与切换、图表数据绑定。模板里已有的静态装饰形状会保留，但不会重排；模板自带的示例页默认清空（`--keep-template-slides` 可保留）。
+
+论文里的 Markdown pipe table 会生成原生表格页，备注由论文原文自动生成并写入 notes slide；表格只做基础表头/斑马纹/字号阶梯，不做复杂信息图设计，备注不做语义润色。没有表格的论文（如示例论文）不增加空白表格页，页数保持不变。
 
 ## 五、图片只做 contain 等比缩放
 
@@ -38,7 +40,7 @@
 
 ## 六、中文字体依赖机器
 
-主题字体读自 `theme1.xml`。若模板用的是本机没有的字体，成稿里写的是字体名（PowerPoint 会做字体替换），但 PDF 导出后的字形与排版会与本机字体一致——也就是，**换机器看可能不一样**。包里不会偷偷把字体改成"微软雅黑"，除非模板主题缺 major/minor，此时用 `Microsoft YaHei` 兜底并在文件里注明。
+主题字体读自 `theme1.xml`。若模板用的是本机没有的字体，成稿里写的是字体名（PowerPoint 会做字体替换），PDF 导出后的字形与排版会与本机字体一致——也就是，**换机器看可能不一样**。包里不会偷偷把字体改成"微软雅黑"，除非模板主题缺 major/minor，此时用 `Microsoft YaHei` 兜底并在文件里注明。`adaptation_evidence.json.summary.theme_fonts` 会把 PDF 实际字体与主题声明比较并标出替换/回退观察；这只能证明导出时用了不同字体，不能保证各机器字形度量一致，且只作诊断不降档。
 
 ## 七、幂等是字节级
 
@@ -73,3 +75,9 @@
 `resources.yaml` 的候选路径在 `render_diff.manifest_candidates()` 中枚举：`BOHRIUM_RESOURCES`、工作目录、`/app`、`/app/work`、`/skills`、`/` 下的 `environment/resources.yaml` 与 `resources.yaml`。全部逐条探测，`environment.probe_log[]` 记录每条 `ok` 或 `no_such_file` 及绝对路径；“平台没给”与“找错地方”在日志里可区分。
 
 `SKILL.md` 的 12 KB 是自设可读性建议：超过只写 `warnings[].scan="skill_md_suggestion"`，不进入 `violations[]`，不影响 `ok`；平台硬限仍是 50 文件 / 500 KB 单文件 / 2 MB 合计。
+
+## 十五、第三/四轮诊断证据的门禁边界
+
+`placeholder_audit`（slide→layout 按 idx、layout→master 按归一化类型、几何是否继承自 layout）和 `theme_font_audit`（run 字体是否都在主题三族声明内）只读保存后的 OPC XML；不匹配、空槽或布局外字体都只写 warning，不改变 `all_pass`/`status`。`overflow_compression.json` 与 `page_deviations.json.overflow_compression` 只记录字号阶梯档位、压缩比和逐形状估算，不影响原有 blocking 判定；原有 `batch_check` 溢出阻断阈值保持不变。第四轮新增的 `table_audit`、`notes_audit`、`adaptation_evidence.json` 及 `result.json.pages[]` 表格/备注/PDF 字体/绑定字段同样只作 `diagnostic_only` 或 warnings；边界回归中缺字体、重复占位符、长标题、预填页等正常案例保持 `status=pass`，不会因诊断项变 partial/fail。真实损坏 PDF 仍按 v0.11.13 的校验/重试规则如实失败（`render_unmeasured`），临时不可读仍重试恢复。
+
+输出目录卫生会搬走除 `presentation.pptx`、最终 `presentation.pdf` 与 `result.json` 外的所有普通文件到 `work_dir/quarantine/`，不会删除；目录内若残留子目录或额外文件仍会被 `output_hygiene` 记为不干净。坏输入只保证写 `status=failed` 的 `result.json` 并返回 2，不伪造 `presentation.pptx`；空论文在 `build_plan` 前以 `EMPTY_PAPER`/`NO_SECTION` 失败，`pptx` 为空且不生成 `untitled` 封面；若输入契约显式声明 `pages.minItems>0`，失败结果只填 `produced=false` 的失败诊断项以满足容器类型，不代表生成了幻灯片。基线对照里的 `manual_fix_pages` 是可量化代理（六项检查失败、内容缺失或渲染未匹配的计划页数），不是人工实测；`wall_clock_sec` 仅同机同次可比，跨机器/复跑可能变化。

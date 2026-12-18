@@ -28,9 +28,11 @@ import time
 from pptx import Presentation
 
 import batch_check
+import content_map
 import fill_slots
 import ooxml_verify
 import pptlib
+import render_diff
 
 # one denominator for both states: every planned page is scored on the same six
 # checks, so a missing page costs exactly as much as a wrong one
@@ -134,6 +136,113 @@ def audit(deck_path, plan_path, map_path, log_path):
         "pages": pages,
         "deviations": report["deviations"],
     }
+
+
+def _enrich_state(state, plan_path, plan, render_dir, render_enabled=True, rows=None):
+    """Add content delivery, layout defects, render match and manual-fix pages.
+
+    Manual-fix pages is a measurable proxy, not a human timing study: a planned
+    page counts once if any of the six audit checks fails, any planned content
+    item is missing, or the exported PDF page fails the render checklist.
+    """
+    started = time.time()
+    content = content_map.build(state["deck"], plan_path)
+    content_elapsed = time.time() - started
+
+    render_report = {"status": "skipped", "ok": None, "reason": "render not requested", "pages": []}
+    render_elapsed = 0.0
+    render_json_path = os.path.join(os.path.dirname(render_dir), os.path.basename(render_dir) + ".json")
+    if render_enabled:
+        started = time.time()
+        try:
+            render_report = render_diff.run(state["deck"], render_dir, render_json_path)
+        except Exception as exc:
+            render_report = {"status": "unknown", "ok": None, "reason": f"render failed: {exc}",
+                             "pages": [], "visual_check": None}
+        render_elapsed = time.time() - started
+
+    pages = state["pages"]
+    planned_pages = plan.get("pages", [])
+    layout_mismatch = []
+    for planned in planned_pages:
+        page = next((item for item in pages if item["page"] == planned["page"]), None)
+        if page is None or page.get("layout_name") != planned.get("layout_name") \
+                or not page.get("placement_ok"):
+            layout_mismatch.append(planned["page"])
+    overflow_items = [item for item in state.get("deviations", []) if item.get("check") == "overflow"]
+    content_by_page = {row["page"]: row for row in content["pages"]}
+    missing_content_pages = sorted({
+        row["page"] for row in content["pages"] for item in row["items"] if not item["found"]
+    })
+    render_pages = {row["page"]: row for row in (render_report.get("pages") or [])}
+    visual = render_report.get("visual_check") or {}
+    checklist_by_page = {row["page"]: row for row in (visual.get("checklist") or [])}
+    render_measured = render_report.get("status") == "measured"
+    render_matched_pages = []
+    if render_measured:
+        for planned in planned_pages:
+            page_no = planned["page"]
+            row = render_pages.get(page_no) or {}
+            visual_row = checklist_by_page.get(page_no)
+            ok = row.get("status") == "matched"
+            if visual_row is not None:
+                ok = ok and bool(visual_row.get("pass"))
+            if ok:
+                render_matched_pages.append(page_no)
+
+    if rows is None:
+        rows = evaluate(state, plan)
+    manual_fix_pages = []
+    for row in rows:
+        page_no = row["page"]
+        content_row = content_by_page.get(page_no) or {}
+        missing_here = any(not item["found"] for item in content_row.get("items") or [])
+        render_bad = render_measured and page_no not in render_matched_pages \
+            and any(planned["page"] == page_no for planned in planned_pages)
+        if row["passed"] < row["cells"] or missing_here or render_bad:
+            manual_fix_pages.append(page_no)
+
+    state.update({
+        "content_delivery_rate": content["summary"].get("content_delivery_rate"),
+        "content_items": content["summary"].get("items"),
+        "content_found": content["summary"].get("found"),
+        "content_missing": content["summary"].get("missing"),
+        "content_missing_pages": missing_content_pages,
+        "layout_mismatch_pages": sorted(layout_mismatch),
+        "layout_mismatch_count": len(layout_mismatch),
+        "layout_mismatch_rate": round(len(layout_mismatch) / max(len(planned_pages), 1), 4),
+        "overflow_count": len(overflow_items),
+        "overflow_pages": sorted({item.get("page") for item in overflow_items}),
+        "render_status": render_report.get("status"),
+        "render_ok": render_report.get("ok"),
+        "render_converter": render_report.get("converter"),
+        "render_page_count": render_report.get("pdf_page_count"),
+        "render_page_count_match": render_report.get("page_count_match"),
+        "render_pages_checked": len(planned_pages) if render_measured else 0,
+        "render_matched_pages": render_matched_pages,
+        "render_match_count": len(render_matched_pages) if render_measured else None,
+        "render_match_rate": (round(len(render_matched_pages) / max(len(planned_pages), 1), 4)
+                              if render_measured else None),
+        "render_visual_all_pass": visual.get("all_pass") if visual else None,
+        "render_png_pages": len(render_report.get("png_pages") or []),
+        "render_text_drift_pages": render_report.get("text_drift_pages") or [],
+        "manual_fix_pages": len(manual_fix_pages),
+        "manual_fix_page_numbers": manual_fix_pages,
+        "manual_fix_definition": "planned page with a failed six-check cell, a missing content item, or a "
+                                 "failed PDF render checklist page; a measurable proxy, not human edit time",
+        "artifacts": {
+            "deck": os.path.relpath(state["deck"], os.path.dirname(os.path.dirname(render_dir)))
+                      .replace("\\", "/"),
+            "deck_sha256": pptlib.sha256_file(state["deck"]),
+            "render_pdf": (os.path.relpath(render_report["pdf"], os.path.dirname(os.path.dirname(render_dir)))
+                           .replace("\\", "/") if render_report.get("pdf") else None),
+            "render_diff": (os.path.relpath(render_json_path, os.path.dirname(os.path.dirname(render_dir)))
+                            .replace("\\", "/") if render_enabled else None),
+        },
+        "_enrich_timing": {"content_map_sec": round(content_elapsed, 4),
+                           "render_sec": round(render_elapsed, 4)},
+    })
+    return state
 
 
 def evaluate(deck_report, plan):
@@ -248,11 +357,18 @@ def five_dimensions(baseline, template_base, skill, baseline_rows, template_rows
          "delta_vs_template": ecosystem,
          "evidence": "GITHUB_URL.txt present, flat package, no binaries required for the core path"},
     ]
+    support_keys = ("content_delivery_rate", "render_match_rate", "layout_mismatch_count",
+                    "overflow_count", "manual_fix_pages", "render_pages_checked")
+    support = {key: {"baseline_stock": baseline.get(key),
+                     "baseline_template": template_base.get(key),
+                     "skill": skill.get(key)} for key in support_keys}
     for row in rows:
         row["weighted_delta"] = round(row["delta_vs_template"] * row["weight"] / 100.0, 4)
+        row["supporting_metrics"] = support
     return {
         "rows": rows,
         "weighted_delta_total": round(sum(row["weighted_delta"] for row in rows), 4),
+        "supporting_metrics": support,
         "weights": {"actual_effect": 40, "usage_gain": 25, "innovation": 15,
                     "reliability": 10, "ecosystem": 10},
         "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same "
@@ -274,7 +390,7 @@ def _package_safe(payload, replacements):
     return payload
 
 
-def run(template, paper_path, workdir, out_path):
+def run(template, paper_path, workdir, out_path, render=True):
     run_started = time.time()
     os.makedirs(workdir, exist_ok=True)
     skill_dir = os.path.join(workdir, "skill")
@@ -318,14 +434,33 @@ def run(template, paper_path, workdir, out_path):
     baseline_rows = evaluate(baseline, plan)
     template_rows = evaluate(template_base, plan)
     skill_rows = evaluate(skill, plan)
+    baseline = _enrich_state(baseline, plan_path, plan, os.path.join(naive_dir, "render_stock"),
+                             render_enabled=render, rows=baseline_rows)
+    template_base = _enrich_state(template_base, plan_path, plan,
+                                  os.path.join(naive_dir, "render_template"),
+                                  render_enabled=render, rows=template_rows)
+    skill = _enrich_state(skill, plan_path, plan, os.path.join(skill_dir, "render"),
+                          render_enabled=render, rows=skill_rows)
+    baseline_wall = baseline["wall_clock_sec"] + baseline["_enrich_timing"]["content_map_sec"] \
+        + baseline["_enrich_timing"]["render_sec"]
+    template_wall = template_base["wall_clock_sec"] + template_base["_enrich_timing"]["content_map_sec"] \
+        + template_base["_enrich_timing"]["render_sec"]
+    skill_wall = skill["wall_clock_sec"] + skill["_enrich_timing"]["content_map_sec"] \
+        + skill["_enrich_timing"]["render_sec"]
+    baseline["wall_clock_sec"] = round(baseline_wall, 2)
+    template_base["wall_clock_sec"] = round(template_wall, 2)
+    skill["wall_clock_sec"] = round(skill_wall, 2)
     started = time.time()
     five = five_dimensions(baseline, template_base, skill, baseline_rows, template_rows, skill_rows, plan)
     five_elapsed = time.time() - started
 
     delta = {}
-    for key in ("blocking", "pages_with_blocking", "layout_match_rate", "figure_pages"):
+    for key in ("blocking", "pages_with_blocking", "layout_match_rate", "figure_pages",
+                "content_delivery_rate", "layout_mismatch_count", "overflow_count",
+                "render_match_rate", "manual_fix_pages"):
         delta[key] = (round(skill[key] - baseline[key], 4)
-                      if isinstance(skill[key], (int, float)) and isinstance(baseline[key], (int, float))
+                      if isinstance(skill.get(key), (int, float))
+                      and isinstance(baseline.get(key), (int, float))
                       else None)
     delta["wall_clock_sec"] = round(skill["wall_clock_sec"] - baseline["wall_clock_sec"], 2)
     delta["check_cells"] = round(cell_score(skill_rows)["rate"] - cell_score(baseline_rows)["rate"], 4)
@@ -334,7 +469,10 @@ def run(template, paper_path, workdir, out_path):
 
     comparison = []
     for key in ("slides", "blocking", "warnings", "pages_with_blocking", "figure_pages",
-                "layout_match_rate", "placement_violations", "slot_fill_rate"):
+                "layout_match_rate", "layout_mismatch_count", "placement_violations",
+                "overflow_count", "content_delivery_rate", "render_match_rate",
+                "render_pages_checked", "manual_fix_pages", "wall_clock_sec",
+                "slot_fill_rate"):
         values = [baseline[key], template_base[key], skill[key]]
         comparison.append({
             "metric": key,
@@ -355,6 +493,12 @@ def run(template, paper_path, workdir, out_path):
         "audit_baseline_stock_sec": round(baseline_audit_elapsed, 4),
         "audit_baseline_template_sec": round(template_audit_elapsed, 4),
         "audit_skill_sec": round(skill_audit_elapsed, 4),
+        "content_map_baseline_stock_sec": baseline["_enrich_timing"]["content_map_sec"],
+        "content_map_baseline_template_sec": template_base["_enrich_timing"]["content_map_sec"],
+        "content_map_skill_sec": skill["_enrich_timing"]["content_map_sec"],
+        "render_baseline_stock_sec": baseline["_enrich_timing"]["render_sec"],
+        "render_baseline_template_sec": template_base["_enrich_timing"]["render_sec"],
+        "render_skill_sec": skill["_enrich_timing"]["render_sec"],
         "five_dimensions_sec": round(five_elapsed, 4),
         "total_sec": round(time.time() - run_started, 4),
     }
@@ -380,6 +524,18 @@ def run(template, paper_path, workdir, out_path):
         {"step": 7, "name": "five_dimensions",
          "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
          "elapsed_sec": timing["five_dimensions_sec"], "output": "five_dimensions"},
+        {"step": 8, "name": "content_map_three_states",
+         "call": "content_map.build(deck, page_plan) for each of the three outputs",
+         "elapsed_sec": round(timing["content_map_baseline_stock_sec"]
+                              + timing["content_map_baseline_template_sec"]
+                              + timing["content_map_skill_sec"], 4),
+         "output": "states.*.content_delivery_rate"},
+        {"step": 9, "name": "render_three_states",
+         "call": "render_diff.run(deck, render_dir, render_report) for each output when renderer is available",
+         "elapsed_sec": round(timing["render_baseline_stock_sec"]
+                              + timing["render_baseline_template_sec"]
+                              + timing["render_skill_sec"], 4),
+         "output": "states.*.render_match_rate + baseline/*.json + skill/render_diff.json"},
     ]
     rounds = {
         "skill_passes": 1,
@@ -387,6 +543,8 @@ def run(template, paper_path, workdir, out_path):
         "baseline_template_builds": 1,
         "deck_builds": 3,
         "audit_passes": 3,
+        "content_map_passes": 3,
+        "render_passes": 3 if render else 0,
         "repeat_stability": "this report is one measured pass per state; "
                             "selftest/run_selftest.py --repeat 3 records repeat stability",
     }
@@ -403,11 +561,14 @@ def run(template, paper_path, workdir, out_path):
             "example_template_generator": "examples/build_example_template.py",
             "example_paper": "examples/paper_example.md",
             "audit": "batch_check.py",
+            "content_map": "content_map.py",
+            "render": "render_diff.py (LibreOffice/PowerPoint -> PDF -> PNG checklist)",
             "ooxml": "ooxml_verify.py",
         },
         "note": "all numbers in this file come from the commands above; no hand-entered metrics. "
                 "run_pipeline.py also writes the same report to <out_dir>_work/gain_report.json; "
-                "running baseline_compare.py with --out gain_report.json writes the package-root copy.",
+                "running baseline_compare.py with --out gain_report.json writes the package-root copy. "
+                "Pass --skip-render only when no PDF converter is installed; real outputs are kept under workdir.",
     }
 
     report = {
@@ -425,6 +586,11 @@ def run(template, paper_path, workdir, out_path):
                                  "inherited size, no per-role layout, no fitting, no figures, no page numbers",
             "skill": "probe_template -> plan_pages -> fill_slots with the given template",
             "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
+            "content_delivery": "all three decks compared with the same content_map.build() against page_plan.json",
+            "render_match": "all three decks exported and checked with render_diff.run() when a converter is available; "
+                            "render_match_rate uses the PDF text match plus PNG checklist page pass",
+            "manual_fix_pages": "planned page with any failed six-check cell, missing content item or failed render "
+                                "page; it is a measurable proxy, not measured human edit time",
             "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a "
                                  "template-aware baseline is reported next to it and the gain is quoted against both",
             "page_count_fix": "earlier rounds compared a five-slide baseline against an eight-slide skill on a "
@@ -439,17 +605,25 @@ def run(template, paper_path, workdir, out_path):
             "skill": skill["slides"],
         },
         "comparison": comparison,
+        "outputs": {
+            "baseline_stock": baseline["artifacts"],
+            "baseline_template": template_base["artifacts"],
+            "skill": skill["artifacts"],
+        },
         "steps": steps,
         "timing": timing,
         "rounds": rounds,
         "reproduce": reproduce,
         "states": {
             "baseline_stock": {key: value for key, value in baseline.items()
-                               if key not in ("pages", "deviations")},
+                               if key not in ("pages", "deviations", "artifacts")
+                               and not key.startswith("_")},
             "baseline_template": {key: value for key, value in template_base.items()
-                                  if key not in ("pages", "deviations")},
+                                  if key not in ("pages", "deviations", "artifacts")
+                                  and not key.startswith("_")},
             "skill": {key: value for key, value in skill.items()
-                      if key not in ("pages", "deviations")},
+                      if key not in ("pages", "deviations", "artifacts")
+                      and not key.startswith("_")},
             "delta_skill_minus_baseline_stock": delta,
         },
         "checks": {
@@ -480,10 +654,15 @@ def run(template, paper_path, workdir, out_path):
         "warning_ledger_template_baseline": warning_ledger(template_base, skill),
         "reading": {
             "layout_match_rate": "share of planned pages whose layout name matches AND whose content sits in the right slot",
+            "layout_mismatch_count": "planned pages with wrong layout name or placement violation",
             "figure_pages": "pages that actually carry an image",
             "check_cells": "six checks x planned pages, identical denominator for all decks",
+            "content_delivery_rate": "planned title/bullet/figure/caption/table items found in the deck by content_map.py",
+            "overflow_count": "blocking batch_check overflow deviations in the deck",
+            "render_match_rate": "measured PDF text/image/PNG checklist match rate; null when no converter",
+            "manual_fix_pages": "planned pages needing a human fix under the documented proxy rule",
             "warning_ledger": "each baseline warning with the same check's behaviour in the skill deck",
-            "wall_clock_sec": "the skill pays for probing, planning and fitting; the audit numbers are the point",
+            "wall_clock_sec": "build + audit + content map + render time; the audit numbers are the point",
         },
     }
     pptlib.write_json(out_path, _package_safe(report, [
@@ -500,8 +679,10 @@ def main(argv=None):
     parser.add_argument("paper")
     parser.add_argument("workdir")
     parser.add_argument("--out", default="gain_report.json")
+    parser.add_argument("--skip-render", action="store_true",
+                        help="skip baseline PDF export/render comparison (use when no converter exists)")
     args = parser.parse_args(argv)
-    report = run(args.template, args.paper, args.workdir, args.out)
+    report = run(args.template, args.paper, args.workdir, args.out, render=not args.skip_render)
     import json
     print(json.dumps(report["states"], ensure_ascii=False, indent=2, sort_keys=True))
     return 0
