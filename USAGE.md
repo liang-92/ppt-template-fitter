@@ -18,13 +18,13 @@ python run_pipeline.py <template.pptx> <paper.md> <out_dir> [--case-id ID] [--co
 status=pass pages=8 failures=0 uncertainties=0
 ```
 
-`out_dir` 下只留两个文件：
+`out_dir` 下最终只留三个文件：
 
 ```
-presentation.pptx  result.json
+presentation.pptx  presentation.pdf  result.json
 ```
 
-中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`overflow_compression.json`、`ooxml_chain.json`、`adaptation_evidence.json`、`render_diff.json`、`render/`、`gain_report.json`。`out_dir` 里若原有旧稿、旧 PDF、日志等普通文件，启动时会移入 `work/quarantine/` 并记入 `result.json.output_hygiene.quarantined`，最终保留 `presentation.pptx`、`presentation.pdf` 与 `result.json`；最终 PDF 复验可读后由 `result.export_pdf` 指向。运行时 `gain_report.json` 写在这里；包根目录的 `gain_report.json` 是发布冻结副本，可用 `python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json` 复算。`result.json` 先写骨架，异常也保留；缺输入或非法 contract JSON 返回 2，但仍写 `status=failed` 的 `result.json`（含 `evidence`/`notes` 与 `pages=[]` 等失败契约字段）；空论文写 `EMPTY_PAPER`/`NO_SECTION` 失败且不生成封面。`result.json` 的骨架：
+中间件在 `out_dir` 同级的 `work`（平台 `/app/output` 时自动为 `/app/work`）：`template_map.json`、`page_plan.json`、`fill_log.json`、`deck_check.json`、`page_deviations.json`、`overflow_compression.json`、`ooxml_chain.json`、`adaptation_evidence.json`、`render_diff.json`、`render/`、`gain_report.json`。`out_dir` 里若原有旧稿、旧 PDF、日志等普通文件，启动时会移入 `work/quarantine/` 并记入 `result.json.output_hygiene.quarantined`，最终保留 `presentation.pptx`、`presentation.pdf` 与 `result.json`；最终 PDF 复验可读后由 `result.export_pdf` 指向。运行时 `gain_report.json` 写在这里；包根目录的 `gain_report.json` 是发布冻结副本，可用 `python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out gain_report.json` 复算。`result.json` 先写骨架，异常也保留；缺输入或非法 contract JSON 返回 2，但仍写 `status=failed` 的 `result.json`（含 `evidence`/`notes` 与 `pages=[]` 等失败契约字段）；空论文写 `EMPTY_PAPER`/`NO_SECTION` 失败且不生成封面。`result.json` 的骨架（v0.11.17 增加 `font_audit`、`geometry_audit`、`template_gaps`、`status_reasons`；`gain_report` 的 `mode` 固定为非 Agent 的 `non-agent`，无真实双 Agent 臂时使用增益为 0）：
 
 ```json
 {

@@ -1,4 +1,5 @@
 {
+  "agent_gain_status": "non-agent",
   "checks": {
     "baseline_stock": {
       "cells": 48,
@@ -106,10 +107,10 @@
       "skill": 0
     },
     {
-      "baseline_stock": 0.9259,
-      "baseline_template": 0.9259,
-      "delta_skill_minus_stock": 0.0741,
-      "delta_skill_minus_template": 0.0741,
+      "baseline_stock": 0.9231,
+      "baseline_template": 0.9231,
+      "delta_skill_minus_stock": 0.0769,
+      "delta_skill_minus_template": 0.0769,
       "metric": "content_delivery_rate",
       "skill": 1.0
     },
@@ -138,12 +139,12 @@
       "skill": 0
     },
     {
-      "baseline_stock": 7.09,
-      "baseline_template": 7.23,
-      "delta_skill_minus_stock": 0.1,
-      "delta_skill_minus_template": -0.04,
+      "baseline_stock": 4.75,
+      "baseline_template": 4.89,
+      "delta_skill_minus_stock": 2.02,
+      "delta_skill_minus_template": 1.88,
       "metric": "wall_clock_sec",
-      "skill": 7.19
+      "skill": 6.77
     },
     {
       "baseline_stock": 0.875,
@@ -155,7 +156,7 @@
     }
   ],
   "five_dimensions": {
-    "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same page plan, not on a different deck length.",
+    "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same page plan, not on a different deck length. usage_gain script proxy is NOT an Agent arm gain; agent_gain is 0 with status non-agent.",
     "rows": [
       {
         "baseline_stock": 0.625,
@@ -168,8 +169,8 @@
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
-            "baseline_stock": 0.9259,
-            "baseline_template": 0.9259,
+            "baseline_stock": 0.9231,
+            "baseline_template": 0.9231,
             "skill": 1.0
           },
           "layout_mismatch_count": {
@@ -202,18 +203,21 @@
         "weighted_delta": 0.1
       },
       {
+        "agent_gain": 0,
+        "agent_gain_reason": "no real dual-agent arm (same model, same permissions) exists locally; script baselines are not an Agent arm and are never reported as Agent gain",
+        "agent_gain_status": "non-agent",
         "baseline_stock": 0.0,
         "baseline_template": 0.75,
         "delta_vs_template": 0.25,
-        "evidence": "template-aware baseline uses one fixed body layout; the skill probes role layouts",
+        "evidence": "script baseline comparison only; template-aware baseline uses one fixed body layout, the skill probes role layouts. Agent usage gain is explicitly 0/non-agent.",
         "id": "usage_gain",
         "label": "使用增益",
-        "metric": "layout match rate (name + content placement)",
+        "metric": "script baseline layout-match proxy only (not an Agent arm)",
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
-            "baseline_stock": 0.9259,
-            "baseline_template": 0.9259,
+            "baseline_stock": 0.9231,
+            "baseline_template": 0.9231,
             "skill": 1.0
           },
           "layout_mismatch_count": {
@@ -256,8 +260,8 @@
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
-            "baseline_stock": 0.9259,
-            "baseline_template": 0.9259,
+            "baseline_stock": 0.9231,
+            "baseline_template": 0.9231,
             "skill": 1.0
           },
           "layout_mismatch_count": {
@@ -300,8 +304,8 @@
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
-            "baseline_stock": 0.9259,
-            "baseline_template": 0.9259,
+            "baseline_stock": 0.9231,
+            "baseline_template": 0.9231,
             "skill": 1.0
           },
           "layout_mismatch_count": {
@@ -344,8 +348,8 @@
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
-            "baseline_stock": 0.9259,
-            "baseline_template": 0.9259,
+            "baseline_stock": 0.9231,
+            "baseline_template": 0.9231,
             "skill": 1.0
           },
           "layout_mismatch_count": {
@@ -380,8 +384,8 @@
     ],
     "supporting_metrics": {
       "content_delivery_rate": {
-        "baseline_stock": 0.9259,
-        "baseline_template": 0.9259,
+        "baseline_stock": 0.9231,
+        "baseline_template": 0.9231,
         "skill": 1.0
       },
       "layout_mismatch_count": {
@@ -419,8 +423,9 @@
       "usage_gain": 25
     }
   },
-  "generated_at": "2026-12-17T21:31:55",
+  "generated_at": "2026-12-19T21:16:54",
   "method": {
+    "agent_gain": "NON-AGENT: no real dual-agent arm was run. baseline_stock and baseline_template are scripts, not Agent arms. usage_gain is reported as 0 in the local scoring; two-arm raw outputs, logs, timing and rework pages can only be recorded when a real same-model/same-permission environment exists.",
     "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
     "baseline_author": "this package: baseline_compare.naive_deck and .template_deck, both readable here",
     "baseline_stock": "stock python-pptx template (4:3, 'Title and Content'); the same page plan as the skill (same page count, titles, bullets), no template probing, no figures, no page numbers, no fitting",
@@ -432,22 +437,23 @@
     "skill": "probe_template -> plan_pages -> fill_slots with the given template",
     "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a template-aware baseline is reported next to it and the gain is quoted against both"
   },
+  "mode": "non-agent",
   "outputs": {
     "baseline_stock": {
       "deck": "baseline/naive_deck.pptx",
-      "deck_sha256": "8b7fafb7f490c9b043add5176bb7ec8f3483eab903c7b07348665534881a083c",
+      "deck_sha256": "8d790eea14f26bcc77970ff4f118f624b4b2288894fa9de964c1bb670b09d9b2",
       "render_diff": "baseline/render_stock.json",
       "render_pdf": "baseline/render_stock/naive_deck.pdf"
     },
     "baseline_template": {
       "deck": "baseline/template_deck.pptx",
-      "deck_sha256": "886339de4d550fa2fc2dc46bd6d6fcb56737c49edda9c6f798256986ebdf48f0",
+      "deck_sha256": "c73fddc45efa206c70e95474337d5d68da533361a7ae90e90a1934c3fc823775",
       "render_diff": "baseline/render_template.json",
       "render_pdf": "baseline/render_template/template_deck.pdf"
     },
     "skill": {
       "deck": "skill/paper_deck.pptx",
-      "deck_sha256": "7263c96487333ec27517a0bdcf4a63e4a3a063639e7deee6fb7c391daedeb699",
+      "deck_sha256": "f7d8d222f7a613eecd8bae37fefe319a589df9c7f7daba54fc09b333a96e766b",
       "render_diff": "skill/render.json",
       "render_pdf": "skill/render/paper_deck.pdf"
     }
@@ -851,17 +857,18 @@
     "repeat_stability": "this report is one measured pass per state; selftest/run_selftest.py --repeat 3 records repeat stability",
     "skill_passes": 1
   },
+  "script_baseline_notice": "baseline_stock and baseline_template are deterministic scripts, not Agent arms; their deltas are proxy metrics only and must not be read as Agent usage gain",
   "states": {
     "baseline_stock": {
       "blocking": 1,
-      "content_delivery_rate": 0.9259,
-      "content_found": 25,
-      "content_items": 27,
+      "content_delivery_rate": 0.9231,
+      "content_found": 24,
+      "content_items": 26,
       "content_missing": 2,
       "content_missing_pages": [
         5
       ],
-      "deck": "workdir\\baseline\\naive_deck.pptx",
+      "deck": "workdir/baseline/naive_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.0,
@@ -918,19 +925,19 @@
       "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 7.09,
+      "wall_clock_sec": 4.75,
       "warnings": 18
     },
     "baseline_template": {
       "blocking": 1,
-      "content_delivery_rate": 0.9259,
-      "content_found": 25,
-      "content_items": 27,
+      "content_delivery_rate": 0.9231,
+      "content_found": 24,
+      "content_items": 26,
       "content_missing": 2,
       "content_missing_pages": [
         5
       ],
-      "deck": "workdir\\baseline\\template_deck.pptx",
+      "deck": "workdir/baseline/template_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.75,
@@ -981,14 +988,14 @@
       "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 7.23,
+      "wall_clock_sec": 4.89,
       "warnings": 12
     },
     "delta_skill_minus_baseline_stock": {
       "blocking": -1,
       "check_cells": 0.375,
       "check_cells_vs_template_baseline": 0.25,
-      "content_delivery_rate": 0.0741,
+      "content_delivery_rate": 0.0769,
       "figure_pages": 1,
       "layout_match_rate": 1.0,
       "layout_mismatch_count": -8,
@@ -996,16 +1003,16 @@
       "overflow_count": 0,
       "pages_with_blocking": -1,
       "render_match_rate": 0.125,
-      "wall_clock_sec": 0.1
+      "wall_clock_sec": 2.02
     },
     "skill": {
       "blocking": 0,
       "content_delivery_rate": 1.0,
-      "content_found": 27,
-      "content_items": 27,
+      "content_found": 26,
+      "content_items": 26,
       "content_missing": 0,
       "content_missing_pages": [],
-      "deck": "workdir\\skill\\paper_deck.pptx",
+      "deck": "workdir/skill/paper_deck.pptx",
       "figure_pages": 1,
       "inheritance_ratio_mean": 0.512,
       "layout_match_rate": 1.0,
@@ -1045,70 +1052,70 @@
       "render_visual_all_pass": true,
       "slides": 8,
       "slot_fill_rate": 1.0,
-      "wall_clock_sec": 7.19,
+      "wall_clock_sec": 6.77,
       "warnings": 0
     }
   },
   "steps": [
     {
       "call": "fill_slots.fill(template, paper, workdir/skill/paper_deck.pptx)",
-      "elapsed_sec": 0.4257,
+      "elapsed_sec": 0.4224,
       "name": "skill_probe_plan_fill",
       "output": "workdir/skill/paper_deck.pptx",
       "step": 1
     },
     {
       "call": "baseline_compare.naive_deck(paper, page_plan, workdir/baseline/naive_deck.pptx)",
-      "elapsed_sec": 0.0618,
+      "elapsed_sec": 0.0248,
       "name": "baseline_stock_build",
       "output": "workdir/baseline/naive_deck.pptx",
       "step": 2
     },
     {
       "call": "baseline_compare.template_deck(template, page_plan, workdir/baseline/template_deck.pptx)",
-      "elapsed_sec": 0.0763,
+      "elapsed_sec": 0.0284,
       "name": "baseline_template_build",
       "output": "workdir/baseline/template_deck.pptx",
       "step": 3
     },
     {
       "call": "batch_check.check(naive_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1872,
+      "elapsed_sec": 0.0714,
       "name": "audit_baseline_stock",
       "output": "states.baseline_stock",
       "step": 4
     },
     {
       "call": "batch_check.check(template_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1878,
+      "elapsed_sec": 0.0707,
       "name": "audit_baseline_template",
       "output": "states.baseline_template",
       "step": 5
     },
     {
       "call": "batch_check.check(skill_deck, page_plan, template_map, fill_log)",
-      "elapsed_sec": 0.2353,
+      "elapsed_sec": 0.149,
       "name": "audit_skill",
       "output": "states.skill",
       "step": 6
     },
     {
       "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
-      "elapsed_sec": 0.032,
+      "elapsed_sec": 0.0213,
       "name": "five_dimensions",
       "output": "five_dimensions",
       "step": 7
     },
     {
       "call": "content_map.build(deck, page_plan) for each of the three outputs",
-      "elapsed_sec": 0.0772,
+      "elapsed_sec": 0.0248,
       "name": "content_map_three_states",
       "output": "states.*.content_delivery_rate",
       "step": 8
     },
     {
       "call": "render_diff.run(deck, render_dir, render_report) for each output when renderer is available",
-      "elapsed_sec": 20.8667,
+      "elapsed_sec": 15.9119,
       "name": "render_three_states",
       "output": "states.*.render_match_rate + baseline/*.json + skill/render_diff.json",
       "step": 9
@@ -1116,21 +1123,24 @@
   ],
   "template": "template.pptx",
   "timing": {
-    "audit_baseline_stock_sec": 0.1872,
-    "audit_baseline_template_sec": 0.1878,
-    "audit_skill_sec": 0.2353,
-    "baseline_stock_build_sec": 0.0618,
-    "baseline_template_build_sec": 0.0763,
-    "content_map_baseline_stock_sec": 0.0168,
-    "content_map_baseline_template_sec": 0.0142,
-    "content_map_skill_sec": 0.0462,
-    "five_dimensions_sec": 0.032,
-    "render_baseline_stock_sec": 7.0151,
-    "render_baseline_template_sec": 7.1406,
-    "render_skill_sec": 6.711,
-    "skill_fill_sec": 0.4257,
-    "total_sec": 22.162
+    "audit_baseline_stock_sec": 0.0714,
+    "audit_baseline_template_sec": 0.0707,
+    "audit_skill_sec": 0.149,
+    "baseline_stock_build_sec": 0.0248,
+    "baseline_template_build_sec": 0.0284,
+    "content_map_baseline_stock_sec": 0.0065,
+    "content_map_baseline_template_sec": 0.0071,
+    "content_map_skill_sec": 0.0112,
+    "five_dimensions_sec": 0.0213,
+    "render_baseline_stock_sec": 4.7208,
+    "render_baseline_template_sec": 4.856,
+    "render_skill_sec": 6.3351,
+    "skill_fill_sec": 0.4224,
+    "total_sec": 16.7266
   },
+  "usage_gain": 0,
+  "usage_gain_reason": "local script baselines only; no real dual-agent arm (same model and permissions) was run, so Agent usage gain is 0/non-agent",
+  "usage_gain_unit": "agent_gain_points",
   "warning_ledger": [
     {
       "check": "layout_name",

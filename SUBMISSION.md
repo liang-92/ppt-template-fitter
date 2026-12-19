@@ -1,6 +1,6 @@
 # 好任务 / 好作品 / 好效果
 
-版本：v0.11.16（2026-12-18）。包体 46 个文本文件；总字节、单文件大小、zip 与 SHA256 以最终冻结记录和 `compliance_report.json` 为准。
+版本：v0.11.17（2026-12-19）。包体 47 个文本文件；总字节、单文件大小、zip 与 SHA256 以最终冻结记录和 `compliance_report.json` 为准。
 
 ## 好任务：题目本身就是可判定的
 
@@ -20,10 +20,10 @@
 - `fill_log.json` 里记每页实际字号、盒子、图片比例、页码域来源，以及所有 `fallbacks`。
 - `deck_check.json` 逐页给 blocking/warning，阈值写在同一文件的 `thresholds` 里。
 - `page_deviations.json` 逐页给 `format_fit`、`inheritance_chain`、`effective_font_pt`、`geometry_audit`；`result.json.pages[]` 用 `deviation_path` 指回页码。
-- `ooxml_chain.json` 给出 `passed/total`，不通过项带具体页与部件；附只读 `placeholder_audit`（slide→layout 按 idx、layout→master 按类型、几何继承来源）、`theme_font_audit`（run 字体对主题三族声明）、`table_audit` 与 `notes_audit`，只报 warning，不改变状态。
-- `adaptation_evidence.json`（位于 `work_dir`，`result.json` 同步摘要）按页合并模板继承链、占位符/母版审计、主题字体与 PDF 字体替换观察、表格计划匹配与单元格、备注页文本、图片 sha256 绑定、逐页偏差和渲染视觉核对；每页结果在 `result.json.pages[]` 可追回，全部标 `diagnostic_only`，不新增降档门禁。
-- `render_diff.json` 给每页 `characters_expected` / `characters_matched` / `missing_characters`，缺哪几个字都能看到；`render/render_checklist.json` 给每页 PNG 的非空、文字覆盖、图片数、标题断行结果。
-- `overflow_compression.json`（位于 `work_dir`，`result.json` 同步摘要）逐页记录标题/正文从请求字号到选用字号的下降档数、压缩比、逐形状溢出估算；`effect=diagnostic_only`，不新增降档门禁。
+- `ooxml_chain.json` 给出 `passed/total`，不通过项带具体页与部件；`placeholder_audit`（slide→layout 按 idx、layout→master 按类型、几何继承来源）与 `theme_font_audit`（run 字体对主题三族声明）的 warning 在 v0.11.17 起进入 `audit_failures` 并阻断 `all_pass`；`table_audit` 与 `notes_audit` 保留为证据。
+- `adaptation_evidence.json`（位于 `work_dir`，`result.json` 同步摘要）按页合并模板继承链、占位符/母版审计、主题字体与 PDF 字体替换观察、表格计划匹配与单元格、备注页文本、图片 sha256 绑定、逐页偏差和渲染几何核对；继承/主题字体/渲染几何标 blocking 或 blocking_or_partial，其余证据字段保持 diagnostic。每页结果在 `result.json.pages[]` 可追回。
+- `render_diff.json` 给每页 `characters_expected` / `characters_matched` / `missing_characters` 与 `geometry_audit`（文本行/图片可见 bbox 对页面与所属形状/占位符边界、重叠、丢词）；`render/render_checklist.json` 给每页 PNG 的非空、文字覆盖、图片数、标题断行结果。无渲染器或无法测量时明确 unknown/partial，不声称 PowerPoint 逐页视觉一致。
+- `overflow_compression.json`（位于 `work_dir`，`result.json` 同步摘要）逐页记录标题/正文从请求字号到选用字号的下降档数、压缩比、逐形状溢出估算，辅助复核真实字体 advance/bbox 拟合结果。
 
 ## 好效果：数字对得上
 

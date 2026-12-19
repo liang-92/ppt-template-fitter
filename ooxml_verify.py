@@ -190,12 +190,12 @@ def _duplicate_indices(rows):
 
 
 def _placeholder_audit(zf, slides):
-    """Diagnostic placeholder inheritance audit, never a pass/fail gate.
+    """Placeholder/master/layout inheritance audit; warnings are blocking.
 
     For each slide: duplicate idx check, slide->layout match by idx,
     layout->master match by type, and whether the slide carries its own xfrm
-    (a missing xfrm means geometry comes from the layout). All findings are
-    reported in `warnings`; no field here is used by `all_pass`.
+    (a missing xfrm means geometry comes from the layout). Any warning becomes
+    an audit failure and makes ooxml_verify.all_pass false.
     """
     slide_rows, warnings = [], []
     totals = {"slide_placeholders": 0, "matched_layout": 0,
@@ -279,7 +279,9 @@ def _placeholder_audit(zf, slides):
     total = totals["slide_placeholders"]
     return {
         "schema": "ppt-template-fitter/placeholder-audit-v1",
-        "effect": "diagnostic_only",
+        "effect": "blocking",
+        "diagnostic_only": False,
+        "gate": "placeholder/master/layout warnings block all_pass",
         "slides": slide_rows,
         "summary": {
             **totals,
@@ -294,7 +296,8 @@ def _placeholder_audit(zf, slides):
         "definition": ("Each p:ph is read from the saved OPC XML: slide placeholders are matched to the layout "
                        "by idx, layout placeholders to the master by normalized type (ctrTitle/subTitle/obj → "
                        "title/body), and a slide placeholder without its own xfrm is reported as geometry "
-                       "inherited from the layout. Results are evidence only and never change status."),
+                       "inherited from the layout. Warnings are blocking: they fail the OOXML gate and "
+                       "downgrade/fail the pipeline result."),
     }
 
 
@@ -312,7 +315,7 @@ def _run_fonts(zf, slide_part):
 
 
 def _theme_font_audit(zf, slides, theme_slots):
-    """Diagnostic run-font vs theme-slot audit, never a pass/fail gate."""
+    """Run-font vs theme-slot audit; undeclared/substituted faces block all_pass."""
     theme_faces = sorted({item["typeface"].strip() for item in theme_slots.values()
                           if item["present"] and (item.get("typeface") or "").strip()})
     slide_rows, warnings, observed = [], [], set()
@@ -328,7 +331,9 @@ def _theme_font_audit(zf, slides, theme_slots):
     observed_sorted = sorted(observed)
     return {
         "schema": "ppt-template-fitter/theme-font-audit-v1",
-        "effect": "diagnostic_only",
+        "effect": "blocking",
+        "diagnostic_only": False,
+        "gate": "run fonts outside the theme declaration block all_pass",
         "theme_part": slides[0].get("theme_part") if slides else None,
         "declared_theme_typefaces": theme_faces,
         "observed_run_fonts": observed_sorted,
@@ -345,8 +350,8 @@ def _theme_font_audit(zf, slides, theme_slots):
         },
         "definition": ("Theme slots are the non-empty typefaces in majorFont/minorFont × latin/ea/cs; "
                        "observed faces are the typefaces written on runs in the saved slide XML. A face "
-                       "not present in the theme is reported as a warning (for example a documented "
-                       "run-level fallback when an ea/cs slot is empty), never as a status downgrade."),
+                       "not present in the theme is a blocking warning: the OOXML gate fails rather than "
+                       "silently passing a substituted face."),
     }
 
 
@@ -498,7 +503,16 @@ def verify(path):
         theme_font_audit = _theme_font_audit(zf, slides, theme_slots)
         table_audit = _table_audit(zf, slides)
         notes_audit = _notes_audit(zf, slides)
-        all_pass = bool(slides) and passed == total and not failures
+        audit_failures = [
+            {"page": item.get("page"), "check": f"placeholder_audit:{item.get('check')}",
+             "level": "blocking", "detail": item.get("detail")}
+            for item in (placeholder_audit.get("warnings") or [])
+        ] + [
+            {"page": item.get("page"), "check": f"theme_font_audit:{item.get('check')}",
+             "level": "blocking", "detail": item.get("detail")}
+            for item in (theme_font_audit.get("warnings") or [])
+        ]
+        all_pass = bool(slides) and passed == total and not failures and not audit_failures
         return {
             "schema": "ppt-template-fitter/ooxml-chain-v1",
             "package": ".",
@@ -524,7 +538,9 @@ def verify(path):
             "total_checks": total,
             "ratio": round(passed / total, 4) if total else 0.0,
             "all_pass": all_pass,
-            "failures": failures,
+            "failures": failures + audit_failures,
+            "structural_failures": failures,
+            "audit_failures": audit_failures,
             "definition": ("Each slide contributes slide->layout, layout->master, master->theme and a native "
                            "a:fld type=slidenum check; the theme contributes major/minor x latin/ea/cs "
                            "typeface slots. The theme slot counts as passed when the element exists; "

@@ -1,6 +1,6 @@
 # ppt-template-fitter
 
-当前版本：v0.11.16（2026-12-18）。包体 46 个文本文件（≤50），总字节、单文件上限与最终哈希以包根 `compliance_report.json` 和冻结 zip 记录为准。
+当前版本：v0.11.17（2026-12-19）。包体 47 个文本文件（≤50），总字节、单文件上限与最终哈希以包根 `compliance_report.json` 和冻结 zip 记录为准。
 
 把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不是"看起来还行"，而是逐页给出证据。
 
@@ -74,7 +74,7 @@ python baseline_compare.py <outside-dir>/template_example.pptx \
 
 **导出比对按字符算，溢出显式阻断。** 中文换行会把词切断，按 token 比会得到假 drift；改用字符多重集，阈值 0.9 才有意义。`fit_text` 的降字号阶梯与最终字号写进 `fill_log`；`batch_check` 仍按原规则报 blocking overflow，不静默压缩。
 
-**新增证据只增诊断，不增降档门禁。** 除 `ooxml_chain.json` 的 `placeholder_audit`/`theme_font_audit` 与 `page_deviations.json` 的 `overflow_compression` 外，本轮新增 `work_dir/adaptation_evidence.json`：按页汇总占位符继承链、表格计划匹配与单元格、备注页、图片 sha256 绑定、PDF 实际字体与主题字体差异、逐页偏差与渲染核对，并在 `result.json.pages[]` 给出 `table_count`、`table_cells`、`table_plan_matches`、`notes_present`、`notes_chars`、`pdf_fonts`、`table_binding`、`image_bindings`。它们全部标 `diagnostic_only` 或只进 warnings，不参与 `all_pass`/`status` 判定；无法判断时保持原状态。论文中的 Markdown 表格会生成原生表格页，每页生成演讲者备注；五维差距映射见 `references/gap_audit.md`。公开调研来源与只学结构的边界见 `references/public_research_notes.md`。
+**关键门禁已升级，不再只是诊断。** 自 v0.11.17 起，占位符/母版/版式继承审计与主题字体越界在 `ooxml_verify` 中为 blocking；字体缺失或被替换记为 `font_substitution` 并强制 `partial`；缺失目标版式阻断生成，缺失目标占位符与无效图源按 blocking/partial 明确降档。`work_dir/adaptation_evidence.json` 继续按页汇总继承链、表格、备注、图片绑定、PDF 字体差异、逐页偏差与渲染几何，并在 `result.json.pages[]` 给出对应摘要；表格/备注/图片绑定等仅作证据，渲染几何实测越界阻断、无渲染器记 unknown/partial，且从不声称 PowerPoint 逐页视觉一致。论文中的 Markdown 表格会生成原生表格页，每页生成演讲者备注；五维差距映射见 `references/gap_audit.md`。公开调研来源与只学结构的边界见 `references/public_research_notes.md`。
 
 **没有转换器就说 unknown。** 机器上没有 LibreOffice、也没有 PowerPoint COM 时，`render_diff` 明确写 `unknown` 并给原因；有 PDF 后先校验文件存在、非空、可打开且页数可读，导出后短暂不可读会按 8 次×0.5 秒轮询重试，测量阶段遇到 `unmeasured` 也重试，全部失败才如实标 `failed` 并让流水线记 `render_unmeasured`；校验通过后逐页渲染 PNG，写 `render_checklist.json`，非空、文字覆盖、图片数、标题断行逐项检查。
 

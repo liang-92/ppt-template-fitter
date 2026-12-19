@@ -175,6 +175,7 @@ def _compression_meta(decision, estimated_height_in=None):
         "box_in": decision.get("box_in"),
         "fits": decision.get("fits"),
         "total_lines": decision.get("total_lines"),
+        "measurement": decision.get("measurement"),
     }
 
 
@@ -185,7 +186,7 @@ def set_title(slide, text, theme, log, page, sizes):
         shape = slide.shapes.add_textbox(box["left"], box["top"], box["width"], box["height"])
         frame = shape.text_frame
         frame.word_wrap = True
-        log["fallbacks"].append({"page": page, "slot": "title",
+        log["fallbacks"].append({"page": page, "slot": "title", "kind": "missing_placeholder",
                                  "detail": f"layout has no title placeholder; text box created at "
                                            f"{box['left_in']}/{box['top_in']} in"})
         width_in, height_in = box["width_in"], box["height_in"]
@@ -193,7 +194,8 @@ def set_title(slide, text, theme, log, page, sizes):
         frame = title.text_frame
         width_in = pptlib.inches(title.width) or 12.0
         height_in = pptlib.inches(title.height) or 1.0
-    decision = fit_text.choose_title(text, width_in, height_in)
+    decision = fit_text.choose_title(text, width_in, height_in,
+                                     family=theme["major"]["latin"])
     write_title_lines(frame, decision["lines"], theme["major"], decision["size_pt"])
     meta = _compression_meta(decision)
     log["title"] = {"size_pt": decision["size_pt"], "total_lines": decision["total_lines"],
@@ -214,7 +216,7 @@ def set_body(slide, bullets, theme, log, page, role, sizes):
         # `shape.placeholder_format` raises ValueError on a text box, so the
         # origin has to be remembered here instead of probed afterwards (D-07)
         origin = "textbox"
-        log["fallbacks"].append({"page": page, "slot": "body",
+        log["fallbacks"].append({"page": page, "slot": "body", "kind": "missing_placeholder",
                                  "detail": f"layout has no body/content placeholder; text box created at "
                                            f"{box['left_in']}/{box['top_in']} in"})
     else:
@@ -222,7 +224,8 @@ def set_body(slide, bullets, theme, log, page, role, sizes):
     width_in = pptlib.inches(body.width) or 11.8
     height_in = pptlib.inches(body.height) or 5.2
     texts = [item["text"] for item in bullets]
-    decision = fit_text.choose(texts, width_in, height_in)
+    decision = fit_text.choose(texts, width_in, height_in,
+                               family=theme["minor"]["latin"])
     frame = body.text_frame
     frame.word_wrap = True
     frame.text = ""
@@ -388,12 +391,27 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
         path = candidate if os.path.isfile(candidate) else path
     if not os.path.isfile(path):
         log["fallbacks"].append({"page": page, "slot": "picture",
+                                 "kind": "missing_image",
                                  "detail": f"image not found: {figure['path']}; page left without the figure"})
+        log.setdefault("invalid_media", []).append({
+            "page": page, "source": figure.get("path"), "kind": "missing_image",
+            "detail": f"image file does not exist: {figure.get('path')}"})
         return None
 
     from PIL import Image
-    with Image.open(path) as image:
-        source_ratio = image.width / image.height
+    try:
+        with Image.open(path) as image:
+            image.verify()
+        with Image.open(path) as image:
+            source_ratio = image.width / image.height
+    except Exception as exc:
+        detail = f"invalid image source {figure['path']}: {type(exc).__name__}: {exc}"
+        log["fallbacks"].append({"page": page, "slot": "picture", "kind": "invalid_image",
+                                 "detail": detail + "; page left without the figure"})
+        log.setdefault("invalid_media", []).append({
+            "page": page, "source": figure.get("path"), "kind": "invalid_image",
+            "detail": detail})
+        return None
 
     target = find_placeholder(slide, lambda ph: "PICTURE" in str(ph.placeholder_format.type))
     if target is None:
@@ -412,7 +430,7 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
         box_w, box_h = box["width"], box["height"]
         picture = slide.shapes.add_picture(path, left, top, width=box_w)
         inherited = False
-        log["fallbacks"].append({"page": page, "slot": "picture",
+        log["fallbacks"].append({"page": page, "slot": "picture", "kind": "missing_placeholder",
                                  "detail": f"layout has no picture placeholder; image box placed at "
                                            f"{box['left_in']}/{box['top_in']} in"})
 
@@ -446,7 +464,7 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
             box = box_for("caption", sizes["width"], sizes["height"])
             caption_box = slide.shapes.add_textbox(box["left"], box["top"], box["width"], box["height"])
             caption_box.text_frame.word_wrap = True
-            log["fallbacks"].append({"page": page, "slot": "caption",
+            log["fallbacks"].append({"page": page, "slot": "caption", "kind": "missing_placeholder",
                                      "detail": f"no caption body placeholder; text box created at "
                                                f"{box['left_in']}/{box['top_in']} in"})
         frame = caption_box.text_frame
@@ -577,12 +595,19 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
 
     log = {"template": os.path.abspath(template_path), "paper": os.path.abspath(paper_path),
            "output": os.path.abspath(out_path), "template_slides_removed": removed,
-           "theme_fonts_used": theme, "slides": [], "fallbacks": [],
+           "theme_fonts_used": theme,
+           "font_availability": {
+               "major": pptlib.font_availability(theme["major"]["latin"]),
+               "minor": pptlib.font_availability(theme["minor"]["latin"]),
+           },
+           "slides": [], "fallbacks": [], "invalid_media": [],
            "rules": {
                "slide_creation": "slides.add_slide(layout) so placeholders inherit from the layout",
                "fonts": "major typeface for titles, minor for body, both read from theme1.xml",
                "pictures": "contain fit, aspect ratio preserved to within 1 %",
-               "overflow": "font ladder from fit_text.py, estimated lines recorded per page",
+               "overflow": "font ladder from fit_text.py using real FreeType advance for the resolved "
+                           "font (em model only when unavailable) and font-bbox line factor; "
+                           "font substitution is recorded and downgrades the result to partial",
                "tables": "native DrawingML table from markdown pipe rows, placed in table/body placeholder geometry",
                "notes": "speaker notes derived from the same source lines stored on each slide notes page",
            }}
@@ -606,6 +631,7 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
         local_log = {"fallbacks": page_log["fallbacks"]}
         if not name_matches:
             local_log["fallbacks"].append({"page": page["page"], "slot": "layout",
+                                           "kind": "layout_name_mismatch",
                                            "detail": f"planned layout '{page['layout_name']}' has index "
                                                      f"{page['layout_index']} which is now '{layout.name}'; index wins, deviation recorded"})
 
@@ -622,6 +648,7 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
                 page_log["subtitle"] = {"chars": len(page["subtitle"]), "size_pt": 18}
             elif page.get("subtitle"):
                 local_log["fallbacks"].append({"page": page["page"], "slot": "subtitle",
+                                               "kind": "missing_placeholder",
                                                "detail": "cover layout has no subtitle placeholder; subtitle text dropped from the slide body"})
 
         body_decision = set_body(slide, page["bullets"], theme, local_log, page["page"], page["role"], sizes)

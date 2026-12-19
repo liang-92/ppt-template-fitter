@@ -1,8 +1,15 @@
-# 本轮改动与证据（v0.11.16，题 B：ppt-template-fitter）
+# 本轮改动与证据（v0.11.17，题 B：ppt-template-fitter）
 
-本文件记录 v0.11.16 相对 v0.11.14 的 P1 修复与实测证据；不写平台得分或预计分。v0.11.16 在保持 v0.11.10–v0.11.14 既有能力不回退的前提下，修复 `710-B1` 小数切句、`710-B2` 最终 PDF 交付、`710-A1` 空论文静默成功与 `710-CONTRACT-PAGES` 失败边界缺必填 `pages`。完整逐案例回归证据、`fix_report.md` 与冻结哈希由交付侧另行保存，包内只保留可复跑的文本证据；未提交平台、未推 GitHub、未填表，A 题 `challenge-aa714625` 与旧冻结包未动。
+本文件记录 v0.11.17 增量及 v0.11.16 四项 P1 修复的实测证据；不写平台得分或预计分。v0.11.17 在保持 v0.11.10–v0.11.16 既有能力不回退的前提下，完成六项改进：SKILL.md 压至 ≤7500 B（6647 B）并把诊断字段迁到 `references/diagnostics.md`；新增 8 类边界回归各 3 次；字体替换/占位符与主题字体审计升级为 blocking 或 partial；`fit_text` 改用真实系统字体 advance/bbox；`render_diff` 增加逐页文本行/图片可见 bbox 越界、重叠、丢词审计（无法测量记 unknown/partial，不声称 PowerPoint 视觉一致）；`gain_report.json` 标 `mode=non-agent`、`usage_gain=0`。未提交平台、未推 GitHub、未填表，旧冻结包与外部旧证据未改。
 
-## 0. v0.11.16 增量（四项 P1，不新增诊断降档门禁）
+## v0.11.17 增量摘要
+
+- **入口瘦身**：`SKILL.md` 6647 B；`references/diagnostics.md` 存放诊断字段、边界期望与排障表。
+- **新门禁**：`font_availability`/FreeType 度量；`font_substitution` 强制 partial；`target_layout_missing` blocking 不生成 deck；`placeholder_missing` degraded→partial；无效/缺失图源 blocking；`placeholder_audit`/`theme_font_audit` warning 进入 `audit_failures` 并阻断 `all_pass`；`geometry_audit` 实测越界/丢词 blocking，无渲染器或无法测量 unknown/partial。
+- **诚实增益**：`baseline_compare.py` 与根 `gain_report.json` 明确为 non-agent 脚本基线，Agent 使用增益 0；无真实双 Agent 臂原始输出可报。
+v0.11.16 相对 v0.11.14 的 P1 修复：不写平台得分或预计分。v0.11.16 在保持 v0.11.10–v0.11.14 既有能力不回退的前提下，修复 `710-B1` 小数切句、`710-B2` 最终 PDF 交付、`710-A1` 空论文静默成功与 `710-CONTRACT-PAGES` 失败边界缺必填 `pages`。完整逐案例回归证据、`fix_report.md` 与冻结哈希由交付侧另行保存，包内只保留可复跑的文本证据；未提交平台、未推 GitHub、未填表，A 题 `challenge-aa714625` 与旧冻结包未动。
+
+## 0.1 v0.11.16 增量（四项 P1；当时未升级诊断门禁，v0.11.17 已升级）
 
 - **小数切句（B1）**：`plan_pages.py` 以 `split_sentences()` 替代原 `SENTENCE_SPLIT` 正则；仅在不位于两个数字之间的标点切句，`10.6/15.1/18.1/0.87/2.4/0.63` 作为完整 token 进入要点。固定页数压缩在常规合并仍超页时，将图片节后的 `关键结果` 文本页移至图片页之前再按 5 条上限合并，调整写入 `slide_count_adjustments`；B p3 实测 5/5 页且包含 `0.63`，p1 6/6、p2 8/8。
 - **PDF 交付（B2）**：`run_pipeline.py` 在 `render_diff.run()` 后校验源 PDF 可读，复制到 `out_dir/presentation.pdf` 并用 `wait_for_readable_pdf()` 复验（最多 3 轮复制/复验）；`result.export_pdf` 与 `result.pdf_path` 指向 `out_dir/presentation.pdf`，`pdf_page_count` 报告实测页数，新增 `pdf_delivery` 记录字节、sha256、页数、尝试；输出卫生允许 `presentation.pptx`、`presentation.pdf`、`result.json`，旧 PDF 启动时移入 quarantine。
@@ -24,10 +31,10 @@
 - 新增 `references/public_research_notes.md`：记录 5 个 GitHub 同题公开仓库/归档的链接、commit SHA 或文件 SHA 与可核验结构事实，以及 python-pptx 占位符继承说明、Microsoft MS-OI29500 占位符约束等 3 个规范来源。
 - 平台 leaderboard 页面只返回前端空壳，未读到公开排名或官方分数；仓库自述分数不计入本包证据，也不用于推算分数。
 
-## 2. 只增证据、不增降档门禁
+## 2. 历史诊断证据（v0.11.17 起关键项已升级为门禁）
 
 - `ooxml_verify.py` 新增 `placeholder_audit` 与 `theme_font_audit`，只读保存后的 OPC XML。正常示例 8 页实测：slide 占位符 17/17 匹配 layout、17/17 匹配 master，17 个中 16 个几何继承自 layout；主题 run 字体家族 1 个，未声明字体 0 个，warnings 0。两者都不参与 `all_pass`。
-- `fill_slots.py` 记录每页标题/正文的请求字号、选用字号、阶梯档数、压缩比；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 产出每页 `overflow_compression`；`run_pipeline.py` 写入 `work_dir/overflow_compression.json` 并在 `result.json.pages[].overflow_compression` 附同样记录，`effect=diagnostic_only`。
+- `fill_slots.py` 记录每页标题/正文的请求字号、选用字号、阶梯档数、压缩比；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 产出每页 `overflow_compression`；`run_pipeline.py` 写入 `work_dir/overflow_compression.json` 并在 `result.json.pages[].overflow_compression` 附同样记录。自 v0.11.17 起，真实字体的 bbox/advance 拟合与渲染几何越界、丢词检查可 blocking 或强制 partial/unknown；`overflow_compression` 历史记录保留为辅助证据。
 - 正常 8 页示例实测：第 1 页标题从请求 36 pt 降到 32 pt（1 档），其余页无压缩；`overflow_estimated_pages=[]`，`fill_model_risk_pages=[5]`，`max_fill_ratio=0.984`。原 `batch_check` 的 blocking 溢出规则未改。
 
 ## 3. 输出卫生与坏输入

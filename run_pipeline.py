@@ -45,6 +45,7 @@ import pptlib
 import probe_template
 import render_diff
 
+VERSION = "0.11.17"
 OUTPUT_DECK = "presentation.pptx"
 OUTPUT_PDF = "presentation.pdf"
 OUTPUT_RESULT = "result.json"
@@ -258,6 +259,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
     result_path = os.path.join(out_dir, OUTPUT_RESULT)
 
     result = {
+        "skill_version": VERSION,
         "case_id": case_id or (os.path.splitext(os.path.basename(paper_path))[0]
                                 if paper_path else os.path.splitext(os.path.basename(adapt_source))[0]),
         "mode": "adapt" if adapt_source else "generate",
@@ -338,6 +340,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                 result["slide_count_feasible"] = False if slide_count else None
                 result["slide_count_adjustments"] = []
                 add_failure(empty_code, empty_detail)
+                result["limits"].append(f"{empty_code}: {empty_detail}")
                 if slide_count:
                     detail = (f"the case fixes {slide_count} pages and the paper has no usable "
                               f"section/body content; no page was invented")
@@ -385,7 +388,53 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                       f"no bullet was dropped and no page was invented")
             add_failure("slide_count_infeasible", detail)
             result["limits"].append(detail)
-        stage("plan_pages", {"pages": len(plan.get("pages", []))})
+        gaps = plan.get("template_gaps") or {"missing_layouts": [], "placeholder_gaps": []}
+        result["template_gaps"] = gaps
+        missing_layouts = gaps.get("missing_layouts") or []
+        placeholder_gaps = gaps.get("placeholder_gaps") or []
+        if missing_layouts:
+            detail = "; ".join(f"{item.get('role')} page {item.get('page')}: {item.get('reason')}"
+                               for item in missing_layouts)
+            add_failure("target_layout_missing", detail, level="blocking")
+            result["limits"].extend(
+                f"missing target layout: {item.get('role')} page {item.get('page')}: {item.get('reason')}"
+                for item in missing_layouts)
+            stage("plan_pages", {"pages": len(plan.get("pages", [])), "status": "failed",
+                                 "check": "target_layout_missing"})
+            result.update({
+                "status": "failed", "all_pass": False, "artifact_produced": False,
+                "pptx": "", "pages": [], "export_pdf": "", "pdf_path": "",
+                "pdf_page_count": 0, "page_count": 0, "page_count_source": "not_produced",
+                "slide_count_target": plan.get("slide_count_target"),
+                "slide_count_actual": 0, "slide_count_feasible": False,
+                "slide_count_adjustments": [],
+                "output_hygiene": {
+                    "quarantined": moved, "allowed": FINAL_OUTPUT_NAMES,
+                    "files": sorted(os.listdir(out_dir)), "pptx_files": [], "pdf_files": [],
+                    "extra_files": [], "primary_deck": None, "export_pdf": None, "pdf_path": None,
+                    "metadata_file": OUTPUT_RESULT, "single_presentation": False, "clean": False,
+                },
+                "page_count_target_met": False,
+                "notes": ["template has no usable layout for one or more required page roles; "
+                          "refused to place pages on a blank/unrelated layout and produced no deck"],
+                "elapsed_sec": round(time.time() - started, 2),
+            })
+            input_contract = _load_input_contract(contract_path, paper_path)
+            contract_guard.apply_failure_defaults(result, input_contract)
+            if input_contract is not None:
+                result["contract"] = contract_guard.validate(result, input_contract)
+            _write(result_path, result)
+            return result
+        if placeholder_gaps:
+            detail = "; ".join(f"{item.get('role')} page {item.get('page')}: {item.get('detail')}"
+                               for item in placeholder_gaps)
+            add_failure("placeholder_missing", detail, level="degraded")
+            result["limits"].extend(
+                f"missing target placeholder: {item.get('role')} page {item.get('page')} "
+                f"slot {item.get('slot')}: {item.get('detail')}" for item in placeholder_gaps)
+        stage("plan_pages", {"pages": len(plan.get("pages", [])),
+                             "missing_layouts": len(missing_layouts),
+                             "placeholder_gaps": len(placeholder_gaps)})
 
         if not adapt_source:
             summary = fill_slots.fill(template, paper_path, work_deck, map_path, plan_path)
@@ -398,6 +447,70 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                              "deviations": (len(summary.get("deviations") or [])
                                             if isinstance(summary.get("deviations"), list)
                                             else int(summary.get("deviations") or 0))})
+
+        fill_log = {}
+        if log_path and os.path.isfile(log_path):
+            fill_log = pptlib.read_json(log_path)
+        # Font measurement and substitution gate: the requested theme faces are
+        # resolved with fontconfig; missing/substituted faces force partial.
+        font_audit = {"font_availability": fill_log.get("font_availability") or {},
+                      "measurements": [], "substituted_families": [], "missing_families": []}
+        for slide_log in fill_log.get("slides") or []:
+            for slot in ("title", "body"):
+                decision = slide_log.get(slot) or {}
+                measurement = decision.get("measurement")
+                if measurement:
+                    font_audit["measurements"].append({
+                        "page": slide_log.get("page"), "slot": slot,
+                        "font_family": measurement.get("font_family"),
+                        "engine": measurement.get("engine"),
+                        "confidence": measurement.get("confidence"),
+                        "font_substituted": measurement.get("font_substituted"),
+                        "font_missing": measurement.get("font_missing"),
+                        "reason": measurement.get("reason"),
+                    })
+        for role in ("major", "minor"):
+            info = (fill_log.get("font_availability") or {}).get(role)
+            if info:
+                if info.get("substituted") or info.get("exact") is False:
+                    if info.get("requested") not in font_audit["substituted_families"]:
+                        font_audit["substituted_families"].append(info.get("requested"))
+                if not info.get("available") or info.get("exact") is None:
+                    if info.get("requested") not in font_audit["missing_families"]:
+                        font_audit["missing_families"].append(info.get("requested"))
+        for measurement in font_audit["measurements"]:
+            if measurement.get("font_substituted") and measurement.get("font_family") not in font_audit["substituted_families"]:
+                font_audit["substituted_families"].append(measurement.get("font_family"))
+            if measurement.get("font_missing") and measurement.get("font_family") not in font_audit["missing_families"]:
+                font_audit["missing_families"].append(measurement.get("font_family"))
+        available_engines = sorted({item.get("engine") for item in font_audit["measurements"] if item.get("engine")})
+        font_audit["engines"] = available_engines
+        font_audit["metrics_engine"] = "freetype_advance" if available_engines and all(
+            engine in ("freetype_advance", "freetype_advance_fallback_font")
+            for engine in available_engines) else "em_estimate_or_mixed"
+        font_audit["ok"] = not font_audit["substituted_families"] and not font_audit["missing_families"] \
+            and font_audit["metrics_engine"] == "freetype_advance"
+        result["font_audit"] = font_audit
+        _write(os.path.join(work_dir, "font_audit.json"), font_audit)
+        if not font_audit["ok"]:
+            reason_bits = []
+            if font_audit["substituted_families"]:
+                reason_bits.append("requested faces substituted: " + ", ".join(
+                    str(item) for item in font_audit["substituted_families"]))
+            if font_audit["missing_families"]:
+                reason_bits.append("font unavailable: " + ", ".join(
+                    str(item) for item in font_audit["missing_families"]))
+            if font_audit["metrics_engine"] != "freetype_advance":
+                reason_bits.append(f"measurement engine={font_audit['metrics_engine']}")
+            detail = "; ".join(reason_bits) or "font substitution or font metric fallback observed"
+            add_failure("font_substitution", detail, level="degraded")
+            result["limits"].append(f"font substitution/metric fallback: {detail}")
+
+        for media in fill_log.get("invalid_media") or []:
+            check_name = "invalid_image_source" if media.get("kind") == "invalid_image" else "missing_image_source"
+            detail = f"page {media.get('page')} {media.get('kind')}: {media.get('detail')}"
+            add_failure(check_name, detail, level="blocking")
+            result["limits"].append(detail)
 
         check = batch_check.check(work_deck, plan_path, map_path, log_path)
         _write(check_path, check)
@@ -449,12 +562,14 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             "placeholder_audit": {
                 "summary": (ooxml.get("placeholder_audit") or {}).get("summary"),
                 "warnings": (ooxml.get("placeholder_audit") or {}).get("warnings"),
-                "effect": "diagnostic_only",
+                "effect": "blocking",
+                "diagnostic_only": False,
             },
             "theme_font_audit": {
                 "summary": (ooxml.get("theme_font_audit") or {}).get("summary"),
                 "warnings": (ooxml.get("theme_font_audit") or {}).get("warnings"),
-                "effect": "diagnostic_only",
+                "effect": "blocking",
+                "diagnostic_only": False,
             },
             "table_audit": {
                 "summary": (ooxml.get("table_audit") or {}).get("summary"),
@@ -469,7 +584,23 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             result["failures"].append({"check": "ooxml_chain", "level": "blocking",
                                        "detail": f"{ooxml['passed_checks']}/{ooxml['total_checks']} inheritance "
                                                  f"checks passed; see {os.path.basename(ooxml_path)}"})
-        stage("ooxml_verify", {"passed": ooxml["passed_checks"], "total": ooxml["total_checks"]})
+        placeholder_warnings = (ooxml.get("placeholder_audit") or {}).get("warnings") or []
+        theme_warnings = (ooxml.get("theme_font_audit") or {}).get("warnings") or []
+        if placeholder_warnings:
+            detail = (f"{len(placeholder_warnings)} placeholder/master/layout inheritance warning(s): "
+                      + "; ".join(f"page {item.get('page')} {item.get('check')}"
+                                  for item in placeholder_warnings[:5]))
+            add_failure("placeholder_audit", detail, level="blocking")
+            result["limits"].append(detail)
+        if theme_warnings:
+            detail = (f"{len(theme_warnings)} theme-font warning(s): "
+                      + "; ".join(f"page {item.get('page')} {item.get('check')}"
+                                  for item in theme_warnings[:5]))
+            add_failure("theme_font_audit", detail, level="blocking")
+            result["limits"].append(detail)
+        stage("ooxml_verify", {"passed": ooxml["passed_checks"], "total": ooxml["total_checks"],
+                               "placeholder_warnings": len(placeholder_warnings),
+                               "theme_font_warnings": len(theme_warnings)})
 
         content = content_map.build(work_deck, plan_path)
         _write(content_path, content)
@@ -550,6 +681,22 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                                            else "unmeasured"))
         result["pptx_slide_count"] = diff.get("slide_count")
         result["page_count_match"] = diff.get("page_count_match")
+        geometry = diff.get("geometry_audit") or {}
+        geometry_status = geometry.get("status") or "unknown"
+        geometry_reason = geometry.get("reason")
+        if not geometry_reason and diff.get("status") != "measured":
+            geometry_reason = "converter unavailable or export failed: " + str(diff.get("reason") or diff.get("status"))
+        result["geometry_audit"] = {
+            "status": geometry_status,
+            "ok": geometry.get("ok"),
+            "engine": geometry.get("engine"),
+            "violations_count": len(geometry.get("violations") or []),
+            "missing_words_pages": geometry.get("missing_words_pages") or [],
+            "scope": geometry.get("scope") or "bbox geometry is measured on the exported PDF only; "
+                                                "PowerPoint visual equivalence is not proven",
+            "powerpoint_visual_equivalence": "not_proven",
+            "reason": geometry_reason,
+        }
         result["render"] = {
             "status": diff.get("status"),
             "ok": diff.get("ok"),
@@ -561,17 +708,25 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             "png_engine": (diff.get("png_render") or {}).get("engine"),
             "png_pages": len(diff.get("png_pages") or []),
             "visual_check": (diff.get("visual_check") or {}).get("all_pass"),
+            "geometry_status": geometry_status,
+            "geometry_ok": geometry.get("ok"),
+            "geometry_violations": len(geometry.get("violations") or []),
+            "missing_words_pages": geometry.get("missing_words_pages") or [],
+            "powerpoint_visual_equivalence": "not_proven",
             "checklist_path": diff.get("render_checklist_path"),
             "pdf_validation_attempts": diff.get("pdf_validation_attempts"),
             "measurement_attempts": diff.get("measurement_attempts"),
             "measurement_retries": diff.get("measurement_retries") or [],
         }
         if diff.get("status") == "unknown":
-            result["uncertainties"].append(f"export comparison unknown: {diff.get('reason')}")
+            reason = diff.get("reason") or "no converter or text reader available"
+            result["uncertainties"].append(f"export comparison unknown: {reason}")
+            add_failure("render_unmeasured", f"export comparison unknown: {reason}", level="degraded")
+            result["limits"].append(f"render unmeasured: {reason}")
         if diff.get("status") == "failed":
-            result["failures"].append({
-                "check": "render_unmeasured", "level": "blocking",
-                "detail": diff.get("reason") or "PDF export could not be read after retries"})
+            reason = diff.get("reason") or "PDF export could not be read after retries"
+            add_failure("render_unmeasured", reason, level="blocking")
+            result["limits"].append(f"render failed: {reason}")
         if diff.get("page_count_match") is False:
             add_failure("page_count_mismatch",
                         f"deck.pdf has {diff.get('pdf_page_count')} pages but presentation.pptx "
@@ -581,30 +736,62 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                 add_failure("page_count_target_mismatch",
                             f"target is {result['slide_count_target']} pages; the final PDF has "
                             f"{result['page_count']} pages; status cannot be pass")
-                if not result["limits"]:
+                if not any("target" in item and "final PDF" in item for item in result["limits"]):
                     result["limits"].append(
                         f"target {result['slide_count_target']} pages, final PDF "
                         f"{result['page_count']} pages")
         if diff.get("text_drift_pages"):
-            result["failures"].append({"check": "render_text_drift", "level": "blocking",
-                                       "detail": f"pages {diff['text_drift_pages']} lost text in the PDF export"})
+            add_failure("render_text_drift",
+                        f"pages {diff['text_drift_pages']} lost text in the PDF export", level="blocking")
         if diff.get("visual_check") and not diff["visual_check"].get("all_pass"):
-            result["failures"].append({"check": "render_visual_check", "level": "blocking",
-                                       "detail": "at least one rendered page failed the PNG checklist; "
-                                                 f"see {os.path.basename(diff.get('render_checklist_path') or '')}"})
+            add_failure("render_visual_check",
+                        "at least one rendered page failed the PNG/bbox checklist; "
+                        f"see {os.path.basename(diff.get('render_checklist_path') or '')}",
+                        level="blocking")
+        if diff.get("status") == "measured" and geometry_status != "measured":
+            detail = geometry.get("reason") or "PyMuPDF geometry unavailable"
+            detail = "exported PDF bbox geometry was not measured: " + str(detail)
+            add_failure("geometry_unmeasured", detail, level="degraded")
+            result["limits"].append(detail)
+        elif diff.get("status") == "measured" and geometry_status == "measured" and geometry.get("ok") is not True:
+            violation_rows = geometry.get("violations") or []
+            types = sorted({item.get("type") for item in violation_rows})
+            detail = (f"{len(violation_rows)} PDF bbox/word violation(s) across pages: {types[:8]}; "
+                      f"missing-word pages={geometry.get('missing_words_pages') or []}")
+            add_failure("render_geometry_violation", detail, level="blocking")
+            if geometry.get("missing_words_pages"):
+                add_failure("render_words_dropped",
+                            f"words missing from exported PDF pages: {geometry.get('missing_words_pages')}",
+                            level="blocking")
         if diff.get("title_wrap") is not None:
             result["title_wrap"] = diff["title_wrap"]
             if not diff["title_wrap"].get("ok", True):
-                result["failures"].append({
-                    "check": "title_break", "level": "blocking",
-                    "detail": f"title drawn as {diff['title_wrap'].get('lines')} breaks a word or does not "
-                              f"match the PDF: {diff['title_wrap'].get('problems')}"})
+                add_failure("title_break",
+                            f"title drawn as {diff['title_wrap'].get('lines')} breaks a word or does not "
+                            f"match the PDF: {diff['title_wrap'].get('problems')}", level="blocking")
         stage("render_diff", {"status": diff.get("status"), "ok": diff.get("ok"),
-                             "png_pages": len(diff.get("png_pages") or [])})
+                             "png_pages": len(diff.get("png_pages") or []),
+                             "geometry_status": geometry_status,
+                             "geometry_ok": geometry.get("ok")})
 
         failures = [item for item in check["deviations"] if item["level"] == "blocking"]
         result["failures"].extend(failures)
-        if summary.get("deviations") and summary.get("log_path"):
+        if fill_log:
+            for entry in fill_log.get("fallbacks") or []:
+                detail = f"page {entry.get('page')} slot {entry.get('slot')}: {entry.get('detail')}"
+                if detail not in result["uncertainties"]:
+                    result["uncertainties"].append(detail)
+                if detail not in result["limits"]:
+                    result["limits"].append(detail)
+                if entry.get("kind") == "missing_placeholder":
+                    add_failure("placeholder_missing", detail, level="degraded")
+                elif entry.get("kind") == "layout_name_mismatch":
+                    add_failure("layout_name_mismatch", detail, level="degraded")
+                elif entry.get("kind") == "invalid_image":
+                    add_failure("invalid_image_source", detail, level="blocking")
+                elif entry.get("kind") == "missing_image":
+                    add_failure("missing_image_source", detail, level="blocking")
+        if summary.get("deviations") and summary.get("log_path") and not fill_log:
             result["uncertainties"].extend(
                 f"page {item['page']} slot {item['slot']}: {item['detail']}" for item in
                 [{"page": entry["page"], "slot": entry["slot"], "detail": entry["detail"]}
@@ -627,6 +814,10 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                     "states": gain["states"],
                     "checks": gain["checks"],
                     "five_dimensions": gain.get("five_dimensions"),
+                    "mode": gain.get("mode", "non-agent"),
+                    "agent_gain_status": gain.get("agent_gain_status", "non-agent"),
+                    "usage_gain": gain.get("usage_gain", 0),
+                    "usage_gain_reason": gain.get("usage_gain_reason"),
                 }
                 stage("baseline_compare", {"report": os.path.basename(gain_path)})
             except Exception as exc:
@@ -661,6 +852,9 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                 "warnings": page["warnings"],
                 "render": render_page.get("status", "not_checked"),
                 "render_text_coverage": render_page.get("text_coverage"),
+                "render_geometry_ok": render_page.get("geometry_ok"),
+                "render_bbox_violations": render_page.get("geometry_violations") or [],
+                "render_missing_words": render_page.get("missing_words") or [],
                 "deviation_path": deviation_path,
                 "inheritance_pass": (dev_page.get("inheritance_chain") or {}).get("pass"),
                 "geometry_pass": (dev_page.get("geometry_audit") or {}).get("pass"),
@@ -699,7 +893,9 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         adaptation_summary = adaptation["summary"]
         result["adaptation_evidence"] = {
             "path": adaptation_path,
-            "effect": "diagnostic_only",
+            "effect": "blocking_or_partial",
+            "gate_effect": "placeholder/master/layout and run-font mismatches block all_pass; "
+                           "font substitution/missing face forces partial",
             "placeholder_master": adaptation_summary["placeholder_master"],
             "theme_fonts": adaptation_summary["theme_fonts"],
             "tables": adaptation_summary["tables"],
@@ -734,22 +930,49 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                       or (result.get("page_count") is not None
                           and result.get("page_count") == result.get("slide_count_target")))
         result["page_count_target_met"] = target_met
-        ok = ((not result["failures"]) and check["summary"]["ok"] and ooxml["all_pass"]
-              and target_met)
-        result["all_pass"] = bool(ok and diff.get("ok") is not False)
-        if not ok:
+        blocking_failures = [item for item in result["failures"]
+                             if item.get("level", "blocking") in ("blocking", "", None)]
+        degraded_failures = [item for item in result["failures"]
+                             if item.get("level") not in ("blocking", "", None)]
+        result["blocking_failure_count"] = len(blocking_failures)
+        result["degraded_failure_count"] = len(degraded_failures)
+        hard_ok = (not blocking_failures) and check["summary"]["ok"] and ooxml["all_pass"] and target_met
+        render_measured = diff.get("status") == "measured"
+        geometry_measured_ok = (geometry_status == "measured" and geometry.get("ok") is True)
+        soft_reasons = []
+        if degraded_failures:
+            soft_reasons.append("degraded_failures")
+        if result.get("limits"):
+            soft_reasons.append("limits")
+        if result.get("uncertainties"):
+            soft_reasons.append("uncertainties")
+        if fill_log.get("fallbacks"):
+            soft_reasons.append("fill_fallbacks")
+        if not render_measured:
+            soft_reasons.append(f"render={diff.get('status')}")
+        if not geometry_measured_ok:
+            soft_reasons.append(f"geometry={geometry_status}")
+        if diff.get("ok") is not True:
+            soft_reasons.append("render_not_ok")
+        if not hard_ok:
             result["status"] = "fail"
-        elif summary.get("deviations") or diff.get("status") != "measured":
+        elif soft_reasons:
             result["status"] = "partial"
         else:
-            # v0.11.10 semantics: the task statement and output_contract only
-            # require an honest string status, so keep the frozen pass label.
             result["status"] = "pass"
+        result["all_pass"] = result["status"] == "pass"
+        result["status_reasons"] = {
+            "hard_ok": bool(hard_ok),
+            "soft_reasons": soft_reasons,
+            "blocking_failures": [item.get("check") for item in blocking_failures],
+            "degraded_failures": [item.get("check") for item in degraded_failures],
+        }
         result["overflow_policy"] = {
             "silent_compression": False,
-            "rule": "fit_text chooses a size from a documented ladder and records the size; if the chosen "
-                    "size still does not fit, batch_check raises a blocking overflow and the page is not "
-                    "accepted. No text is clipped or shrunk without a record.",
+            "rule": "fit_text chooses a size from a documented ladder using real font advance/bbox metrics "
+                    "when the requested face resolves, records the size and measurement engine; if the "
+                    "chosen size still does not fit, batch_check raises a blocking overflow and the page "
+                    "is not accepted. Missing/substituted fonts force partial rather than silent pass.",
         }
         result["elapsed_sec"] = round(time.time() - started, 2)
         result["environment"] = {

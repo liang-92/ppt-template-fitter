@@ -60,19 +60,20 @@ def cut_allowed(text, cut, spans):
     return not any(start < cut < end for start, end in spans)
 
 
-def wrap_title(text, width_in, size_pt):
+def wrap_title(text, width_in, size_pt, family=None):
     """Greedy wrap that never cuts inside a protected word.
 
-    The usable width carries a 5 % safety margin: the em model is approximate, and
-    a line that only just fits in the model can still be re-broken by the renderer,
-    which is exactly how '定量表征' became '定量表 / 征'.
+    Width comes from real FreeType advance for the resolved font family; the
+    legacy em model is only used when no font can be resolved. The usable width
+    keeps a 5 % safety margin so a just-fitting line is not re-broken by the
+    renderer.
     """
     usable = max((width_in * 72.0 - 14.4) * 0.95, 12.0)
     spans = protected_spans(text)
     lines, current, consumed = [], "", 0
     for char in text:
         candidate = current + char
-        if not current or pptlib.text_width_em(candidate) * size_pt <= usable:
+        if not current or pptlib.text_width_em(candidate, family=family) * size_pt <= usable:
             current = candidate
             continue
         cut = len(current)
@@ -88,25 +89,27 @@ def wrap_title(text, width_in, size_pt):
     return lines
 
 
-def title_layout(text, width_in, height_in, ladder=None):
+def title_layout(text, width_in, height_in, ladder=None, family=None):
     """Largest title size that keeps the title on one line, else a legal wrap."""
     ladder = ladder or TITLE_LADDER
     usable_height = max(height_in * 72.0 - 7.2, 12.0)
+    factor = pptlib.line_factor_em(family, text=text)
+    ink_factor = pptlib.ink_height_em(family, text=text)
     single = None
     for size in ladder:
-        lines = wrap_title(text, width_in, size)
+        lines = wrap_title(text, width_in, size, family=family)
         if len(lines) == 1:
             single = {"size_pt": size, "lines": lines, "total_lines": 1}
             break
     if single is None:
         for size in ladder:
-            lines = wrap_title(text, width_in, size)
-            if len(lines) <= max(2, int(usable_height // (size * 1.22))):
+            lines = wrap_title(text, width_in, size, family=family)
+            if len(lines) <= max(2, int(usable_height // (size * factor))):
                 single = {"size_pt": size, "lines": lines, "total_lines": len(lines)}
                 break
     if single is None:
         size = ladder[-1]
-        lines = wrap_title(text, width_in, size)
+        lines = wrap_title(text, width_in, size, family=family)
         single = {"size_pt": size, "lines": lines, "total_lines": len(lines)}
     spans = protected_spans(text)
     cuts, offset = [], 0
@@ -118,8 +121,13 @@ def title_layout(text, width_in, height_in, ladder=None):
         "cuts_ok": all(cut_allowed(text, cut, spans) for cut in cuts),
         "guard": [text[start:end] for start, end in spans],
         "box_in": {"width": round(width_in, 3), "height": round(height_in, 3)},
-        "fits": single["total_lines"] * single["size_pt"] * 1.22 <= usable_height + 0.01,
+        "fits": (((single["total_lines"] - 1) * single["size_pt"] * factor
+                  + single["size_pt"] * ink_factor) <= usable_height + 0.01),
         "minimum_pt": ladder[-1],
+        "line_factor": factor,
+        "ink_factor": ink_factor,
+        "measurement": pptlib.font_measurement_metadata(family),
+        "font_family": family,
     })
     return single
 
@@ -147,26 +155,31 @@ def title_lines_valid(original, lines):
             "spans": [[start, end] for start, end in spans]}
 
 
-def choose(texts, width_in, height_in, ladder=None, minimum=MINIMUM_BODY):
+def choose(texts, width_in, height_in, ladder=None, minimum=MINIMUM_BODY, family=None):
     ladder = ladder or DEFAULT_LADDER
-    result = pptlib.fit_size(texts, width_in, height_in, ladder, minimum=minimum)
-    lines = [pptlib.wrap_lines(text, width_in, result["size_pt"]) for text in texts]
+    result = pptlib.fit_size(texts, width_in, height_in, ladder, minimum=minimum, family=family)
+    lines = [pptlib.wrap_lines(text, width_in, result["size_pt"], family=family) for text in texts]
     result.update({
         "lines_per_paragraph": lines,
         "total_lines": int(sum(lines)),
         "box_in": {"width": round(width_in, 3), "height": round(height_in, 3)},
         "ladder": ladder,
         "minimum_pt": minimum,
-        "model": "em-width wrap, 1.22 line factor, 0.35 em bullet gap, 0.2 in internal padding",
+        "font_family": family,
+        "line_factor": pptlib.line_factor_em(family, "".join(str(item) for item in texts)),
+        "ink_factor": pptlib.ink_height_em(family, "".join(str(item) for item in texts)),
+        "model": "real font advance wrap (fallback em model) + real ascent/descent advance + ink bbox + "
+                 "0.35 em bullet gap + 0.2 in internal padding",
     })
     return result
 
 
-def choose_title(text, width_in, height_in, ladder=None):
-    decision = title_layout(text, width_in, height_in, ladder)
+def choose_title(text, width_in, height_in, ladder=None, family=None):
+    decision = title_layout(text, width_in, height_in, ladder, family=family)
     decision["lines_per_paragraph"] = [len(decision["lines"])]
     decision["ladder"] = ladder or TITLE_LADDER
-    decision["model"] = "one line first, else legal wrap at word boundaries; 1.22 line factor"
+    decision["model"] = ("one line first, else legal wrap at word boundaries; real font advance "
+                         "and font bbox line factor (em model only if font unavailable)")
     return decision
 
 

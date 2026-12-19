@@ -309,16 +309,20 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
             height_in = float(shape.height or 0) / pptlib.EMU_PER_INCH
             size_pt = max([run.font.size.pt for paragraph in shape.text_frame.paragraphs
                            for run in paragraph.runs if run.font.size] or [18])
-            needed = pptlib.block_height_in(paragraphs, width_in, size_pt)
+            font_family = next((run.font.name for paragraph in shape.text_frame.paragraphs
+                                for run in paragraph.runs if run.font.name), None)
+            needed = pptlib.block_height_in(paragraphs, width_in, size_pt, family=font_family)
             would_overflow = needed > height_in * 1.02
             overflow_audits.append({
                 "shape": shape.name,
                 "size_pt": round(float(size_pt), 2),
+                "font_family": font_family,
+                "measurement": pptlib.font_measurement_metadata(font_family),
                 "box_in": {"width": round(width_in, 3), "height": round(height_in, 3)},
                 "needed_in": round(needed, 3),
                 "fill_ratio": round(needed / height_in, 3) if height_in else None,
                 "would_overflow": bool(would_overflow),
-                "rule": "estimated block height > box height * 1.02",
+                "rule": "estimated block height (real font advance/bbox when resolvable) > box height * 1.02",
             })
             if would_overflow:
                 record["deviations"].append({

@@ -332,12 +332,17 @@ def five_dimensions(baseline, template_base, skill, baseline_rows, template_rows
          "delta_vs_template": round(skill_rate - template_rate, 4),
          "evidence": "same page plan, same batch_check; page_exists/layout/title/no-blocking/page-number/figure"},
         {"id": "usage_gain", "label": "使用增益", "weight": 25,
-         "metric": "layout match rate (name + content placement)",
+         "metric": "script baseline layout-match proxy only (not an Agent arm)",
          "baseline_stock": baseline["layout_match_rate"],
          "baseline_template": template_base["layout_match_rate"],
          "skill": skill["layout_match_rate"],
          "delta_vs_template": round(skill["layout_match_rate"] - template_base["layout_match_rate"], 4),
-         "evidence": "template-aware baseline uses one fixed body layout; the skill probes role layouts"},
+         "agent_gain": 0,
+         "agent_gain_status": "non-agent",
+         "agent_gain_reason": "no real dual-agent arm (same model, same permissions) exists locally; "
+                              "script baselines are not an Agent arm and are never reported as Agent gain",
+         "evidence": "script baseline comparison only; template-aware baseline uses one fixed body layout, "
+                     "the skill probes role layouts. Agent usage gain is explicitly 0/non-agent."},
         {"id": "innovation", "label": "创新", "weight": 15,
          "metric": "native OOXML inheritance checks passed",
          "baseline_stock": 0.0, "baseline_template": 0.0, "skill": ooxml["ratio"],
@@ -372,7 +377,8 @@ def five_dimensions(baseline, template_base, skill, baseline_rows, template_rows
         "weights": {"actual_effect": 40, "usage_gain": 25, "innovation": 15,
                     "reliability": 10, "ecosystem": 10},
         "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same "
-                "page plan, not on a different deck length.",
+                "page plan, not on a different deck length. usage_gain script proxy is NOT an Agent arm gain; "
+                "agent_gain is 0 with status non-agent.",
     }
 
 
@@ -573,6 +579,15 @@ def run(template, paper_path, workdir, out_path, render=True):
 
     report = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "mode": "non-agent",
+        "agent_gain_status": "non-agent",
+        "usage_gain": 0,
+        "usage_gain_unit": "agent_gain_points",
+        "usage_gain_reason": "local script baselines only; no real dual-agent arm (same model and "
+                             "permissions) was run, so Agent usage gain is 0/non-agent",
+        "script_baseline_notice": "baseline_stock and baseline_template are deterministic scripts, not "
+                                  "Agent arms; their deltas are proxy metrics only and must not be read as "
+                                  "Agent usage gain",
         "template": os.path.abspath(template),
         "paper": os.path.abspath(paper_path),
         "workdir": os.path.abspath(workdir),
@@ -593,6 +608,10 @@ def run(template, paper_path, workdir, out_path, render=True):
                                 "page; it is a measurable proxy, not measured human edit time",
             "why_two_baselines": "a stock-template baseline scores 0.00 on layout match by construction, so a "
                                  "template-aware baseline is reported next to it and the gain is quoted against both",
+            "agent_gain": "NON-AGENT: no real dual-agent arm was run. baseline_stock and baseline_template "
+                          "are scripts, not Agent arms. usage_gain is reported as 0 in the local scoring; "
+                          "two-arm raw outputs, logs, timing and rework pages can only be recorded when a "
+                          "real same-model/same-permission environment exists.",
             "page_count_fix": "earlier rounds compared a five-slide baseline against an eight-slide skill on a "
                               "48-cell table; the three missing pages were counted as failures, so part of the "
                               "gap was page count. Both baselines now follow the same plan and the table is "

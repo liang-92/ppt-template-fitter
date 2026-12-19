@@ -41,6 +41,55 @@ def build_figure(path):
     return path
 
 
+def choose_installed_font():
+    """Pick an exact installed family so examples do not silently substitute Calibri."""
+    import shutil
+    import subprocess
+    if not shutil.which("fc-match"):
+        return "Arial"
+    for candidate in ("Liberation Sans", "Noto Sans CJK SC", "DejaVu Sans", "Arial"):
+        try:
+            completed = subprocess.run(
+                ["fc-match", "-f", "%{family}", candidate],
+                capture_output=True, text=True, timeout=5, check=False)
+            names = [item.strip().lower() for item in (completed.stdout or "").split(",") if item.strip()]
+            if candidate.lower() in names:
+                return candidate
+        except Exception:
+            continue
+    return "Arial"
+
+
+def rewrite_theme_fonts(path, family=None):
+    """Rewrite theme latin/ea/cs faces to an installed family (text zip, valid OPC)."""
+    import shutil
+    import tempfile
+    import zipfile
+    from lxml import etree
+    family = family or choose_installed_font()
+    ns = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    temp_path = path + ".tmp-theme"
+    with zipfile.ZipFile(path, "r") as source, zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            data = source.read(item.filename)
+            if item.filename.startswith("ppt/theme/") and item.filename.endswith(".xml"):
+                try:
+                    root = etree.fromstring(data)
+                    changed = False
+                    for tag in ("latin", "ea", "cs"):
+                        for node in root.findall(f".//{{{ns}}}{tag}"):
+                            if node.get("typeface") is not None and node.get("typeface") != "":
+                                node.set("typeface", family)
+                                changed = True
+                    if changed:
+                        data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+                except Exception:
+                    pass
+            target.writestr(item, data)
+    os.replace(temp_path, path)
+    return path
+
+
 def build_template(path):
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -50,8 +99,8 @@ def build_template(path):
             layout.name = "封面"
         elif layout.name == "Title and Content":
             layout.name = "正文页"
-    # theme fonts are read from theme1.xml; leave the default Calibri/Latin pair
     prs.save(path)
+    rewrite_theme_fonts(path)
     return path
 
 

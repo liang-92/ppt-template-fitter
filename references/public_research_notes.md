@@ -26,7 +26,22 @@
 
 ## 本包第三轮据此新增的结构性能力
 
-1. `ooxml_verify.py` 增加只读诊断：逐页记录占位符 idx/类型、slide→layout 按 idx 匹配、layout→master 按归一化类型匹配、是否由 layout 继承几何；同时核对实际 run 字体是否都在主题 major/minor × latin/ea/cs 声明集合内。两者写入 `ooxml_chain.json` 的 `placeholder_audit` 与 `theme_font_audit`，只报 warning，不参与 `all_pass` 或状态判定。
+1. `ooxml_verify.py` 增加只读诊断：逐页记录占位符 idx/类型、slide→layout 按 idx 匹配、layout→master 按归一化类型匹配、是否由 layout 继承几何；同时核对实际 run 字体是否都在主题 major/minor × latin/ea/cs 声明集合内。两者写入 `ooxml_chain.json` 的 `placeholder_audit` 与 `theme_font_audit`。（第三轮当时只报 warning；自 v0.11.17 起这些 warning 已升级为 blocking failure，见下方“v0.11.17 对照与不足”。）
 2. `fill_slots.py` 记录每页标题/正文字号阶梯的请求字号、实际选用字号、下降档数与压缩比；`batch_check.py` 在原有阻塞判定之外保留逐形状溢出估算；`deviation_report.py` 与 `run_pipeline.py` 汇总为 `overflow_compression.json` 和 `result.json.pages[].overflow_compression`，纯证据，不新增降级门禁。
 3. `run_pipeline.py` 输出目录卫生扩展为：除 `presentation.pptx` 与契约元数据 `result.json` 外的任意普通文件都移入 `work_dir/quarantine/` 并记录，避免评分方误取旧稿或中间件；同时保持原子文件集合校验。
 4. 坏输入（缺路径、非法 contract JSON）也写 `status="failed"` 的 `result.json`（含 `evidence`、`notes` 与 `bad_input` 失败行），CLI 仍返回 2。
+
+## v0.11.17 补充对照（2026-12-19，仅结构观察）
+
+本轮通过 GitHub 仓库检索补充查看通用模板填装/论文转演示项目的目录结构与验证入口；以下均为公开 README/目录信息，只学结构与验证思路，不复制代码、提示词或文案，不引用任何仓库自述分数。
+
+| 公开项目 | 链接 | 结构与验证入口（公开观察） | 本包不足与可借鉴处（不复制） |
+| --- | --- | --- | --- |
+| GordenSun/GordenPPTSkill | https://github.com/GordenSun/GordenPPTSkill | 模板目录 + `edits.json` 编辑清单 + `build_pptx.py` 非破坏式写文本，另提供 `render_slides.py` 预览和 manifest/版本清单；字体用 fontconfig alias 说明处理。 | 它把“模板内容编辑”与“渲染预览”分成清晰两段，并有逐文件 manifest；本包缺少逐模板的编辑模式与单独的纯预览入口，只适合整篇论文自动生成流程，且模板覆盖面窄。 |
+| zouchenzhen/thesis-defense-pptx-skill | https://github.com/zouchenzhen/thesis-defense-pptx-skill | 从论文 PDF/LaTeX 与指定模板生成可编辑答辩 PPTX；示例脚本会 dump 结构、扫描旧模板残留词；验证依赖 PowerPoint COM 导出逐页 PNG、总览图和文字溢出检查。 | 该项目的验证入口更接近真实 PowerPoint 视图；本包仅在 Linux 用 LibreOffice/PyMuPDF 做几何与文本审计，明确不能证明 PowerPoint 逐页视觉一致，也没有旧模板残留词扫描。 |
+| ferdinandobons/brand-docs | https://github.com/ferdinandobons/brand-docs | 先把现有 Office 模板抽取为 Brand Profile，生成时只允许使用 profile 中真实存在的样式/字体/版式，`verify` 拒绝引用模板中不存在对象的 profile，并做视觉 QA。 | 本包已有模板映射与 OOXML 审计，但缺少独立的“profile 自校验入口”和对未声明品牌元素的结构化拒绝；后续可借鉴其先验证配置再生成的分层，而非复制实现。 |
+| jeonghun-app/pptx-deck-skill | https://github.com/jeonghun-app/pptx-deck-skill | 品牌 profile + PLAN→BUILD→QA；文本按实际渲染字体度量，渲染成 contact sheet 做检查，另有 deck-wide layout audit 看对齐、间距、对比度与可编辑性。 | 本包 v0.11.17 已改为真实系统字体 advance/bbox 度量，但仍缺独立 contact sheet 与全册对齐/间距/对比度审计；在无渲染器时只能标 unknown/partial。 |
+| INK-Q/paper-seminar-deck | https://github.com/INK-Q/paper-seminar-deck | 提供 `deck_engine.py`（builtin/custom_pptx，含 `--inspect-template`）、`lint_deck.py`、`render.sh`；质检含版面越界、行尾孤字、缩写首次定义、标点等文字项，并输出 PPTX/PDF/逐页预览。 | 本包的几何/丢词检查较细，但没有“行尾孤字、缩写首次定义”等语言排版 lint，也缺少用户可单独运行的渲染脚本；这是本包的体验短板。 |
+| kwlo/python-pptx-templater | https://github.com/kwlo/python-pptx-templater | 通过 Jinja2 数据和预定义 layout 生成 PPTX，结构简单、面向版式模板渲染。 | 其模板-数据分层清楚，但公开说明中没有失败契约或逐页渲染门禁；本包保留更严格的失败与几何门禁，同时应避免把可复用的模板数据层与流水线耦合过深。 |
+
+补充结论：同题公开项目普遍把“模板读取/配置校验”“生成”“渲染后检查”拆成独立入口；本包目前以一个主流水线覆盖全流程，在集成度上更强，但独立预览、独立版式审计、真实 PowerPoint 渲染验证与文本排版 lint 仍是明确缺口。上述缺口须在报告中如实列为外部未验证或后续改进项，不能以本包脚本通过替代真实 PowerPoint 目视验收。

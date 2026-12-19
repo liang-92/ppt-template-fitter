@@ -1,6 +1,6 @@
 # 示例
 
-当前包版本 v0.11.16。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
+当前包版本 v0.11.17。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
 
 ## 为什么模板和配图不在包里
 
@@ -16,7 +16,7 @@ python examples/build_example_template.py --out-dir <outside-dir>
 
 | 文件 | 说明 |
 | --- | --- |
-| `<outside-dir>/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 均为 `Calibri` |
+| `<outside-dir>/template_example.pptx` | 16:9（13.333 × 7.5 in），python-pptx 自带模板，11 个版式；`Title Slide` 改名为 `封面`、`Title and Content` 改名为 `正文页`；主题字体 major/minor 改写为系统已精确安装的 Liberation Sans/Noto Sans CJK（`build_example_template.py` 自动探测，避免 Linux 下默认 Calibri 被替换而误降 partial） |
 | `<outside-dir>/figure_example.png` | matplotlib 生成的示例图（2.5 : 1），供图片页使用 |
 
 ## 跑示例（原命令）

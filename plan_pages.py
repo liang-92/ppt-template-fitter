@@ -232,6 +232,70 @@ def resize(pages, target, max_bullets=MAX_BULLETS):
     return pages, adjustments, len(pages) == target
 
 
+
+def collect_template_gaps(pages, map_data):
+    """Separate missing target layouts from layouts that lack a target placeholder.
+
+    A missing layout means a page cannot even inherit a title placeholder (the
+    template has no usable layout). A missing placeholder means the layout
+    exists and can be inherited, but a role-specific slot (subtitle, body,
+    picture) is absent and a fallback box would be needed. Both are explicit
+    gate inputs; neither is allowed to disappear into a silent pass.
+    """
+    layouts = {entry.get("index"): entry for entry in (map_data.get("layouts") or [])}
+    missing_layouts, placeholder_gaps = [], []
+    seen_layouts, seen_gaps = set(), set()
+
+    def add_layout(role, page, reason, layout_index=None):
+        key = (role, reason)
+        if key in seen_layouts:
+            return
+        seen_layouts.add(key)
+        missing_layouts.append({"role": role, "page": page, "layout_index": layout_index,
+                                "reason": reason})
+
+    def add_gap(role, page, slot, layout_index, layout_name, detail):
+        key = (role, slot)
+        if key in seen_gaps:
+            return
+        seen_gaps.add(key)
+        placeholder_gaps.append({"role": role, "page": page, "slot": slot,
+                                 "layout_index": layout_index, "layout_name": layout_name,
+                                 "detail": detail})
+
+    for page in pages:
+        role = page.get("role")
+        index = page.get("layout_index")
+        layout = layouts.get(index)
+        if index is None or layout is None:
+            add_layout(role or "unknown", page.get("page"),
+                       "no layout available for this page role", index)
+            continue
+        if not layout.get("title_placeholder"):
+            add_layout(role or "unknown", page.get("page"),
+                       f"chosen layout '{layout.get('name')}' has no title placeholder", index)
+            continue
+        placeholders = layout.get("placeholders") or []
+        types = set(layout.get("types") or [])
+        has_subtitle = any("SUBTITLE" in kind for kind in types)
+        has_body = any(item.get("is_body") for item in placeholders) or bool(
+            types.intersection({"BODY", "OBJECT"}))
+        has_picture = bool(layout.get("picture_placeholder"))
+        has_table = any(item.get("is_table") for item in placeholders) or has_body
+        if role == "cover" and page.get("subtitle") and not has_subtitle:
+            add_gap(role, page.get("page"), "subtitle", index, layout.get("name"),
+                    "cover layout has no subtitle placeholder; subtitle cannot be inherited")
+        if role in ("outline", "content", "conclusion") and page.get("bullets") and not has_body:
+            add_gap(role, page.get("page"), "body", index, layout.get("name"),
+                    "layout has no body/content placeholder; body needs a fallback text box")
+        if role == "picture" and page.get("figure") and not has_picture:
+            add_gap(role, page.get("page"), "picture", index, layout.get("name"),
+                    "layout has no picture placeholder; image needs a fallback box")
+        if role == "table" and page.get("table") and not has_table:
+            add_gap(role, page.get("page"), "table", index, layout.get("name"),
+                    "layout has no table or body placeholder; table needs a fallback box")
+    return {"missing_layouts": missing_layouts, "placeholder_gaps": placeholder_gaps}
+
 def build_plan(paper, map_data, slide_count=None):
     empty_code, empty_detail = pptlib.empty_paper_reason(paper)
     if empty_code:
@@ -247,6 +311,7 @@ def build_plan(paper, map_data, slide_count=None):
             "slide_count_feasible": False,
             "slide_count_adjustments": [],
             "empty_paper": {"check": empty_code, "detail": empty_detail},
+            "template_gaps": {"missing_layouts": [], "placeholder_gaps": []},
             "stats": {
                 "pages": 0,
                 "sections": len(paper.get("sections") or []),
@@ -380,11 +445,13 @@ def build_plan(paper, map_data, slide_count=None):
         summary_pages, adjustments, feasible = resize(pages, int(slide_count))
         pages = summary_pages
 
+    gaps = collect_template_gaps(pages, map_data)
     return {
         "paper": paper["path"],
         "template": map_data["template"],
         "title": paper["title"],
         "pages": pages,
+        "template_gaps": gaps,
         "slide_count_target": int(slide_count) if slide_count else None,
         "slide_count_actual": len(pages),
         "slide_count_source": "case (fixed by the case definition)" if slide_count

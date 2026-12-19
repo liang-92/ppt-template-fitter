@@ -212,7 +212,8 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
             frame = title_shape.text_frame
             decision = fill_slots.fit_text.choose_title(
                 signature["title"], pptlib.inches(title_shape.width) or 11.0,
-                pptlib.inches(title_shape.height) or 1.0)
+                pptlib.inches(title_shape.height) or 1.0,
+                family=theme["major"]["latin"])
             fill_slots.write_title_lines(frame, decision["lines"], theme["major"], decision["size_pt"])
 
         if signature["body"]:
@@ -225,7 +226,8 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
             paragraphs = [text for block in signature["body"] for _, text in block]
             decision = fill_slots.fit_text.choose(
                 paragraphs, pptlib.inches(body_shape.width) or 11.8,
-                pptlib.inches(body_shape.height) or 5.2)
+                pptlib.inches(body_shape.height) or 5.2,
+                family=theme["minor"]["latin"])
             frame = body_shape.text_frame
             frame.word_wrap = True
             frame.text = ""

@@ -83,6 +83,9 @@ def build_minimal_template(path):
             layout_ids.remove(child)
             master.part.drop_rel(rel_id)
     prs.save(path)
+    sys.path.insert(0, os.path.join(PACKAGE, "examples"))
+    import build_example_template
+    build_example_template.rewrite_theme_fonts(path)
     return path
 
 
@@ -524,9 +527,11 @@ def main(argv=None):
                                  os.path.join(assets, "figure_example.png"))
     adapted = run_case(os.path.join(workdir, "case_04_adapt_deck"), normal_template, None,
                        args.repeat,
-                       {"status": "pass", "pages_exact": 8, "content_preserved": True,
+                       {"status": "partial", "failure_check": "font_substitution",
+                        "pages_exact": 8, "content_preserved": True,
                         "layout_changes_min": 6, "placement_clean": True,
-                        "note": "给定一份 8 页错版式 deck：改版式不改内容，逐页内容签名必须一致"},
+                        "note": "给定一份 8 页错版式默认字体 deck：改版式不改内容，逐页内容签名必须一致；"
+                                "默认主题字体在本机缺失须显式 partial 并记 font_substitution"},
                        adapt_source=starter)
     cases.append(dict(adapted, case_id="case_04_adapt_deck"))
 
@@ -686,7 +691,7 @@ def main(argv=None):
         "theme_font_summary": tf_summary,
         "overflow_pages": len(overflow_pages),
         "overflow_summary": overflow_report.get("summary"),
-        "effect": "diagnostic_only; none of these counts feeds the status gate",
+        "effect": "overflow evidence remains diagnostic; placeholder/master inheritance and theme-font audits are blocking gates, font substitution forces partial",
     }
     summary["ok"] = summary["ok"] and diagnostic_ok
 
@@ -923,8 +928,9 @@ def main(argv=None):
             and boundary_rows["prefilled_slides"]["template_slides_removed"] == 2
             and boundary_rows["prefilled_slides"]["output_hygiene_clean"] is True),
         "missing_font": bool(
-            boundary_rows["missing_font"]["status"] == "pass"
+            boundary_rows["missing_font"]["status"] == "partial"
             and boundary_rows["missing_font"]["pages"] == 8
+            and "font_substitution" in (boundary_rows["missing_font"].get("failures") or [])
             and boundary_rows["missing_font"]["font_substitution_status"]
             in ("substitution_or_fallback_observed", "not_measured")),
         "long_title": bool(
@@ -946,8 +952,8 @@ def main(argv=None):
         "rows": boundary_rows,
         "probe_variants_ok": probe_payload.get("ok"),
         "definition": "all_renamed + duplicate/empty/minimal-template/prefilled/missing-font/long-title/"
-                      "table+notes/corrupt-PDF boundary checks; the six pipeline boundary decks must "
-                      "stay status=pass with diagnostic evidence only",
+                      "table+notes/corrupt-PDF boundary checks; normal boundary decks keep status=pass, "
+                      "while missing/substituted font must force partial and corrupt PDF must fail honestly",
     }
     summary["ok"] = summary["ok"] and boundary_ok
 

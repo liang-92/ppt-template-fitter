@@ -1,5 +1,14 @@
 # 版本记录
 
+## v0.11.17 — 2026-12-19 — 门禁升级、真实字体与渲染几何审计、SKILL 瘦身
+
+- `SKILL.md` 压至 ≤7500 B，主命令/输入输出契约/失败出口保留在入口；诊断字段、边界断言与排障表迁至 `references/diagnostics.md`。
+- `pptlib.py`/`fit_text.py`/`fill_slots.py`/`adapt_deck.py`/`batch_check.py`：新增系统字体解析（`fc-match`）与 FreeType advance/bbox 度量；请求字体精确缺失时记 `font_substitution` 并强制 partial，不再以理想 em 模型静默通过。
+- `ooxml_verify.py`/`adaptation_audit.py`/`run_pipeline.py`：占位符/母版/版式继承审计与主题字体越界 warning 升级为 blocking；缺失目标版式阻断生成，缺失目标占位符 degraded→partial，无效图源/缺图 blocking。
+- `render_diff.py`/`run_pipeline.py`：逐页实际文本行与图片可见 bbox 对页面、形状/占位符边界检查，检测越界、重叠与丢词；无渲染器或无 PyMuPDF 记 unknown/partial，转换器失败记 failed/fail；明确 `powerpoint_visual_equivalence=not_proven`。
+- `baseline_compare.py`/`gain_report.json`：`mode=non-agent`、`usage_gain=0`，脚本基线不当作真实 Agent 臂。
+- 新增 `references/diagnostics.md` 与更新公开项目结构对照记录；不提交平台、不推 GitHub、不填表，旧冻结包未动。
+
 ## v0.11.16 — 2026-12-18 — 补齐真实 PDF 字段与失败枚举兼容
 
 - `run_pipeline.py`：在结果骨架、成功交付、空论文失败、坏输入失败与异常出口统一写入真实 `pdf_path` 与 `pdf_page_count`；成功时 `pdf_path=/app/output/presentation.pdf`（即 `out_dir/presentation.pdf`），页数来自交付后可读 PDF 的实际测量，并与 `export_pdf`/`page_count`/`pdf_delivery` 保持一致；无 PDF 时为空字符串与 0。所有运行结束自动读取 `--contract` 或论文同目录 `contract.json` 并做契约校验。

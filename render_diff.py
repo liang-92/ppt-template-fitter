@@ -538,9 +538,7 @@ def convert_with_libreoffice(binary, deck, out_dir, read_attempts=PDF_READ_ATTEM
                             f"{completed.stderr.decode('utf-8', 'replace')[:200]}")
             attempts.append(f"stdout: {completed.stdout.decode('utf-8', 'replace')[:200]}")
     message = "libreoffice could not convert the deck | " + " | ".join(attempts)
-    if saw_unreadable_export:
-        raise PDFExportFailure(message)
-    raise RuntimeError(message)
+    raise PDFExportFailure(message)
 
 
 def convert_with_powerpoint(deck, out_dir, attempts=3, pause=3.0):
@@ -562,10 +560,10 @@ def convert_with_powerpoint(deck, out_dir, attempts=3, pause=3.0):
             presentation = application.Presentations.Open(os.path.abspath(deck), WithWindow=False)
             presentation.SaveAs(os.path.abspath(pdf), 32)  # 32 = ppSaveAsPDF
             if not os.path.isfile(pdf):
-                raise RuntimeError("powerpoint COM export produced no pdf")
+                raise PDFExportFailure("powerpoint COM export produced no pdf")
             readable, probe = wait_for_readable_pdf(pdf)
             if not readable:
-                raise RuntimeError("powerpoint COM export produced an unreadable pdf: "
+                raise PDFExportFailure("powerpoint COM export produced an unreadable pdf: "
                                    + str(probe.get("error") or "unmeasured"))
             return pdf, attempt
         except Exception as exc:
@@ -582,7 +580,7 @@ def convert_with_powerpoint(deck, out_dir, attempts=3, pause=3.0):
                     application.Quit()
             except Exception:
                 pass
-    raise RuntimeError("powerpoint COM export failed after "
+    raise PDFExportFailure("powerpoint COM export failed after "
                        f"{attempts} attempts: " + " | ".join(errors[-attempts:]))
 
 
@@ -655,6 +653,62 @@ def _pdf_page_fonts(page):
     return sorted(fonts)
 
 
+def _visible_pdf_image_bboxes(page, image_infos):
+    """Raw image draw bbox clipped by the preceding PDF clip rectangle.
+
+    LibreOffice emits a clip path equal to the picture placeholder before drawing
+    a cropped image; PyMuPDF's get_image_info() reports the pre-clip transform.
+    The visible bbox is the intersection with that clip, so bbox checks compare
+    what is actually painted rather than the off-clip source extent.
+    """
+    raw = []
+    for info in image_infos:
+        bbox = info.get("bbox")
+        if bbox and len(bbox) == 4:
+            raw.append([round(float(value), 2) for value in bbox])
+        else:
+            raw.append(None)
+    if not raw:
+        return []
+    try:
+        content = page.read_contents().decode("latin1", errors="ignore")
+    except Exception:
+        return [item for item in raw if item is not None]
+    clip_re = re.compile(r"([-+]?[0-9.]+)\s+([-+]?[0-9.]+)\s+([-+]?[0-9.]+)\s+([-+]?[0-9.]+)\s+re\s*(?:W\*|W)\s+n")
+    do_re = re.compile(r"/[^\s/]+\s+Do\b")
+    events = []
+    for match in clip_re.finditer(content):
+        try:
+            events.append((match.start(), "clip", tuple(float(match.group(i)) for i in range(1, 5))))
+        except Exception:
+            pass
+    for match in do_re.finditer(content):
+        events.append((match.start(), "do", None))
+    events.sort(key=lambda item: item[0])
+    clips, current = [], None
+    for _, kind, values in events:
+        if kind == "clip":
+            current = values
+        else:
+            clips.append(current)
+    if len(clips) != len(raw):
+        return [item for item in raw if item is not None]
+    page_h = float(page.rect.height)
+    result = []
+    for bbox, clip in zip(raw, clips):
+        if bbox is None:
+            continue
+        if clip and clip[2] > 0 and clip[3] > 0:
+            x, y, w, h = clip
+            top = page_h - (y + h)
+            clipped = [max(bbox[0], x), max(bbox[1], top),
+                       min(bbox[2], x + w), min(bbox[3], top + h)]
+            if clipped[2] > clipped[0] and clipped[3] > clipped[1]:
+                result.append([round(value, 2) for value in clipped])
+                continue
+        result.append(bbox)
+    return result
+
 def pdf_pages_by_pymupdf(pdf_path):
     pymupdf = pymupdf_module()
     if pymupdf is None:
@@ -669,10 +723,38 @@ def pdf_pages_by_pymupdf(pdf_path):
         # across pages (every page then "has" the one picture). get_image_info()
         # lists what is actually drawn on the page - the only number comparable to
         # the count of picture shapes in the pptx.
-        images = [len(document[i].get_image_info()) for i in range(page_count)]
+        images = []
+        image_bboxes = []
+        text_lines = []
+        for i in range(page_count):
+            page = document[i]
+            image_infos = page.get_image_info()
+            images.append(len(image_infos))
+            page_images = _visible_pdf_image_bboxes(page, image_infos)
+            image_bboxes.append(page_images)
+            lines = []
+            try:
+                body = page.get_text("dict")
+            except Exception:
+                body = {}
+            for block in body.get("blocks", []):
+                if block.get("type") != 0:
+                    continue
+                for line in block.get("lines", []):
+                    text = "".join(span.get("text", "") for span in line.get("spans", []))
+                    if not text.strip():
+                        continue
+                    bbox = line.get("bbox")
+                    if not bbox or len(bbox) != 4:
+                        continue
+                    lines.append({"text": text,
+                                  "bbox": [round(float(value), 2) for value in bbox],
+                                  "block": block.get("number")})
+            text_lines.append(lines)
         fonts = [_pdf_page_fonts(document[i]) for i in range(page_count)]
         return texts, {"boxes": boxes, "images": images, "page_count": page_count,
-                       "fonts": fonts}, "pymupdf"
+                       "fonts": fonts, "text_lines": text_lines,
+                       "image_bboxes": image_bboxes}, "pymupdf"
     finally:
         try:
             document.close()
@@ -767,17 +849,24 @@ def slide_title_lines(slide):
 
 
 def lines_in_order(lines, pdf_lines):
-    position = 0
-    for line in lines:
-        found = None
-        for index in range(position, len(pdf_lines)):
-            if pdf_lines[index] == line:
-                found = index
+    for normalise in (lambda value: value, lambda value: re.sub(r"\s+", "", value)):
+        wanted = [normalise(str(line)) for line in lines]
+        observed = [normalise(str(line)) for line in pdf_lines if normalise(str(line))]
+        position = 0
+        ok = True
+        for line in wanted:
+            found = None
+            for index in range(position, len(observed)):
+                if observed[index] == line:
+                    found = index
+                    break
+            if found is None:
+                ok = False
                 break
-        if found is None:
-            return False
-        position = found + 1
-    return True
+            position = found + 1
+        if ok:
+            return True
+    return False
 
 
 def _shape_image_count(slide):
@@ -824,6 +913,293 @@ def read_text(pdf_path, preferred="auto"):
     return None, "; ".join(notes) or f"no PDF text reader for preference {wanted}", attempts
 
 
+WORD_PATTERN = re.compile(r"[A-Za-z0-9]+(?:[.\-/_][A-Za-z0-9]+)*|[\u3400-\u9fff]+")
+
+
+def _emu_box_in(value):
+    if value is None:
+        return None
+    return float(value) / pptlib.EMU_PER_INCH
+
+
+def _shape_box_in(shape, slide):
+    """Effective shape box in inches, inheriting layout/master placeholder geometry."""
+    try:
+        values = (shape.left, shape.top, shape.width, shape.height)
+        if all(item is not None for item in values):
+            return {"left": _emu_box_in(shape.left), "top": _emu_box_in(shape.top),
+                    "width": _emu_box_in(shape.width), "height": _emu_box_in(shape.height)}
+    except Exception:
+        pass
+    if getattr(shape, "is_placeholder", False):
+        try:
+            idx = shape.placeholder_format.idx
+            for ph in slide.slide_layout.placeholders:
+                if ph.placeholder_format.idx == idx and all(
+                        item is not None for item in (ph.left, ph.top, ph.width, ph.height)):
+                    return {"left": _emu_box_in(ph.left), "top": _emu_box_in(ph.top),
+                            "width": _emu_box_in(ph.width), "height": _emu_box_in(ph.height)}
+            for ph in slide.slide_layout.slide_master.placeholders:
+                if ph.placeholder_format.idx == idx and all(
+                        item is not None for item in (ph.left, ph.top, ph.width, ph.height)):
+                    return {"left": _emu_box_in(ph.left), "top": _emu_box_in(ph.top),
+                            "width": _emu_box_in(ph.width), "height": _emu_box_in(ph.height)}
+        except Exception:
+            pass
+    return None
+
+
+def _layout_picture_slot_in(slide):
+    try:
+        for ph in slide.slide_layout.placeholders:
+            if "PICTURE" in str(ph.placeholder_format.type):
+                if all(item is not None for item in (ph.left, ph.top, ph.width, ph.height)):
+                    return {"left": _emu_box_in(ph.left), "top": _emu_box_in(ph.top),
+                            "width": _emu_box_in(ph.width), "height": _emu_box_in(ph.height)}
+    except Exception:
+        return None
+    return None
+
+
+def _bbox_overflow(inner, outer, tolerance=0.08):
+    """Amount in inches that inner escapes outer; dict with zeros when inside."""
+    left = max(0.0, outer["left"] - inner["left"])
+    top = max(0.0, outer["top"] - inner["top"])
+    right = max(0.0, (inner["left"] + inner["width"]) - (outer["left"] + outer["width"]))
+    bottom = max(0.0, (inner["top"] + inner["height"]) - (outer["top"] + outer["height"]))
+    return {"left": round(left, 3), "top": round(top, 3),
+            "right": round(right, 3), "bottom": round(bottom, 3),
+            "over": bool(max(left, top, right, bottom) > tolerance)}
+
+
+def _bbox_dict(bbox):
+    return {"left": round(bbox[0], 3), "top": round(bbox[1], 3),
+            "width": round(bbox[2] - bbox[0], 3), "height": round(bbox[3] - bbox[1], 3)}
+
+
+def _bbox_overlap_ratio(a, b):
+    left = max(a[0], b[0])
+    top = max(a[1], b[1])
+    right = min(a[2], b[2])
+    bottom = min(a[3], b[3])
+    if right <= left or bottom <= top:
+        return 0.0
+    inter = (right - left) * (bottom - top)
+    area_a = max((a[2] - a[0]) * (a[3] - a[1]), 1e-9)
+    area_b = max((b[2] - b[0]) * (b[3] - b[1]), 1e-9)
+    return round(inter / min(area_a, area_b), 4)
+
+
+def _shape_text_for_geometry(shape):
+    chunks = []
+    if getattr(shape, "has_text_frame", False) and shape.text_frame.text.strip():
+        chunks.append(shape.text_frame.text)
+    if getattr(shape, "has_table", False):
+        for row in shape.table.rows:
+            for cell in row.cells:
+                if cell.text.strip():
+                    chunks.append(cell.text)
+    return "\n".join(chunks)
+
+
+def _expected_words(slide):
+    tokens = []
+    for shape in slide.shapes:
+        text = _shape_text_for_geometry(shape)
+        for match in WORD_PATTERN.finditer(text or ""):
+            tokens.append(match.group(0))
+    return tokens
+
+
+def _is_picture_shape(shape):
+    if shape.element.tag.endswith("}pic"):
+        return True
+    return bool(shape.element.findall(
+        ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"))
+
+def audit_geometry(slide, geometry_page, slide_width_in, slide_height_in):
+    """Per-page bbox check of the exported PDF against page and shape boxes.
+
+    This measures the exported PDF produced by the available renderer. It does
+    not prove that Microsoft PowerPoint would lay out glyphs identically; that
+    limitation is recorded alongside the measurement.
+    """
+    lines = geometry_page.get("text_lines")
+    if lines is None:
+        return {"status": "unknown", "ok": None,
+                "reason": "PyMuPDF text bbox unavailable for this page",
+                "violations": [], "missing_words": []}
+    page_box = geometry_page.get("box_pt") or [slide_width_in * 72.0, slide_height_in * 72.0]
+    page_w_in = max(page_box[0] / 72.0, 1e-6)
+    page_h_in = max(page_box[1] / 72.0, 1e-6)
+    scale_x = slide_width_in / page_w_in
+    scale_y = slide_height_in / page_h_in
+
+    def to_in(bbox):
+        return [bbox[0] / 72.0 * scale_x, bbox[1] / 72.0 * scale_y,
+                bbox[2] / 72.0 * scale_x, bbox[3] / 72.0 * scale_y]
+
+    violations = []
+    shape_boxes = []
+    for shape in slide.shapes:
+        box = _shape_box_in(shape, slide)
+        if not box:
+            continue
+        text = _shape_text_for_geometry(shape)
+        kind = ("picture" if _is_picture_shape(shape) else
+                "table" if getattr(shape, "has_table", False) else "text")
+        shape_boxes.append({"name": shape.name, "kind": kind, "box": box,
+                            "text": text, "placeholder": bool(getattr(shape, "is_placeholder", False)),
+                            "lines": 0})
+    page_rect = {"left": 0.0, "top": 0.0, "width": slide_width_in, "height": slide_height_in}
+    line_boxes = []
+    for line in lines:
+        bbox_pt = line.get("bbox")
+        if not bbox_pt:
+            continue
+        bbox = to_in(bbox_pt)
+        box = _bbox_dict(bbox)
+        line_boxes.append((bbox, line.get("text") or "", box))
+        over_page = _bbox_overflow(box, page_rect, tolerance=0.08)
+        if over_page["over"]:
+            violations.append({"type": "text_out_of_page", "detail": over_page,
+                               "bbox_in": box, "text": (line.get("text") or "")[:80]})
+        centre_x = (bbox[0] + bbox[2]) / 2.0
+        centre_y = (bbox[1] + bbox[3]) / 2.0
+        candidates = []
+        for item in shape_boxes:
+            if item["kind"] == "picture":
+                continue
+            box_in = item["box"]
+            margin = 0.15
+            if (box_in["left"] - margin <= centre_x <= box_in["left"] + box_in["width"] + margin
+                    and box_in["top"] - margin <= centre_y <= box_in["top"] + box_in["height"] + margin):
+                area = max(box_in["width"] * box_in["height"], 1e-9)
+                candidates.append((area, item))
+        if not candidates:
+            violations.append({"type": "text_outside_all_shape_boxes", "bbox_in": box,
+                               "text": (line.get("text") or "")[:80]})
+            continue
+        _, owner = min(candidates, key=lambda pair: pair[0])
+        owner["lines"] += 1
+        raw_line_text = line.get("text") or ""
+        # CJK closing punctuation may legally hang into the right margin by a
+        # small amount; keep that distinct from a genuine box overflow.
+        right_tolerance = 0.25 if raw_line_text.rstrip()[-1:] in "。，、；：！？）》」』”’" else 0.08
+        overflow = _bbox_overflow(box, owner["box"], tolerance=0.08)
+        overflow["right_tolerance_in"] = right_tolerance
+        tolerated_hang = (raw_line_text.rstrip()[-1:] in "。，、；：！？）》」』”’"
+                          and overflow["right"] <= right_tolerance
+                          and max(overflow["left"], overflow["top"], overflow["bottom"]) <= 0.08)
+        overflow["over"] = bool(overflow["over"] and not tolerated_hang)
+        if overflow["over"]:
+            violations.append({"type": "text_overflows_shape_box", "shape": owner["name"],
+                               "kind": owner["kind"], "shape_box_in": owner["box"],
+                               "bbox_in": box, "overflow": overflow,
+                               "text": raw_line_text[:80]})
+    # actual text bbox overlap: two rendered lines occupying the same area
+    for i in range(len(line_boxes)):
+        for j in range(i + 1, len(line_boxes)):
+            ratio = _bbox_overlap_ratio(line_boxes[i][0], line_boxes[j][0])
+            if ratio > 0.18:
+                violations.append({"type": "text_overlap",
+                                   "ratio": ratio,
+                                   "bbox_a": line_boxes[i][2], "bbox_b": line_boxes[j][2],
+                                   "text_a": line_boxes[i][1][:60], "text_b": line_boxes[j][1][:60]})
+    # dropped words: tokens from the slide must survive in the PDF page text
+    pdf_norm = re.sub(r"\s+", "", "".join(line.get("text") or "" for line in lines))
+    expected = _expected_words(slide)
+    missing_words = []
+    seen_missing = set()
+    for token in expected:
+        if token in seen_missing:
+            continue
+        if token not in pdf_norm:
+            missing_words.append(token)
+            seen_missing.add(token)
+    if missing_words:
+        violations.append({"type": "text_words_dropped", "count": len(missing_words),
+                           "words": missing_words[:20]})
+    # actual PDF image bboxes against page, slide picture shape and layout picture placeholder
+    image_boxes = geometry_page.get("image_bboxes") or []
+    picture_shapes = [item for item in shape_boxes if item["kind"] == "picture"]
+    layout_slot = _layout_picture_slot_in(slide)
+    pdf_images = []
+    for bbox_pt in image_boxes:
+        bbox = to_in(bbox_pt)
+        box = _bbox_dict(bbox)
+        pdf_images.append(box)
+        over_page = _bbox_overflow(box, page_rect, tolerance=0.08)
+        if over_page["over"]:
+            violations.append({"type": "image_out_of_page", "overflow": over_page, "bbox_in": box})
+        if picture_shapes:
+            best = max(picture_shapes, key=lambda item: _bbox_overlap_ratio(
+                bbox, [item["box"]["left"], item["box"]["top"],
+                       item["box"]["left"] + item["box"]["width"],
+                       item["box"]["top"] + item["box"]["height"]]))
+            shape_box = best["box"]
+            overlap = _bbox_overlap_ratio(
+                bbox, [shape_box["left"], shape_box["top"],
+                       shape_box["left"] + shape_box["width"],
+                       shape_box["top"] + shape_box["height"]])
+            overflow = _bbox_overflow(box, shape_box, tolerance=0.12)
+            if overlap < 0.5 or overflow["over"]:
+                violations.append({"type": "image_outside_placeholder_shape",
+                                   "shape": best["name"], "shape_box_in": shape_box,
+                                   "bbox_in": box, "overlap": overlap, "overflow": overflow})
+            if shape_box["width"] > 0 and shape_box["height"] > 0:
+                shape_ratio = shape_box["width"] / shape_box["height"]
+                image_ratio = box["width"] / max(box["height"], 1e-9)
+                if abs(image_ratio - shape_ratio) / max(shape_ratio, 1e-9) > 0.04:
+                    violations.append({"type": "image_bbox_aspect_drift",
+                                       "shape_ratio": round(shape_ratio, 4),
+                                       "image_ratio": round(image_ratio, 4),
+                                       "bbox_in": box})
+        if layout_slot:
+            overflow = _bbox_overflow(box, layout_slot, tolerance=0.10)
+            if overflow["over"]:
+                violations.append({"type": "image_outside_layout_placeholder",
+                                   "slot_box_in": layout_slot, "bbox_in": box,
+                                   "overflow": overflow})
+    return {
+        "status": "measured",
+        "ok": not violations and not missing_words,
+        "text_line_count": len(lines),
+        "image_bbox_count": len(image_boxes),
+        "shape_boxes": [{"name": item["name"], "kind": item["kind"], "box": item["box"],
+                         "lines_observed": item["lines"]} for item in shape_boxes],
+        "pdf_images_bbox_in": pdf_images,
+        "missing_words": missing_words,
+        "violations": violations,
+        "scope": "bbox measured on the exported PDF via PyMuPDF; PowerPoint rendering equivalence is not proven",
+    }
+
+def _logical_pdf_lines(geometry_lines):
+    """Merge PyMuPDF text fragments sharing the same baseline into visual lines."""
+    if not geometry_lines:
+        return []
+    rows = []
+    for item in sorted(geometry_lines, key=lambda row: (row.get("bbox", [0, 0, 0, 0])[1],
+                                                         row.get("bbox", [0, 0, 0, 0])[0])):
+        bbox = item.get("bbox") or [0, 0, 0, 0]
+        centre_y = (bbox[1] + bbox[3]) / 2.0
+        placed = False
+        for row in rows:
+            if abs(centre_y - row["centre_y"]) <= max(3.5, min(bbox[3] - bbox[1], 12.0) * 0.30):
+                row["items"].append((bbox[0], item.get("text") or "", bbox))
+                row["centre_y"] = (row["centre_y"] + centre_y) / 2.0
+                placed = True
+                break
+        if not placed:
+            rows.append({"centre_y": centre_y, "items": [(bbox[0], item.get("text") or "", bbox)]})
+    result = []
+    for row in sorted(rows, key=lambda item: item["centre_y"]):
+        spans = sorted(row["items"], key=lambda pair: pair[0])
+        text = "".join(pair[1] for pair in spans).strip()
+        if text:
+            result.append(text)
+    return result
+
 def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
     texts, text_reader, reader_attempts = read_text(pdf_path, text_reader_pref)
     geometry = None
@@ -848,11 +1224,17 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
 
     slides = list(prs.slides)
     pages = []
+    geometry_pages = []
+    geometry_available = bool(geometry and isinstance(geometry.get("text_lines"), list))
+    slide_width_in = float(prs.slide_width) / pptlib.EMU_PER_INCH
+    slide_height_in = float(prs.slide_height) / pptlib.EMU_PER_INCH
     for index, slide in enumerate(slides, start=1):
         pdf_text = texts[index - 1] if index - 1 < len(texts) else ""
         entry = {"page": index, "pdf_page": index - 1 < len(texts)}
         if not entry["pdf_page"]:
-            entry.update({"status": "missing", "text_coverage": 0.0})
+            entry.update({"status": "missing", "text_coverage": 0.0,
+                          "geometry_ok": None, "missing_words": [],
+                          "geometry_violations": []})
             pages.append(entry)
             continue
         expected_pool = _character_pool(slide_text(slide))
@@ -878,7 +1260,12 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
         original, title_lines = slide_title_lines(slide)
         if title_lines:
             valid = fit_text.title_lines_valid(original, title_lines)
-            pdf_lines = [line.strip() for line in pdf_text.splitlines() if line.strip()]
+            if geometry_available and index - 1 < len(geometry.get("text_lines") or []):
+                pdf_lines = _logical_pdf_lines(geometry["text_lines"][index - 1])
+                if not pdf_lines:
+                    pdf_lines = [line.strip() for line in pdf_text.splitlines() if line.strip()]
+            else:
+                pdf_lines = [line.strip() for line in pdf_text.splitlines() if line.strip()]
             entry["title_wrap"] = {
                 "lines": title_lines,
                 "boundary_ok": valid["ok"],
@@ -886,6 +1273,22 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
                 "problems": valid["problems"],
                 "pdf_lines_ok": lines_in_order(title_lines, pdf_lines),
             }
+        if geometry_available and index - 1 < len(geometry.get("text_lines") or []):
+            geometry_page = {
+                "text_lines": geometry["text_lines"][index - 1],
+                "image_bboxes": (geometry.get("image_bboxes") or [[]])[index - 1]
+                if index - 1 < len(geometry.get("image_bboxes") or []) else [],
+                "box_pt": geometry["boxes"][index - 1] if index - 1 < len(geometry.get("boxes") or []) else None,
+            }
+            geo = audit_geometry(slide, geometry_page, slide_width_in, slide_height_in)
+        else:
+            geo = {"status": "unknown", "ok": None,
+                   "reason": "PyMuPDF geometry unavailable; bbox and word-drop checks were not measured",
+                   "violations": [], "missing_words": []}
+        geometry_pages.append({"page": index, **geo})
+        entry["geometry_ok"] = geo.get("ok")
+        entry["missing_words"] = geo.get("missing_words") or []
+        entry["geometry_violations"] = geo.get("violations") or []
         pages.append(entry)
 
     page_box_mm = None
@@ -909,6 +1312,27 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
     title_pages = [entry for entry in pages if entry.get("title_wrap")]
     title_problems = [{"page": entry["page"], **entry["title_wrap"]} for entry in title_pages
                       if not (entry["title_wrap"]["boundary_ok"] and entry["title_wrap"]["pdf_lines_ok"])]
+    geometry_status = "measured" if geometry_available else "unknown"
+    geometry_violations = [{"page": row["page"], **item}
+                           for row in geometry_pages if row.get("status") == "measured"
+                           for item in row.get("violations") or []]
+    geometry_missing_words = [{"page": row["page"], "words": row.get("missing_words") or []}
+                              for row in geometry_pages if row.get("missing_words")]
+    geometry_ok = (all(row.get("ok") is True for row in geometry_pages)
+                   if geometry_status == "measured" and geometry_pages else None)
+    geometry_audit = {
+        "status": geometry_status,
+        "engine": "PyMuPDF page text-line bbox + image bbox" if geometry_status == "measured" else "unavailable",
+        "ok": geometry_ok,
+        "pages": geometry_pages,
+        "violations": geometry_violations,
+        "missing_words_pages": geometry_missing_words,
+        "scope": "actual PDF text-line and image bboxes measured against slide page and placeholder/shape "
+                 "boundaries; detects overflow, overlap and dropped words in the exported PDF only. "
+                 "It does not prove Microsoft PowerPoint per-page visual equivalence.",
+        "powerpoint_visual_equivalence": "not_proven",
+        "reason": None if geometry_status == "measured" else "PyMuPDF geometry unavailable; exported PDF bbox was not measured",
+    }
     payload = {
         "status": "measured",
         "text_reader": text_reader,
@@ -931,8 +1355,11 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
             "problems": title_problems,
         },
         "pages": pages,
-        "rules": {"text_coverage_threshold": 0.9, "page_box_tolerance_mm": 1.0},
-        "ok": bool(pdf_page_count == len(slides) and box_ok is not False and not drift),
+        "geometry_audit": geometry_audit,
+        "rules": {"text_coverage_threshold": 0.9, "page_box_tolerance_mm": 1.0,
+                  "geometry_tolerance_in": 0.08, "text_overlap_ratio": 0.18},
+        "ok": bool(pdf_page_count == len(slides) and box_ok is not False and not drift
+                   and geometry_ok is True),
     }
     payload.update(extra)
     return payload
@@ -1094,6 +1521,9 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                     "title_wrap": (page.get("title_wrap") is None
                                    or (page["title_wrap"].get("boundary_ok")
                                        and page["title_wrap"].get("pdf_lines_ok"))),
+                    "bbox_and_words": (page.get("geometry_ok") is not False
+                                       and not (page.get("missing_words") or [])
+                                       and not (page.get("geometry_violations") or [])),
                 }
                 checklist.append({
                     "page": png_page["page"],
@@ -1113,9 +1543,11 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                 "all_pass": bool(png["pages"]) and len(png["pages"]) == len(prs.slides)
                             and all(row["pass"] for row in checklist),
                 "checklist": checklist,
-                "rule": "PNG is rendered from the PDF; blank pages, missing text, image-count drift "
-                        "and broken title wraps fail. Edge ink is reported for visual inspection, not "
-                        "used as a clipping verdict because a coloured template background inks the border.",
+                "rule": "PNG is rendered from the PDF; blank pages, missing text, image-count drift, "
+                        "torn title wraps, text/image bbox violations and dropped words fail. Edge ink is "
+                        "reported for visual inspection, not used as a clipping verdict because a coloured "
+                        "template background inks the border. This validates the exported PDF, not "
+                        "Microsoft PowerPoint pixel equivalence.",
             }
             if payload.get("status") != "measured":
                 # keep the honest failure verdict from compare_with_retry; a
@@ -1125,6 +1557,13 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                 payload.setdefault("uncertainties", []).append(
                     "PDF exists but no PNG renderer (PyMuPDF/pdftoppm) was available; page images were not inspected")
             elif not payload["visual_check"]["all_pass"]:
+                payload["ok"] = False
+            geometry = payload.get("geometry_audit") or {}
+            if payload.get("status") == "measured" and geometry.get("status") != "measured":
+                payload.setdefault("uncertainties", []).append(
+                    "exported PDF geometry bbox was not measured: " + str(geometry.get("reason") or "unknown"))
+                payload["ok"] = False if geometry.get("ok") is False else payload.get("ok")
+            if payload.get("status") == "measured" and geometry.get("status") == "measured" and geometry.get("ok") is not True:
                 payload["ok"] = False
         except Exception as exc:
             if getattr(exc, "render_failed", False):

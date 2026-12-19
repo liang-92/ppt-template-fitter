@@ -16,4 +16,4 @@
 - 基线对照必须同页数、同标题、同要点；缺页按失败计，避免把页数差当成版式差。
 - 创新项只证明"真实继承"，不证明"视觉好看"；视觉部分由 PNG 逐页清单和 `batch_check` 的几何项负责。
 - 任何 `unknown` 都不上调为 `pass`；`/app/output` 只允许 `presentation.pptx`、`presentation.pdf` 与 `result.json`，基线稿与渲染中间件放 `/app/work`。最终 PDF 复验可读后复制到 `/app/output/presentation.pdf` 并写进 `result.export_pdf`。成功状态恢复 v0.11.10 的 `pass` 枚举，不改题面/契约未要求的标签。
-- 第三轮起新增的 `placeholder_audit`、`theme_font_audit`、`overflow_compression.json`、`pages[].overflow_compression` 与第四轮的 `table_audit`、`notes_audit`、`adaptation_evidence.json` 只作诊断证据，字段标 `effect=diagnostic_only` 或只进 warnings，不参与 `all_pass`/状态判定。五维逐项差距审计见 `references/gap_audit.md`。
+- 自 v0.11.17 起，`placeholder_audit` 与 `theme_font_audit` 的 warning 升级为 blocking failure；字体替换、版式缺失/占位符缺失、实测渲染几何越界或丢词会 blocking 或强制 partial/unknown，不再静默 pass。`overflow_compression.json`、表格、备注、图片绑定等细分证据保留诊断标签但不替代上述门禁。五维逐项差距审计见 `references/gap_audit.md`。
