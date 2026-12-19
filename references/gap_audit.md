@@ -1,4 +1,4 @@
-# 五维差距审计（v0.11.17，本地口径）
+# 五维差距审计（v0.11.18，本地口径）
 
 本文件是本地自审，不是官方评分表，也不写平台得分或预计分。权重沿用 `RUBRIC.md` 的本地规划口径（实际效果 40、使用增益 25、创新 15、可靠 10、生态 10）；官方 rubric 未在本地提供。表中“本轮补齐”只列本包可复跑的证据，不声称平台会给出对应分数。
 
@@ -10,7 +10,7 @@
 | 使用增益 25 | 审计项只有总数，缺少一页一份的合并证据；基线对照缺少内容交付率、渲染匹配和人工修改页代理 | 新增 `adaptation_evidence.json` 汇总每页占位符、表格、备注、图片绑定、PDF 字体、偏差与渲染；基线对照在同一输入、同一计划下真实产出并由 `render_diff` 复核 | `adaptation_audit.py`；`baseline_compare._enrich_state()`/`run(render=True)`；`run_pipeline.py` 的 `adaptation_evidence` 与每页新字段 | 示例三态对照（stock / 仅套模板 / 本包）：`layout_match_rate` 0.00 / 0.75 / 1.00；`render_match_rate` 0.875 / 0.875 / 1.00；`manual_fix_pages` 8 / 8 / 0；耗时实测 7.09 / 7.23 / 7.19 s（包含导出、渲染与审计，机器相关，不是加速承诺） |
 | 创新 15 | 继承链与占位符审计已有，但没有表格/备注原生对象和 PDF 字体替换观测 | 真实 `add_slide(layout)` 继承继续保留；原生 DrawingML 表格按 table/body/fallback 几何放置；原生 notes slide；只读 OOXML 表格/备注审计；PDF 字体与主题声明对比 | `fill_slots.py`；`ooxml_verify._placeholder_audit()`/`_table_audit()`/`_notes_audit()`；`adaptation_audit.py` 的 `placeholder_master`/`tables`/`notes`/`theme_fonts` | 示例：slide→layout 匹配 17/17、layout→master 匹配 17/17、geometry_from_layout=16；`theme_font_audit.warnings_count=0`；示例模板经 `build_example_template.py` 改写为主题精确安装字体；v0.11.17 起主题字体越界 blocking、缺失/替换强制 partial |
 | 可靠 10 | PDF 临时不可读已修复；边界模板/缺字体/长标题/预填页未在同一自测中覆盖 | 保留 PDF 存在/可打开/页数可读校验与 `compare_with_retry()`；增加 8 类外部边界回归（各 3 次）与渲染几何审计；字体替换/版式或占位符缺失/几何越界按 blocking 或 partial/unknown 如实降档 | `render_diff.inspect_pdf()`/`wait_for_readable_pdf()`/`compare_with_retry()`；`selftest/run_selftest.py` 的 `boundary_regression`/`pdf_fault_regression` | 包内 selftest 仅作开发自测；外部 8 个新边界：缺版式 failed/无 deck、缺占位符 partial、字体替换 partial、超长标题 fail+geometry blocking、损坏图源 fail、无转换器 partial、转换器失败 fail、14 页多页模板 pass；真实损坏 PDF 仍 `status=fail`、`render_unmeasured` |
-| 生态 10 | 新增脚本后需要保持纯文本、文件数与合规；证据分散不便复查 | `references/gap_audit.md` 与包根报告形成固定入口；`README.md`/`SUBMISSION.md`/`SKILL.md` 更新到 v0.11.17；包内仍无二进制 | `compliance_check.py`；`compliance_report.json`；`selftest/selftest_report.json`；`gain_report.json` | 纯文本文件数、总字节、最大文件、zip 哈希以冻结验收记录为准；`compliance_report.json.ok=true`；包内示例不新增 `.pptx`/`.png` |
+| 生态 10 | 新增脚本后需要保持纯文本、文件数与合规；证据分散不便复查 | `references/gap_audit.md` 与包根报告形成固定入口；`README.md`/`SUBMISSION.md`/`SKILL.md` 更新到 v0.11.18，并新增四类模板矩阵与单因素消融表；包内仍无二进制 | `compliance_check.py`；`compliance_report.json`；`selftest/selftest_report.json`；`gain_report.json` | 纯文本文件数、总字节、最大文件、zip 哈希以冻结验收记录为准；`compliance_report.json.ok=true`；包内示例不新增 `.pptx`/`.png` |
 
 ## 2. 模板适配证据对应表
 

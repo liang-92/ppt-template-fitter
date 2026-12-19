@@ -1,5 +1,13 @@
 # 版本记录
 
+## v0.11.18 — 2026-12-19 — 消除字体度量文档矛盾、四类模板矩阵与单因素消融
+
+- 文档：`LIMITS.md` 第二节改写为“优先 `fc-match` + FreeType 真实 advance/bbox；本机缺精确字体时回退 em 模型并在 limits/partial 明示”；同步清理 `README.md`、`USAGE.md`、`references/layout_rules.md` 中与现行真实字体度量/门禁实现不符的旧措辞，不改代码行为。
+- 新增 `template_matrix.py` 与冻结结果 `template_matrix_results.json`：覆盖真正 16:9 正常模板、真正 4:3 目标模板、缺正文占位符极简模板、缺字体模板；每类 3 次一致运行，逐页记录 `slide_index`、`layout_name`、`layout_match`、`element_bbox`、图片比例误差、溢出像素/文本、`export_verify`、页面计数与 PDF 页数；缺字体/缺占位符维持 `partial` 且 limits 非空。
+- `innovation.md` 与 `gain_report.json.ablation` 增加单因素消融表，证据 SHA256 绑定包内 `template_matrix_results.json` / `selftest/selftest_report.json` 等文件；新证据索引只指向当前包内/当前证据目录，不含旧外部证据路径；`gain_report` 保持 `mode=non-agent`、`agent_gain_status=non-agent`、`usage_gain=0`。
+- 保持 FreeType 字体度量、母版/版式/占位符 inherit 17/17、主题字体门禁、`presentation.pdf` 实际交付与 `export_pdf` 指向、空论文 `failed/EMPTY_PAPER`、缺字体 `partial` 与 6/8/5 页主案例不回退；包内文件 47→49（≤50），SKILL.md ≤7500 B。
+- 未提交平台、未推 GitHub、未填表，未修改旧冻结包/评分器/旧证据，未触碰 `challenge-aa714625`。
+
 ## v0.11.17 — 2026-12-19 — 门禁升级、真实字体与渲染几何审计、SKILL 瘦身
 
 - `SKILL.md` 压至 ≤7500 B，主命令/输入输出契约/失败出口保留在入口；诊断字段、边界断言与排障表迁至 `references/diagnostics.md`。
@@ -51,7 +59,7 @@
 
 - 调研：新增 `references/public_research_notes.md`，记录 5 个 GitHub 同题公开来源（含 commit SHA/文件 SHA、链接与可验证结构事实）、3 个 python-pptx/Microsoft 规范来源；平台 leaderboard 无公开可读数据，仓库自述分数不作为官方成绩，不复制外部代码或文案。
 - `ooxml_verify.py`：新增只读 `placeholder_audit` 与 `theme_font_audit`。前者逐页记录占位符 idx/类型、slide→layout 按 idx 匹配、layout→master 按归一化类型匹配、是否使用 layout 几何；后者记录 run 字体与主题 major/minor × latin/ea/cs 声明集合的匹配/差异。只写 warnings，不参与 `all_pass`。
-- `fill_slots.py`：记录标题/正文的请求字号、选用字号、阶梯下降档数、压缩比与估算高度；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 新增每页 `overflow_compression`；`run_pipeline.py` 落盘 `work_dir/overflow_compression.json` 并在 `result.json` 写摘要，标注 `effect=diagnostic_only`。
+- `fill_slots.py`：记录标题/正文的请求字号、选用字号、阶梯下降档数、压缩比与拟合高度；`batch_check.py` 保留逐形状拟合记录；`deviation_report.py` 新增每页 `overflow_compression`；`run_pipeline.py` 落盘 `work_dir/overflow_compression.json` 并在 `result.json` 写摘要，标注 `effect=diagnostic_only`。
 - `run_pipeline.py` 输出卫生：除 `presentation.pptx` 与 `result.json` 外的任意普通文件均移入 `work_dir/quarantine/` 并记录；`output_hygiene` 增加 `primary_deck`/`metadata_file`；成功标签曾在本中间版本改为 `ok`（判定条件不变），已在 v0.11.12 复核后恢复 `pass`。
 - 坏输入：缺模板/论文/contract 或非法 contract JSON 时仍写出 `status="failed"` 的 `result.json`（含 `evidence`、`notes`、`bad_input` 失败行），CLI 返回 2。
 - `requirements.txt`：注明 PyMuPDF 为可选加速依赖及缺失回退行为；`selftest/run_selftest.py` 在原有 6 主案例之外新增 `pymupdf_fallback`（缺 PyMuPDF 不 failed，同时验证旧文件隔离）与 `bad_input` 两项附加断言，并断言自测前后包内不变。

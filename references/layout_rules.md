@@ -26,18 +26,20 @@
 
 阶梯从大到小试，取第一个能装进盒子的字号。全都装不下时取最后一级并标 `fits=false`，由 `batch_check` 判 blocking。
 
-## 行高与行宽估算
+## 行高与行宽：真实字体优先，缺字体回退 em 模型
 
 | 项 | 值 |
 | --- | --- |
-| 行高倍数 | 1.22 × 字号 |
-| 项目符号额外间距 | 0.35 × 字号（`space_after`） |
-| 内部内边距 | 0.2 in（左右各计一次） |
-| 字符宽度：CJK | 1.00 em |
-| 字符宽度：拉丁小写 | 0.52 em |
-| 字符宽度：数字 | 0.55 em |
-| 字符宽度：大写 | 0.62 em |
-| 字符宽度：标点 | 0.28 em |
+| 优先路径 | `fc-match` 解析字体 + FreeType 实测 advance、ascent/descent、ink bbox |
+| 回退路径 | 请求字体缺失或无引擎时回退 em 模型，并在 `limits` 与 `status=partial` 明示 |
+| 回退行高倍数 | 1.22 × 字号 |
+| 回退项目符号额外间距 | 0.35 × 字号（`space_after`） |
+| 回退内部内边距 | 0.2 in（左右各计一次） |
+| 回退字符宽度：CJK | 1.00 em |
+| 回退字符宽度：拉丁小写 | 0.52 em |
+| 回退字符宽度：数字 | 0.55 em |
+| 回退字符宽度：大写 | 0.62 em |
+| 回退字符宽度：标点 | 0.28 em |
 
 ## 替补框（模板缺占位符时）
 
@@ -62,7 +64,7 @@
 | 标题为空 | 无标题文本 | blocking |
 | 标题与计划不一致 | 字符串不等 | warning |
 | 最小字号 | < 9 pt | warning |
-| 溢出 | 估算高度 > 盒子 102 % | blocking |
+| 溢出 | 实测或回退拟合高度 > 盒子 102 % | blocking |
 | 越界 | 任一边超出页面 > 0.05 in | blocking |
 | 图片比例 | 与源图偏差 > 1 % | blocking |
 | 图号断档 | 非连续递增 | 全稿 `numbering_gaps` |
@@ -90,7 +92,7 @@ failures 非空                          -> fail
 流程抛错                                -> failed
 ```
 
-`all_pass` 仅在 `pass` 条件下为真；`partial` 一律不算通过。占位符/主题字体/溢出压缩诊断只入 warnings 或独立证据文件，不改变上述判定。
+`all_pass` 仅在 `pass` 条件下为真；`partial` 一律不算通过。占位符/母版/版式继承审计与主题字体越界属于 blocking；缺字体/缺目标占位符记 degraded failure 并强制 `partial`；`overflow_compression` 历史诊断保留为证据，实测渲染几何越界/丢词 blocking，无渲染器记 `unknown`/`partial`。
 ## 落位规则（v0.7）
 
 版式名对不等于版式对。`batch_check.placement_report()` 在名字之外再查两件事：

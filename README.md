@@ -1,6 +1,6 @@
 # ppt-template-fitter
 
-当前版本：v0.11.17（2026-12-19）。包体 47 个文本文件（≤50），总字节、单文件上限与最终哈希以包根 `compliance_report.json` 和冻结 zip 记录为准。
+当前版本：v0.11.18（2026-12-19）。包体 49 个文本文件（≤50），总字节、单文件上限与最终哈希以包根 `compliance_report.json` 和冻结 zip 记录为准。
 
 把论文文本填进指定 PPT 模板，并交付**能被检查**的成稿：不是"看起来还行"，而是逐页给出证据。
 
@@ -60,6 +60,7 @@ python baseline_compare.py <outside-dir>/template_example.pptx \
 
 - `gain_report.json`：三个状态（stock 基线、仅套模板基线、本技能）使用同一份 `page_plan.json`；含 `comparison` 指标表（页数/告警/overflow/content_delivery_rate/render_match_rate/render_pages_checked/manual_fix_pages/wall_clock_sec 等）、`states`、`checks`、`per_page`、`five_dimensions`、`steps`、`timing`（各步实测耗时，秒）、`rounds`、`outputs`（三态 deck/PDF/render_diff 相对路径与 deck sha256）和 `reproduce`（生成命令与脚本来源）。`states` 也保留三态真实渲染文件；`run_pipeline.py` 仍把运行时报告写到 `out_work/gain_report.json`，不覆盖包内冻结副本。
 - `selftest/selftest_report.json`：从干净副本运行 `python selftest/run_selftest.py --out selftest/selftest_report.json` 生成，记录 6 个主案例、`pymupdf_fallback`、`bad_input`、`pdf_fault_regression`、8 项 `boundary_regression`（全重命名、重复占位符、空模板、预填页、缺字体、长标题、表格+备注、损坏 PDF）、重复运行幂等性、负控 7/7、role probe、title wrap、诊断证据在场与 `summary.ok=true`。复跑时把 `--out` 指到包外目录，不改动包内文件。
+- `template_matrix_results.json`：`python template_matrix.py --repeat 3 --out template_matrix_results.json` 生成的四类模板矩阵（真正 16:9、真正 4:3、缺正文占位符极简、缺字体），每类 3 次独立运行并记录逐页版式、bbox、图片比例误差、溢出像素/文本、PDF 页数与导出校验；缺字体/缺占位符强制 `partial`，不会静默 `ok`。
 - `examples/example_case.json`：引用 `examples/paper_example.md`，内嵌 `output_contract`（7 个 required 字段与 `examples/contract_example.json`、实际 `result.json` 一致）。
 
 ## 设计取舍
@@ -86,7 +87,7 @@ RUBRIC.md                五维评分映射矩阵（本地口径，不是官方�
 run_pipeline.py          一条命令跑完，输出卫生 + result.json 骨架先行
 probe_template.py        模板探测：尺寸、主题三族字体、版式、占位符、角色匹配
 plan_pages.py            论文 → 页计划（角色、版式、要点、图、来源行号）
-fit_text.py              字号阶梯与行高估算
+fit_text.py              字号阶梯与 FreeType 真实 advance/bbox 拟合（缺字体回退 em 并强制 partial）
 fill_slots.py            填充：继承占位符、主题字体三族、原生页码域、等比图片
 batch_check.py           逐页体检：版式/溢出/越界/比例/图号/页码/重叠
 deviation_report.py      逐页偏差：format_fit / 继承链 / 有效字号 / 几何 / 溢出压缩诊断
@@ -99,6 +100,8 @@ baseline_compare.py      stock / template 两个基线 + 真实渲染与五维�
 contract_guard.py        输出契约校验
 compliance_check.py      六项合规扫描
 pptlib.py                共用工具：解析论文、读写 JSON、度量与指纹
+template_matrix.py       四类模板矩阵（每类 3 次，逐页矩阵证据）
+template_matrix_results.json  四类模板矩阵冻结结果（49 文件包内）
 references/              模板准备与版面规则
 selftest/                六案例重复自检 + 依赖缺失/坏输入附加断言、负控与模板变体探针
 examples/                示例模板生成脚本、示例论文与 example_case.json
@@ -126,4 +129,4 @@ selftest/selftest_report.json  干净副本自测报告（6 主案例 + 附加�
 
 ## 已知边界
 
-见 `LIMITS.md`。最要紧的三条：无转换器时导出比对只能 `unknown`；字号是按度量估算的，不看真实字宽表；只处理"一个模板 + 一篇文本"，不做多模板合并与视觉设计。
+见 `LIMITS.md`。最要紧的三条：无转换器时导出比对只能 `unknown`；字号优先用 `fc-match` 解析后的 FreeType 真实 advance/bbox 度量，本机缺精确字体时回退 em 模型并在 `limits`/`partial` 明示；只处理"一个模板 + 一篇文本"，不做多模板合并与视觉设计。

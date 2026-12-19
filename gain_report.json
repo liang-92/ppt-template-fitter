@@ -1,4 +1,61 @@
 {
+  "ablation": {
+    "note": "Each row changes exactly one factor; evidence_file is inside this frozen package and evidence_sha256 is the SHA256 of that final v0.11.18 package file. Agent gain remains unverified/non-agent.",
+    "package_version": "0.11.18",
+    "reproduce": [
+      "python template_matrix.py --repeat 3 --out <outside-dir>/template_matrix_results.json",
+      "python selftest/run_selftest.py --repeat 1 --out <outside-dir>/selftest_report.json",
+      "python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out <outside-dir>/gain_report.json"
+    ],
+    "rows": [
+      {
+        "change": "同一文本与同一 6×2 in 盒子，仅将字体度量引擎从 em 回退模型切到 Liberation Sans 的 FreeType 实测 advance/bbox",
+        "control_result": "em_estimate / model_only：24 pt，estimated_height_in=0.813，line_factor=1.22，ink_factor=1.22",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "dc03b20cc772235425963000c83b08fb7b4a6545a5834118e5222423e7d56b15",
+        "factor": "font_metrics_engine",
+        "treatment_result": "freetype_advance / measured：24 pt，estimated_height_in=0.851，line_factor=1.405，ink_factor=1.149",
+        "verdict": "真实 advance/bbox 随字体变化，且缺字体时由字体门禁显式降级"
+      },
+      {
+        "change": "同一 16:9 模板几何与论文，仅把 theme1.xml 字体族改为本机不存在的 MissingFontFamilyXYZ",
+        "control_result": "normal_16x9：status=pass，all_pass=true，failures=[]，limits=0，font_audit.ok=true",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "dc03b20cc772235425963000c83b08fb7b4a6545a5834118e5222423e7d56b15",
+        "factor": "theme_font_availability",
+        "treatment_result": "missing_font：status=partial，all_pass=false，failure_checks=[font_substitution(level=degraded)]，limits=1（font substitution/metric fallback），font_audit.ok=false",
+        "verdict": "缺字体不再静默 pass，降为 partial 并保留 limits/字段"
+      },
+      {
+        "change": "同一 4:3 页面尺寸与论文，仅移除模板的正文/副标题/图片占位符，只保留 Blank 与 Title Only 版式",
+        "control_result": "target_4x3：status=pass，all_pass=true，failures=[]，limits=0，page_count=8，pdf_page_count=8",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "dc03b20cc772235425963000c83b08fb7b4a6545a5834118e5222423e7d56b15",
+        "factor": "placeholder_richness",
+        "treatment_result": "minimal_no_body：status=partial，all_pass=false，failure_checks=[placeholder_missing(level=degraded)]，limits=14，page_count=8，pdf_page_count=8",
+        "verdict": "缺正文占位符按比例替补并强制 partial，页数与 PDF 仍一致"
+      },
+      {
+        "change": "同一示例论文与同一正常风格模板，仅把页面尺寸由 16:9（13.333×7.5 in）改为真正 4:3（10×7.5 in）",
+        "control_result": "normal_16x9：status=pass，deck_ratio=1.7777，pdf_ratio=1.7777，page_count=pdf_page_count=8",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "dc03b20cc772235425963000c83b08fb7b4a6545a5834118e5222423e7d56b15",
+        "factor": "slide_aspect_ratio",
+        "treatment_result": "target_4x3：status=pass，deck_ratio=1.3333，pdf_ratio=1.3333，page_count=pdf_page_count=8",
+        "verdict": "4:3 模板实际页面与 PDF 均保持 4:3（10×7.5 in）且不回退"
+      },
+      {
+        "change": "同一失败契约与回归入口，仅将论文输入从有效示例切换为空论文/无有效内容",
+        "control_result": "示例论文主案例：selftest 6/6 expectations_met，status=pass；四类矩阵正常模板 8/8 页 pass",
+        "evidence_file": "selftest/selftest_report.json",
+        "evidence_sha256": "7ec1bbeff98d59640021d9e57fe0335e49497593066b457b9ddd9d05a77bcda7",
+        "factor": "empty_paper_failure_exit",
+        "treatment_result": "empty_no_target：status=failed，failure_checks=[EMPTY_PAPER]，deck_written=false，pages=[]；empty_target_3：status=failed，failure_checks=[EMPTY_PAPER, slide_count_infeasible]，pages=[]",
+        "verdict": "空论文诚实失败，不生成 untitled 封面，不返回 pass"
+      }
+    ],
+    "schema": "single-factor-ablation-v1"
+  },
   "agent_gain_status": "non-agent",
   "checks": {
     "baseline_stock": {

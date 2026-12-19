@@ -1,6 +1,13 @@
-# 本轮改动与证据（v0.11.17，题 B：ppt-template-fitter）
+# 本轮改动与证据（v0.11.18，题 B：ppt-template-fitter）
 
-本文件记录 v0.11.17 增量及 v0.11.16 四项 P1 修复的实测证据；不写平台得分或预计分。v0.11.17 在保持 v0.11.10–v0.11.16 既有能力不回退的前提下，完成六项改进：SKILL.md 压至 ≤7500 B（6647 B）并把诊断字段迁到 `references/diagnostics.md`；新增 8 类边界回归各 3 次；字体替换/占位符与主题字体审计升级为 blocking 或 partial；`fit_text` 改用真实系统字体 advance/bbox；`render_diff` 增加逐页文本行/图片可见 bbox 越界、重叠、丢词审计（无法测量记 unknown/partial，不声称 PowerPoint 视觉一致）；`gain_report.json` 标 `mode=non-agent`、`usage_gain=0`。未提交平台、未推 GitHub、未填表，旧冻结包与外部旧证据未改。
+本文件记录 v0.11.18 窄范围增量及 v0.11.17 的实测证据；不写平台得分或预计分。v0.11.18 对齐文档字体度量措辞（优先 FreeType 真实 advance/bbox，缺字体回退 em 并强制 partial），新增四类模板矩阵（每类 3 次逐页证据）与单因素消融表，保持 `mode=non-agent`/`usage_gain=0` 与既有门禁不回退。
+
+## v0.11.18 增量摘要
+
+- **文档矛盾清零**：`LIMITS.md`、`README.md`、`USAGE.md`、`references/layout_rules.md` 统一改写为“优先 FreeType 真实 advance/bbox；缺精确字体回退 em 模型并在 limits/partial 明示”，删除与真实字体度量实现矛盾的旧陈述。
+- **四类模板矩阵**：`template_matrix.py` 覆盖真正 16:9、真正 4:3（10×7.5 in）、缺正文占位符极简模板、缺字体模板；每类 3 次一致运行，逐页记录 slide_index、layout_name、layout_match、element_bbox、图片比例误差、溢出像素/文本、export_verify、页面计数与 PDF 页数；后两类保持 partial 且字段完整。
+- **单因素消融与当前证据**：`innovation.md` 与 `gain_report.json.ablation` 列出改动因子、对照结果及包内证据文件 SHA256，不含任何旧外部证据目录路径。
+- **未验证项**：真实同模型同权限双 Agent A/B 臂仍缺，`mode=non-agent`、`agent_gain_status=non-agent`、`usage_gain=0`；PowerPoint 逐页视觉等价仍为 not_proven。未提交平台、未推 GitHub、未填表，旧冻结包与旧证据未改，未触碰 `challenge-aa714625`。v0.11.17 在保持 v0.11.10–v0.11.16 既有能力不回退的前提下，完成六项改进：SKILL.md 压至 ≤7500 B（6647 B）并把诊断字段迁到 `references/diagnostics.md`；新增 8 类边界回归各 3 次；字体替换/占位符与主题字体审计升级为 blocking 或 partial；`fit_text` 改用真实系统字体 advance/bbox；`render_diff` 增加逐页文本行/图片可见 bbox 越界、重叠、丢词审计（无法测量记 unknown/partial，不声称 PowerPoint 视觉一致）；`gain_report.json` 标 `mode=non-agent`、`usage_gain=0`。未提交平台、未推 GitHub、未填表，旧冻结包与外部旧证据未改。
 
 ## v0.11.17 增量摘要
 
@@ -34,7 +41,7 @@ v0.11.16 相对 v0.11.14 的 P1 修复：不写平台得分或预计分。v0.11.
 ## 2. 历史诊断证据（v0.11.17 起关键项已升级为门禁）
 
 - `ooxml_verify.py` 新增 `placeholder_audit` 与 `theme_font_audit`，只读保存后的 OPC XML。正常示例 8 页实测：slide 占位符 17/17 匹配 layout、17/17 匹配 master，17 个中 16 个几何继承自 layout；主题 run 字体家族 1 个，未声明字体 0 个，warnings 0。两者都不参与 `all_pass`。
-- `fill_slots.py` 记录每页标题/正文的请求字号、选用字号、阶梯档数、压缩比；`batch_check.py` 保留逐形状溢出估算；`deviation_report.py` 产出每页 `overflow_compression`；`run_pipeline.py` 写入 `work_dir/overflow_compression.json` 并在 `result.json.pages[].overflow_compression` 附同样记录。自 v0.11.17 起，真实字体的 bbox/advance 拟合与渲染几何越界、丢词检查可 blocking 或强制 partial/unknown；`overflow_compression` 历史记录保留为辅助证据。
+- `fill_slots.py` 记录每页标题/正文的请求字号、选用字号、阶梯档数、压缩比；`batch_check.py` 保留逐形状拟合记录；`deviation_report.py` 产出每页 `overflow_compression`；`run_pipeline.py` 写入 `work_dir/overflow_compression.json` 并在 `result.json.pages[].overflow_compression` 附同样记录。自 v0.11.17 起，真实字体的 bbox/advance 拟合与渲染几何越界、丢词检查可 blocking 或强制 partial/unknown；`overflow_compression` 历史记录保留为辅助证据。
 - 正常 8 页示例实测：第 1 页标题从请求 36 pt 降到 32 pt（1 档），其余页无压缩；`overflow_estimated_pages=[]`，`fill_model_risk_pages=[5]`，`max_fill_ratio=0.984`。原 `batch_check` 的 blocking 溢出规则未改。
 
 ## 3. 输出卫生与坏输入

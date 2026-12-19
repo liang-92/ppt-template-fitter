@@ -996,7 +996,7 @@
       "ok": true
     },
     "ok": true,
-    "package_files": 47,
+    "package_files": 49,
     "package_unchanged_after_example": true,
     "package_unchanged_after_selftest": true,
     "pdf_fault_regression": {

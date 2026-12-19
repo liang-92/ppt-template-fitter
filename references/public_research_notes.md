@@ -27,7 +27,7 @@
 ## 本包第三轮据此新增的结构性能力
 
 1. `ooxml_verify.py` 增加只读诊断：逐页记录占位符 idx/类型、slide→layout 按 idx 匹配、layout→master 按归一化类型匹配、是否由 layout 继承几何；同时核对实际 run 字体是否都在主题 major/minor × latin/ea/cs 声明集合内。两者写入 `ooxml_chain.json` 的 `placeholder_audit` 与 `theme_font_audit`。（第三轮当时只报 warning；自 v0.11.17 起这些 warning 已升级为 blocking failure，见下方“v0.11.17 对照与不足”。）
-2. `fill_slots.py` 记录每页标题/正文字号阶梯的请求字号、实际选用字号、下降档数与压缩比；`batch_check.py` 在原有阻塞判定之外保留逐形状溢出估算；`deviation_report.py` 与 `run_pipeline.py` 汇总为 `overflow_compression.json` 和 `result.json.pages[].overflow_compression`，纯证据，不新增降级门禁。
+2. `fill_slots.py` 记录每页标题/正文字号阶梯的请求字号、实际选用字号、下降档数与压缩比；`batch_check.py` 在原有阻塞判定之外保留逐形状拟合记录；`deviation_report.py` 与 `run_pipeline.py` 汇总为 `overflow_compression.json` 和 `result.json.pages[].overflow_compression`，纯证据，不新增降级门禁。
 3. `run_pipeline.py` 输出目录卫生扩展为：除 `presentation.pptx` 与契约元数据 `result.json` 外的任意普通文件都移入 `work_dir/quarantine/` 并记录，避免评分方误取旧稿或中间件；同时保持原子文件集合校验。
 4. 坏输入（缺路径、非法 contract JSON）也写 `status="failed"` 的 `result.json`（含 `evidence`、`notes` 与 `bad_input` 失败行），CLI 仍返回 2。
 
@@ -44,4 +44,9 @@
 | INK-Q/paper-seminar-deck | https://github.com/INK-Q/paper-seminar-deck | 提供 `deck_engine.py`（builtin/custom_pptx，含 `--inspect-template`）、`lint_deck.py`、`render.sh`；质检含版面越界、行尾孤字、缩写首次定义、标点等文字项，并输出 PPTX/PDF/逐页预览。 | 本包的几何/丢词检查较细，但没有“行尾孤字、缩写首次定义”等语言排版 lint，也缺少用户可单独运行的渲染脚本；这是本包的体验短板。 |
 | kwlo/python-pptx-templater | https://github.com/kwlo/python-pptx-templater | 通过 Jinja2 数据和预定义 layout 生成 PPTX，结构简单、面向版式模板渲染。 | 其模板-数据分层清楚，但公开说明中没有失败契约或逐页渲染门禁；本包保留更严格的失败与几何门禁，同时应避免把可复用的模板数据层与流水线耦合过深。 |
 
-补充结论：同题公开项目普遍把“模板读取/配置校验”“生成”“渲染后检查”拆成独立入口；本包目前以一个主流水线覆盖全流程，在集成度上更强，但独立预览、独立版式审计、真实 PowerPoint 渲染验证与文本排版 lint 仍是明确缺口。上述缺口须在报告中如实列为外部未验证或后续改进项，不能以本包脚本通过替代真实 PowerPoint 目视验收。
+补充结论（v0.11.18 复核：上述公开链接与结构入口仍作为对照，不复制代码/文字/分数）：同题公开项目普遍把“模板读取/配置校验”“生成”“渲染后检查”拆成独立入口；本包目前以一个主流水线覆盖全流程，在集成度上更强，但独立预览、独立版式审计、真实 PowerPoint 渲染验证与文本排版 lint 仍是明确缺口。上述缺口须在报告中如实列为外部未验证或后续改进项，不能以本包脚本通过替代真实 PowerPoint 目视验收。
+
+## v0.11.18 复核（2026-12-19，仅结构观察）
+
+- 通过 GitHub 公开仓库检索 `ppt-710fbc72` 复核，查询时点返回 `total_count=32`；上表已列公开项目仍作为结构与验证入口对照，不复制代码、提示词或文字，不引用任何仓库自述分数或推测平台得分。
+- 对照后本包仍明确的不足：没有独立预览/contact sheet 入口；没有真实 PowerPoint COM/桌面目视验收，只做 LibreOffice/PyMuPDF PDF 几何与字符审计并标注 `powerpoint_visual_equivalence=not_proven`；没有行尾孤字、缩写首次定义等语言排版 lint；模板只支持“一个模板 + 一篇论文”，无多模板合并或品牌 profile 独立 verify 入口。v0.11.18 新增四类模板矩阵与单因素消融，但不把上述未验证项写成已通过。

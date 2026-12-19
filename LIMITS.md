@@ -10,11 +10,11 @@
 
 导出比对的两端不同源：LibreOffice 写 PDF，Poppler `pdftotext` 读文本、PyMuPDF 读页面盒与图片数。因此它能证明"页数、页面尺寸、文字没丢、图片没丢"，**不能**证明"每一页的视觉位置与 PowerPoint 一致"。
 
-## 二、字号是估算的，不是渲染的
+## 二、字号优先用真实字体度量，缺字体时回退 em 模型
 
-`fit_text.py` 用度量模型算行宽行高：
+`fit_text.py` 先经 `fc-match` 解析请求字体，再用 FreeType 读取真实 advance、ascent/descent 与 ink bbox 计算行宽行高；`font_audit.json` 与逐形状 `measurement` 记录 `freetype_advance`（或回退同族时的 `freetype_advance_fallback_font`）及实测置信度。只有在请求字体缺失、无法解析或字体引擎不可用时，才回退到 em 宽度模型：
 
-| 字符类 | 宽度（em） |
+| 字符类 | 回退模型宽度（em） |
 | --- | --- |
 | 中日韩 | 1.00 |
 | 拉丁小写 | 0.52 |
@@ -22,7 +22,7 @@
 | 大写 | 0.62 |
 | 标点 | 0.28 |
 
-行高按 1.22 倍字号、项目符号额外 0.35 倍间距、内边距 0.2 in 估算。它不去读真实字宽表（需要字体引擎），所以对窄体字（如 Condensed 系列）会偏保守，对超宽字会偏乐观。真正的兜底是 `render_diff`：字被裁掉时文字覆盖率会掉下来。
+回退时行高按 1.22 倍字号、项目符号额外 0.35 倍间距、内边距 0.2 in 计算，并在 `limits` 与 `status=partial` 明示（缺字体记 `font_substitution`），不会静默当作实测通过。真实字体度量仍取决于本机 fontconfig 解析到的字体文件，换机器字形可能不同；`render_diff` 的 PDF 逐页 bbox、文本覆盖率与丢词审计是最后的实测兜底，但不等于 PowerPoint 像素级视觉一致。
 
 ## 三、越界与裁切靠几何判断，不靠肉眼
 
@@ -48,14 +48,14 @@
 
 ## 八、规模
 
-资源上限按平台契约：≤50 个文本文件、单文件 ≤500 KB、总计 ≤2 MB、无二进制。`SKILL.md` 的 12 KB 是自设可读性建议，不是平台硬限。示例模板与配图不入包，由 `examples/build_example_template.py` 在运行时生成——这既是合规要求，也保证示例永远与代码同步。
+资源上限按平台契约：≤50 个文本文件、单文件 ≤500 KB、总计 ≤2 MB、无二进制。本包自设 `SKILL.md` ≤7500 B 的可读性目标（当前 6.6 KB 左右），不是平台硬限。示例模板与配图不入包，由 `examples/build_example_template.py` 在运行时生成——这既是合规要求，也保证示例永远与代码同步。
 ## 八、改编模式能保证什么、不能保证什么
 
 `--adapt` 能保证：页数与页序不变、每页标题与段落文本逐字不变、图片二进制不变（按 sha256 比对）、版式换成目标模板的对应版式。不能保证：源 deck 里手工拖出来的浮动文本框会保留原来的位置——它的文字会进入正文占位符（内容不丢，签名可比对），但版式重排后位置由模板决定。改编报告用 `floating_text_shapes.before/after` 记录这类形状的数量，`0/0` 表示整份 deck 全部由占位符承载，此时位置也一并重排。
 
 ## 九、页数由 case 决定，不由包决定
 
-`--slide-count N` 时 N 是硬约束：拆页/合并都要精确到 N，做不到就 `slide_count_infeasible` 并判 fail。没有 `--slide-count` 时才退回公式估算，此时产出的页数只是建议值，报告里 `slide_count_source=formula` 明确标注，不当作满足"固定页数"的证据。
+`--slide-count N` 时 N 是硬约束：拆页/合并都要精确到 N，做不到就 `slide_count_infeasible` 并判 fail。没有 `--slide-count` 时才退回公式建议值，此时产出的页数只是建议值，报告里 `slide_count_source=formula` 明确标注，不当作满足"固定页数"的证据。
 
 ## 十、幂等与跨环境
 
@@ -74,7 +74,7 @@
 
 `resources.yaml` 的候选路径在 `render_diff.manifest_candidates()` 中枚举：`BOHRIUM_RESOURCES`、工作目录、`/app`、`/app/work`、`/skills`、`/` 下的 `environment/resources.yaml` 与 `resources.yaml`。全部逐条探测，`environment.probe_log[]` 记录每条 `ok` 或 `no_such_file` 及绝对路径；“平台没给”与“找错地方”在日志里可区分。
 
-`SKILL.md` 的 12 KB 是自设可读性建议：超过只写 `warnings[].scan="skill_md_suggestion"`，不进入 `violations[]`，不影响 `ok`；平台硬限仍是 50 文件 / 500 KB 单文件 / 2 MB 合计。
+`SKILL.md` ≤7500 B 是本包自设可读性目标：超过只写 `warnings[].scan="skill_md_suggestion"`，不进入 `violations[]`，不影响 `ok`；平台硬限仍是 50 文件 / 500 KB 单文件 / 2 MB 合计。
 
 ## 十五、第三/四轮诊断证据的门禁边界
 

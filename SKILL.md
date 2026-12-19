@@ -3,7 +3,7 @@ name: ppt-template-fitter
 description: 把论文填进指定 PPT 模板或改编现成 deck：探测版式/占位符/主题字体，按锁定页数规划，保留完整数字与表格/图片，逐页体检、真实字体度量与导出 PDF 逐页 bbox 校验；交付 presentation.pptx、presentation.pdf 与 result.json，失败和降级均显式落盘。
 ---
 
-# 学术 PPT 模板与格式适配（v0.11.17）
+# 学术 PPT 模板与格式适配（v0.11.18）
 
 输入为模板 `.pptx` + 论文（Markdown/纯文本），或 `--adapt` 起始 deck。输出继承模板的成稿、逐页证据与 `result.json`。核心理念：做不到就显式 `failed`/`partial` 并写明 `failures`/`limits`，不静默 `pass`。
 
@@ -38,6 +38,7 @@ python run_pipeline.py <template.pptx> <paper.md> <out_dir> \
 5. 继承与审计：`ooxml_verify` 校验 slide→layout→master→theme 链；占位符/母版版式继承警告与主题字体越界（run 字体不在主题声明中）为 blocking，不再是 diagnostic_only。
 6. 导出与几何：`render_diff` 产出 PDF、逐页文本覆盖率/图片数量/标题断行，并用 PyMuPDF 逐页比较实际文本框与图片 bbox 对页面、形状与版式占位符边界，检测越界、重叠、丢词；PDF 复制并复验到 `out_dir/presentation.pdf`。bbox 只测导出 PDF，不证明 PowerPoint 逐页视觉一致；无渲染器写 `unknown`/`partial`，转换器存在但失败为 `fail`。
 7. 证据：`adaptation_evidence.json`、`render_diff.json`、`font_audit.json`、`ooxml_chain.json` 全部落盘；`gain_report` 标 `mode=non-agent`，无真实双 Agent 臂时使用增益为 0，脚本基线不当 Agent 臂。
+8. 模板矩阵：`python template_matrix.py --repeat 3 --out <outside-dir>/template_matrix_results.json` 覆盖真正 16:9、4:3、缺正文占位符极简与缺字体四类模板；逐页记版式、bbox、图片比例误差、溢出、PDF 页数；缺字体/缺占位符强制 `partial`。单因素消融表见 `innovation.md` 与 `gain_report.json.ablation`，证据哈希绑定包内文件。
 
 ## 失败出口与门禁
 

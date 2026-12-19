@@ -1,11 +1,11 @@
 {
   "info": {
-    "file_count": 47,
+    "file_count": 49,
     "frontmatter": [
       "name",
       "description"
     ],
-    "total_kb": 719.5
+    "total_kb": 1046.17
   },
   "limits": {
     "max_file_kb": 500,
@@ -15,7 +15,7 @@
     "skill_md_note": "self-imposed readability suggestion, not a platform limit"
   },
   "ok": true,
-  "package": "/home/user/Doubao/chats/38460453408640770/work/v0.11.17_worktree/ppt-template-fitter",
+  "package": ".",
   "scans": [
     "file_count",
     "file_size",

@@ -1,6 +1,6 @@
 # 示例
 
-当前包版本 v0.11.17。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
+当前包版本 v0.11.18。`examples/example_case.json` 是包内可解析的示例案例声明：引用 `examples/paper_example.md`，并内嵌与 `examples/contract_example.json` 及 `run_pipeline.py` 实际 `result.json` 一致的 `output_contract`。
 
 ## 为什么模板和配图不在包里
 
