@@ -50,3 +50,9 @@
 
 - 通过 GitHub 公开仓库检索 `ppt-710fbc72` 复核，查询时点返回 `total_count=32`；上表已列公开项目仍作为结构与验证入口对照，不复制代码、提示词或文字，不引用任何仓库自述分数或推测平台得分。
 - 对照后本包仍明确的不足：没有独立预览/contact sheet 入口；没有真实 PowerPoint COM/桌面目视验收，只做 LibreOffice/PyMuPDF PDF 几何与字符审计并标注 `powerpoint_visual_equivalence=not_proven`；没有行尾孤字、缩写首次定义等语言排版 lint；模板只支持“一个模板 + 一篇论文”，无多模板合并或品牌 profile 独立 verify 入口。v0.11.18 新增四类模板矩阵与单因素消融，但不把上述未验证项写成已通过。
+
+## v0.11.19 复核（2026-12-20，Windows 实机）
+
+- 在 Windows 本机用真实 Microsoft PowerPoint COM（`--converter powerpoint-com`）与 Windows LibreOffice 分别跑同一示例模板/论文（8 页），两路 `result.json` 均 `status=pass`、`failures=[]`；Windows 字体注册表解析使 Arial/Liberation Sans 精确命中，修复原先无 `fc-match` 导致全部字体被误判缺失的问题。
+- 逐页渲染目视发现并修复真实缺陷：`insert_picture()` 对 6×4.5 in 图片占位符自动写入 `a:srcRect l=r=23333`，后续 contain 缩放到 6×2.4 in 时未清裁剪，导致科学配图两侧被裁掉并横向拉伸；v0.11.19 清除自动裁剪后等比居中，`batch_check` 新增 blocking `picture_crop`，负控加入对应反例。
+- 跨引擎同名 PDF 在 150 dpi 下逐页比较：8/8 页页数一致，mean SSIM≈0.9538、min SSIM≈0.9204、最低 PSNR≈16.35 dB，图片 bbox IoU≈0.9994；报告只陈述实测度量，仍明确“不是逐像素等价”，也无独立第三方人工验收。独立预览/contact sheet、语言排版 lint、多模板 profile 仍为后续项。

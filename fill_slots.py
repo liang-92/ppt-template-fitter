@@ -423,12 +423,17 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
         # insert_picture() returns the placeholder picture; slide.shapes[-1] is a
         # different shape (defect D-02), so the returned object must be used
         picture = target.insert_picture(path)
+        # insert_picture() auto-crops the image to fill the placeholder box
+        # (a:srcRect). We immediately contain-fit and centre it ourselves, so
+        # keeping that crop would cut the figure and stretch the visible strip.
+        removed_insert_crop = pptlib.clear_picture_crop(picture)
         inherited = True
     else:
         box = box_for("picture", sizes["width"], sizes["height"])
         left, top = box["left"], box["top"]
         box_w, box_h = box["width"], box["height"]
         picture = slide.shapes.add_picture(path, left, top, width=box_w)
+        removed_insert_crop = None
         inherited = False
         log["fallbacks"].append({"page": page, "slot": "picture", "kind": "missing_placeholder",
                                  "detail": f"layout has no picture placeholder; image box placed at "
@@ -436,15 +441,18 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
 
     box_w_in = float(box_w) / pptlib.EMU_PER_INCH
     box_h_in = float(box_h) / pptlib.EMU_PER_INCH
-    # contain, never stretch: pick the axis that fills the box without overflow
+    # contain, never stretch or crop: pick the axis that fills the box without
+    # overflow, then centre the shorter axis inside the placeholder box
     if source_ratio >= box_w_in / box_h_in:
         width_in = box_w_in
         height_in = box_w_in / source_ratio
     else:
         height_in = box_h_in
         width_in = box_h_in * source_ratio
-    picture.left = left
-    picture.top = top
+    left_in = float(left) / pptlib.EMU_PER_INCH + (box_w_in - width_in) / 2.0
+    top_in = float(top) / pptlib.EMU_PER_INCH + (box_h_in - height_in) / 2.0
+    picture.left = Inches(left_in)
+    picture.top = Inches(top_in)
     picture.width = Inches(width_in)
     picture.height = Inches(height_in)
 
@@ -452,10 +460,13 @@ def place_picture(slide, figure, base_dir, theme, log, page, sizes):
         "source": os.path.abspath(path),
         "box_in": {"width": round(box_w_in, 3), "height": round(box_h_in, 3)},
         "placed_in": {"width": round(width_in, 3), "height": round(height_in, 3)},
+        "placed_at_in": {"left": round(left_in, 3), "top": round(top_in, 3)},
         "source_ratio": round(source_ratio, 4),
         "placed_ratio": round(width_in / height_in, 4),
         "aspect_preserved": abs(source_ratio - width_in / height_in) < 0.01,
         "inherited_placeholder": inherited,
+        "insert_crop_removed": removed_insert_crop,
+        "crop_free": not pptlib.picture_crop_info(picture)["applied"],
     }
     if figure.get("caption"):
         caption_box = find_placeholder(slide, lambda ph: ph.placeholder_format.idx != 0 and

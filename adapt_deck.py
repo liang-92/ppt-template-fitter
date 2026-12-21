@@ -247,7 +247,29 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
                         and hashlib.sha256(shape.image.blob).hexdigest() == blob_hash)
             placeholder = _find_picture_placeholder(slide)
             if placeholder is not None:
-                placeholder.insert_picture(_image_stream(blob))
+                box_left, box_top = placeholder.left, placeholder.top
+                box_w, box_h = placeholder.width, placeholder.height
+                picture = placeholder.insert_picture(_image_stream(blob))
+                # insert_picture() auto-crops to fill the placeholder; clear the
+                # crop and contain-fit + centre so no figure pixels are lost
+                pptlib.clear_picture_crop(picture)
+                pixel_w, pixel_h = picture.image.size
+                source_ratio = float(pixel_w) / float(pixel_h)
+                box_w_in = float(box_w) / pptlib.EMU_PER_INCH
+                box_h_in = float(box_h) / pptlib.EMU_PER_INCH
+                if source_ratio >= box_w_in / box_h_in:
+                    width_in = box_w_in
+                    height_in = box_w_in / source_ratio
+                else:
+                    height_in = box_h_in
+                    width_in = box_h_in * source_ratio
+                from pptx.util import Inches
+                picture.left = Inches(float(box_left) / pptlib.EMU_PER_INCH
+                                      + (box_w_in - width_in) / 2.0)
+                picture.top = Inches(float(box_top) / pptlib.EMU_PER_INCH
+                                     + (box_h_in - height_in) / 2.0)
+                picture.width = Inches(width_in)
+                picture.height = Inches(height_in)
             else:
                 import io
                 from pptx.util import Inches

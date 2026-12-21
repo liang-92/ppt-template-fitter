@@ -360,9 +360,12 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
             placed_ratio = None
             if shape.width and shape.height:
                 placed_ratio = round(float(shape.width) / float(shape.height), 4)
+            crop = pptlib.picture_crop_info(shape)
             record["picture"] = {"placed_ratio": placed_ratio,
                                  "width_in": round(float(shape.width) / pptlib.EMU_PER_INCH, 3),
-                                 "height_in": round(float(shape.height) / pptlib.EMU_PER_INCH, 3)}
+                                 "height_in": round(float(shape.height) / pptlib.EMU_PER_INCH, 3),
+                                 "crop": crop}
+            source_ratio = None
             if fill_log:
                 for slide_log in fill_log.get("slides", []):
                     if slide_log["page"] == index and slide_log.get("picture"):
@@ -373,6 +376,17 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
                                 "detail": f"placed ratio {placed_ratio} vs source {source_ratio}",
                             })
                         record["picture"]["source_ratio"] = source_ratio
+            if crop["applied"]:
+                visible_ratio = None
+                if source_ratio and crop["visible_height_fraction"] > 0:
+                    visible_ratio = round(source_ratio * crop["visible_width_fraction"]
+                                          / crop["visible_height_fraction"], 4)
+                    record["picture"]["visible_ratio"] = visible_ratio
+                record["deviations"].append({
+                    "check": "picture_crop", "level": "blocking",
+                    "detail": "non-zero a:srcRect crop cuts the source image; contain fit must "
+                              f"show the full frame (visible ratio {visible_ratio}, placed {placed_ratio})",
+                })
         for text in _text(slide.shapes):
             match = FIGURE_NUMBER.search(text)
             if match:

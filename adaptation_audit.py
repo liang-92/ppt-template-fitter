@@ -111,6 +111,7 @@ def _image_bindings(slide, slide_width, slide_height):
             "content_type": content_type,
             "box_in": _shape_box_in(shape),
             "inside_page": bool(inside),
+            "crop": pptlib.picture_crop_info(shape),
         })
     return bindings
 
@@ -332,6 +333,8 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None, deviation_pat
             "pages_with_images": image_pages,
             "image_count": len(image_bindings),
             "all_inside_page": all(item["inside_page"] for item in image_bindings),
+            "all_crop_free": all(not (item.get("crop") or {}).get("applied")
+                                 for item in image_bindings),
             "bindings": image_bindings,
             "effect": "diagnostic_only",
         },

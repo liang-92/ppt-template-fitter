@@ -17,8 +17,8 @@
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "8684939f7b695e3687423a1c5c200b1e0360da2807510c3141d2c03be34d9a4c",
-          "deck_sha256": "f7d8d222f7a613eecd8bae37fefe319a589df9c7f7daba54fc09b333a96e766b",
+          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
+          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
           "error": null,
           "failure_checks": [],
           "failures": 0,
@@ -82,6 +82,146 @@
           "text_reader": "pdftotext",
           "uncertainties": 0,
           "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
+          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [
+              1
+            ],
+            "compression_steps_total": 1,
+            "fill_model_risk_pages": [
+              5
+            ],
+            "max_fill_ratio": 0.927,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
+          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [
+              1
+            ],
+            "compression_steps_total": 1,
+            "fill_model_risk_pages": [
+              5
+            ],
+            "max_fill_ratio": 0.927,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
         }
       ]
     },
@@ -101,8 +241,8 @@
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "98a3dd635da3da072b23933322f70f9fdbaa055818ad62420ef62910566fe298",
-          "deck_sha256": "396a96a7f8fc3fdbea021b9cc09d51b238f0c95f9e5143a9275bae5e4e40223d",
+          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
+          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
           "error": null,
           "failure_checks": [
             "placeholder_missing"
@@ -170,6 +310,172 @@
           "placement_violations": 0,
           "render_matched": 8,
           "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
+          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
+          "error": null,
+          "failure_checks": [
+            "placeholder_missing"
+          ],
+          "failures": 1,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [
+            "missing target placeholder: cover page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle cannot be inherited",
+            "missing target placeholder: outline page 2 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
+            "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
+            "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+          ],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.866,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": null,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 9,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
+          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
+          "error": null,
+          "failure_checks": [
+            "placeholder_missing"
+          ],
+          "failures": 1,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [
+            "missing target placeholder: cover page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle cannot be inherited",
+            "missing target placeholder: outline page 2 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
+            "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
+            "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+          ],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.866,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
           "slide_count_actual": 8,
           "slide_count_adjustments": [],
           "slide_count_feasible": true,
@@ -298,6 +604,212 @@
           "text_reader": "pdftotext",
           "uncertainties": 0,
           "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "2fbfa79eb70d424855f805cd21029e0bffeb2af14fdfa9ced40735a6c0a1314f",
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.866,
+            "overflow_estimated_pages": [],
+            "pages": 12
+          },
+          "page_count": 12,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 12,
+          "pdf_page_count": 12,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 2,
+          "slide_count_actual": 12,
+          "slide_count_adjustments": [
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "结论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "讨论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "谱学证据"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "活性结果"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": null,
+          "converter": "libreoffice",
+          "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
+          "deck_sha256": "2fbfa79eb70d424855f805cd21029e0bffeb2af14fdfa9ced40735a6c0a1314f",
+          "error": null,
+          "failure_checks": [],
+          "failures": 0,
+          "layout_changes": null,
+          "layout_match_rate": 1.0,
+          "limits": [],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.866,
+            "overflow_estimated_pages": [],
+            "pages": 12
+          },
+          "page_count": 12,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 12,
+          "pdf_page_count": 12,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 12,
+          "run": 3,
+          "slide_count_actual": 12,
+          "slide_count_adjustments": [
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "结论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "讨论"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "谱学证据"
+            },
+            {
+              "action": "split",
+              "bullets_after": [
+                2,
+                2
+              ],
+              "bullets_before": 4,
+              "page": "活性结果"
+            }
+          ],
+          "slide_count_feasible": true,
+          "slide_count_target": 12,
+          "slot_fill_rate": 1.0,
+          "status": "pass",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
         }
       ]
     },
@@ -321,8 +833,8 @@
           "content_delivery_rate": 1.0,
           "content_preserved": true,
           "converter": "libreoffice",
-          "deck_fingerprint": "e896a9b62bd860a19dcf1807c54ee4c953cabb4bf8082db85dc8743f227afac1",
-          "deck_sha256": "7c37b0942bdb08c18f97d3638274ebe0cc71007a25ce39387029f40c4d91f9ba",
+          "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
+          "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
           "error": null,
           "failure_checks": [
             "font_substitution"
@@ -377,6 +889,146 @@
           "placement_violations": 0,
           "render_matched": 8,
           "run": 1,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
+          "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
+          "error": null,
+          "failure_checks": [
+            "font_substitution"
+          ],
+          "failures": 1,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "limits": [
+            "font substitution/metric fallback: measurement engine=em_estimate_or_mixed"
+          ],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.927,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 2,
+          "slide_count_actual": 8,
+          "slide_count_adjustments": [],
+          "slide_count_feasible": true,
+          "slide_count_target": 8,
+          "slot_fill_rate": 1.0,
+          "status": "partial",
+          "text_reader": "pdftotext",
+          "uncertainties": 0,
+          "warnings": 0
+        },
+        {
+          "content_delivery_rate": 1.0,
+          "content_preserved": true,
+          "converter": "libreoffice",
+          "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
+          "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
+          "error": null,
+          "failure_checks": [
+            "font_substitution"
+          ],
+          "failures": 1,
+          "layout_changes": 8,
+          "layout_match_rate": 1.0,
+          "limits": [
+            "font substitution/metric fallback: measurement engine=em_estimate_or_mixed"
+          ],
+          "output_hygiene": {
+            "allowed": [
+              "presentation.pptx",
+              "presentation.pdf",
+              "result.json"
+            ],
+            "clean": true,
+            "export_pdf": "presentation.pdf",
+            "extra_files": [],
+            "files": [
+              "presentation.pdf",
+              "presentation.pptx",
+              "result.json"
+            ],
+            "metadata_file": "result.json",
+            "pdf_files": [
+              "presentation.pdf"
+            ],
+            "pdf_path": "presentation.pdf",
+            "pptx_files": [
+              "presentation.pptx"
+            ],
+            "primary_deck": "presentation.pptx",
+            "quarantined": [],
+            "single_presentation": true
+          },
+          "overflow_compression": {
+            "compression_pages": [],
+            "compression_steps_total": 0,
+            "fill_model_risk_pages": [],
+            "max_fill_ratio": 0.927,
+            "overflow_estimated_pages": [],
+            "pages": 8
+          },
+          "page_count": 8,
+          "page_count_match": true,
+          "page_count_source": "pymupdf document.page_count",
+          "pages": 8,
+          "pdf_page_count": 8,
+          "pdf_path_basename": "presentation.pdf",
+          "pdf_path_matches": true,
+          "placement_violations": 0,
+          "render_matched": 8,
+          "run": 3,
           "slide_count_actual": 8,
           "slide_count_adjustments": [],
           "slide_count_feasible": true,
@@ -657,12 +1309,21 @@
         "mutated_shapes": 1,
         "ok": true,
         "target": "picture moved into the caption band on page 5"
+      },
+      {
+        "expected": "picture_crop",
+        "fired": [
+          "picture_crop"
+        ],
+        "mutated_shapes": 1,
+        "ok": true,
+        "target": "picture auto-cropped on page 5"
       }
     ],
     "summary": {
       "clean_deck_clean": true,
-      "detected": 7,
-      "mutations": 7,
+      "detected": 8,
+      "mutations": 8,
       "ok": true
     }
   },
@@ -991,8 +1652,8 @@
     "idempotent_cases": 6,
     "negative_control": {
       "clean_deck_clean": true,
-      "detected": 7,
-      "mutations": 7,
+      "detected": 8,
+      "mutations": 8,
       "ok": true
     },
     "ok": true,
@@ -1064,8 +1725,8 @@
         ],
         "primary_deck": "presentation.pptx",
         "quarantined": [
-          "old_deck.pptx",
           "notes.txt",
+          "old_deck.pptx",
           "render_diff.json"
         ],
         "single_presentation": true
@@ -1076,7 +1737,7 @@
       "text_reader": "pdftotext",
       "uncertainties": 0
     },
-    "repeat": 1,
+    "repeat": 3,
     "role_probe": {
       "definition": "roles are resolved by placeholder types and geometry; the name is a 0.5-point tie-breaker, so renaming every layout must not change the chosen index",
       "ok": true,

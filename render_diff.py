@@ -193,6 +193,42 @@ def choose_converter(preferred=None):
     return None, probes, "auto: no platform renderer, no libreoffice, no PowerPoint COM"
 
 
+def pdf_basic_structure(pdf_path):
+    """Count pages from raw PDF objects when PyMuPDF/poppler are unavailable.
+
+    This is an integrity fallback for environments that only have a converter
+    (for example Windows without poppler). It verifies the header, EOF marker
+    and page objects; it does not extract text or claim geometry measurement.
+    """
+    try:
+        with open(pdf_path, "rb") as handle:
+            head = handle.read(2048)
+            if b"%PDF-" not in head:
+                return {"ok": False, "page_count": None, "error": "missing %PDF- header"}
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            tail_start = max(0, size - 4096)
+            handle.seek(tail_start)
+            tail = handle.read()
+            if b"%%EOF" not in tail:
+                return {"ok": False, "page_count": None, "error": "missing %%EOF trailer marker"}
+            handle.seek(0)
+            raw = handle.read()
+    except OSError as exc:
+        return {"ok": False, "page_count": None, "error": f"cannot read pdf: {exc}"}
+    page_hits = len(re.findall(rb"/Type\s*/Page\b", raw))
+    if page_hits <= 0:
+        # Some producers nest page objects in compressed object streams; the
+        # page-tree /Count is a secondary structural hint when visible.
+        counts = [int(match.group(1)) for match in re.finditer(rb"/Count\s+(\d+)", raw)
+                  if int(match.group(1)) > 0]
+        if counts:
+            page_hits = max(counts)
+    if page_hits <= 0:
+        return {"ok": False, "page_count": None, "error": "no readable PDF page objects"}
+    return {"ok": True, "page_count": page_hits, "error": None}
+
+
 def inspect_pdf(pdf_path):
     """Check that an exported PDF exists, is non-empty, opens and has readable pages.
 
@@ -202,7 +238,8 @@ def inspect_pdf(pdf_path):
     """
     info = {"path": os.path.abspath(pdf_path), "exists": False, "bytes": 0,
             "openable": False, "page_count": None, "readable": False,
-            "reader": None, "reader_available": False, "error": None}
+            "reader": None, "reader_available": False, "structure_only": False,
+            "error": None}
     if not os.path.isfile(pdf_path):
         info["error"] = "pdf file does not exist"
         return info
@@ -265,6 +302,18 @@ def inspect_pdf(pdf_path):
                 errors.append("pdftotext returned no pages")
         except Exception as exc:
             errors.append(f"pdftotext failed: {exc}")
+    if not info["reader_available"]:
+        basic = pdf_basic_structure(pdf_path)
+        if basic.get("ok"):
+            info["reader"] = "pdf-structure-basic"
+            info["reader_available"] = True
+            info["structure_only"] = True
+            info["openable"] = True
+            info["page_count"] = basic.get("page_count")
+            info["readable"] = True
+            info["error"] = None
+            return info
+        errors.append(f"basic PDF structure check failed: {basic.get('error')}")
     if not info["reader_available"]:
         errors.append("no PDF reader available for validation (PyMuPDF/pdftotext)")
     info["error"] = "; ".join(errors) or "pdf could not be opened"
@@ -1075,12 +1124,20 @@ def audit_geometry(slide, geometry_page, slide_width_in, slide_height_in):
             if (box_in["left"] - margin <= centre_x <= box_in["left"] + box_in["width"] + margin
                     and box_in["top"] - margin <= centre_y <= box_in["top"] + box_in["height"] + margin):
                 area = max(box_in["width"] * box_in["height"], 1e-9)
-                candidates.append((area, item))
+                # Adjacent placeholders can touch (for example a section heading
+                # directly above a caption). A fixed 0.15 in search margin then
+                # contains a line in both boxes; choosing solely by smallest area
+                # wrongly assigns a caption line to the heading box and raises a
+                # false text-overflow violation under PowerPoint's font metrics.
+                # Prefer the box that actually contains the line, then smallest area.
+                raw = _bbox_overflow(box, box_in, tolerance=0.0)
+                outside = max(raw["left"], raw["top"], raw["right"], raw["bottom"])
+                candidates.append((outside, area, item))
         if not candidates:
             violations.append({"type": "text_outside_all_shape_boxes", "bbox_in": box,
                                "text": (line.get("text") or "")[:80]})
             continue
-        _, owner = min(candidates, key=lambda pair: pair[0])
+        _, _, owner = min(candidates, key=lambda triple: (triple[0], triple[1]))
         owner["lines"] += 1
         raw_line_text = line.get("text") or ""
         # CJK closing punctuation may legally hang into the right margin by a
@@ -1205,9 +1262,20 @@ def compare(deck_path, pdf_path, prs, text_reader_pref="auto"):
     geometry = None
     extra = {"text_reader_attempts": reader_attempts}
     if texts is None:
+        probe = inspect_pdf(pdf_path)
+        slide_count = len(prs.slides)
+        measured_pages = probe.get("page_count") if probe.get("structure_only") else None
         return {"status": "unknown", "text_reader": text_reader,
                 "text_reader_attempts": reader_attempts,
-                "reason": text_reader or "no PDF text reader available"}
+                "reason": text_reader or "no PDF text reader available",
+                "pdf_page_count": measured_pages,
+                "slide_count": slide_count,
+                "pdf_page_count_source": ("pdf_structure_basic (page objects only; "
+                                          "text and geometry unmeasured)"
+                                          if measured_pages is not None else None),
+                "page_count_match": (measured_pages == slide_count
+                                     if measured_pages is not None else None),
+                "pages": []}
 
     # The actual PDF page count is the authority. Text extraction can return a
     # trailing empty block (D-16) or a different number of blocks than the PDF

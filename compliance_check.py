@@ -150,7 +150,7 @@ def scan(root, max_files=50, max_file_kb=500, max_total_kb=2048, skill_md_kb=12)
         warnings.append("entry point SKILL.md is required by the platform contract")
 
     report = {
-        "package": os.path.abspath(root),
+        "package": root.replace("\\", "/"),
         "limits": {"max_files": max_files, "max_file_kb": max_file_kb,
                    "max_total_kb": max_total_kb, "skill_md_kb": skill_md_kb,
                    "skill_md_note": "self-imposed readability suggestion, not a platform limit"},

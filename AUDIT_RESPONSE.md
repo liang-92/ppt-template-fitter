@@ -1,6 +1,14 @@
-# 本轮改动与证据（v0.11.18，题 B：ppt-template-fitter）
+# 本轮改动与证据（v0.11.19，题 B：ppt-template-fitter）
 
-本文件记录 v0.11.18 窄范围增量及 v0.11.17 的实测证据；不写平台得分或预计分。v0.11.18 对齐文档字体度量措辞（优先 FreeType 真实 advance/bbox，缺字体回退 em 并强制 partial），新增四类模板矩阵（每类 3 次逐页证据）与单因素消融表，保持 `mode=non-agent`/`usage_gain=0` 与既有门禁不回退。
+本文件记录 v0.11.19 增量及此前版本实测证据；不写平台得分或预计分。v0.11.19 在 Windows 实机用真实 Microsoft PowerPoint COM 与 LibreOffice 复核时修复两类真实缺陷并补门禁：一是 `placeholder.insert_picture()` 自动写入的 `a:srcRect` 裁剪未清除导致配图被裁掉两侧并横向拉伸，现改为清除裁剪后 contain 等比居中并由 `batch_check` blocking `picture_crop` 拦截；二是 Windows 无 `fc-match` 时字体全被误判缺失、紧邻占位符文本行误归属标题框及无 PDF 文本 reader 时页数不可读，现分别以 Windows 字体注册表解析、outside 最小优先的几何归属、基础 PDF 结构页数回退修复。真实 PowerPoint COM 与 Windows LibreOffice 跑 8 页示例均 `status=pass/failures=[]`，跨引擎 150 dpi 逐页对比 mean SSIM≈0.9538、min≈0.9204，仅陈述实测、不声称逐像素等价。保持 `mode=non-agent`/`usage_gain=0` 与既有门禁不回退。
+
+## v0.11.19 增量摘要
+
+- **Windows 字体解析**：`pptlib.font_availability()` 新增 `HKLM/HKCU ...\Fonts` 注册表与字体目录解析（`engine=windows-font-registry`），精确命中 Arial、Liberation Sans、Microsoft YaHei 等；CJK 回退优先 Microsoft YaHei→DengXian→SimSun→SimHei→Microsoft JhengHei。
+- **几何归属与 PDF 页数**：`render_diff.audit_geometry` 对紧邻占位符按 outside 最小优先于面积最小归属文本行，消除 PowerPoint 字体度量下题注首行误归标题框的假越界；新增 `pdf_basic_structure` 基础 PDF 结构页数读取（`structure_only=True`，仅页数），无文本 reader 时报告页数匹配并保持 unknown/partial 而不误判 fail。
+- **图片自动裁剪修复**：`pptlib.picture_crop_info()`/`clear_picture_crop()`；`fill_slots` 与 `adapt_deck` 清除自动 `a:srcRect` 后 contain 等比居中；`batch_check.picture_crop` blocking；`adaptation_audit.images` 增 `crop`/`all_crop_free`；负控 7→8 项（含 `picture_crop` 反例）。
+- **实机证据**：同一 8 页示例真实 PowerPoint COM 与 LibreOffice 均 `status=pass`、两路 PPTX 字节一致；修复版自检 `ok=true`（6/6 期望、6/6 幂等、8 项边界回归、负控 8/8、`pymupdf_fallback` 正常）；跨引擎 8/8 页页数一致、mean SSIM≈0.9538、min≈0.9204、最低 PSNR≈16.35 dB、图片 bbox IoU≈0.9994；不是逐像素等价，也未做独立第三方人工验收。
+- **未验证项**：真实同模型同权限双 Agent A/B 臂仍缺，`mode=non-agent`、`agent_gain_status=non-agent`、`usage_gain=0`；跨引擎不是逐像素等价；未提交平台、未推 GitHub、未填表，旧冻结包/旧证据未改，未触碰 `challenge-aa714625`。
 
 ## v0.11.18 增量摘要
 

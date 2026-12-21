@@ -1,5 +1,13 @@
 # 版本记录
 
+## v0.11.19 — 2026-12-20 — Windows 实机 PowerPoint/字体修复与图片自动裁剪修复
+
+- **图片裁剪（真实视觉缺陷）**：`placeholder.insert_picture()` 会为填满占位符写入 `a:srcRect` 自动裁剪；v0.11.18 把图片 contain 缩到 6×2.4 in 却未清裁剪，导致第 5 页示例图两侧被裁掉并横向拉伸。`pptlib.clear_picture_crop()`/`picture_crop_info()` 清除并记录裁剪；`fill_slots` 与 `adapt_deck` 改为先清裁剪、按 contain 等比并居中；`batch_check` 新增 blocking `picture_crop`，`adaptation_audit` 增 `crop`/`all_crop_free`，负控扩至 8 项。
+- **Windows 字体**：`pptlib.font_availability()` 在无 `fc-match` 时解析 `HKLM/HKCU Microsoft\Windows NT\CurrentVersion\Fonts` 与字体目录，返回 `engine=windows-font-registry`，支持别名精确匹配；CJK 回退优先 Microsoft YaHei/DengXian/SimSun/SimHei/JhengHei。
+- **渲染几何归属**：`render_diff.audit_geometry` 对紧邻占位符优先按 outside 最小、再按面积最小归属文本行，消除 PowerPoint 字体度量下题注首行误归标题框造成的假越界；无 PyMuPDF/`pdftotext` 时增加基础 PDF 结构页数读取（`reader=pdf-structure-basic`、`structure_only=True`，只报页数，不冒充文本几何测量），对应环境保持 `partial/unknown`。
+- **实机验证**：Windows 真实 Microsoft PowerPoint COM 与 LibreOffice 各跑 8 页示例均 `status=pass/failures=[]`；两路生成的 PPTX 字节一致；修复版自检 `ok=true`（6/6 期望、6/6 幂等、8 项边界回归、负控 8/8、`pymupdf_fallback` 正常）。同机双引擎 150 dpi 对比：mean SSIM≈0.9538、min≈0.9204、最低 PSNR≈16.35 dB，证明高度相似而非逐像素等价。
+- 未提交平台/未推 GitHub；未修改旧冻结包、旧报告、旧证据与评分器；`challenge-aa714625` 未触碰。
+
 ## v0.11.18 — 2026-12-19 — 消除字体度量文档矛盾、四类模板矩阵与单因素消融
 
 - 文档：`LIMITS.md` 第二节改写为“优先 `fc-match` + FreeType 真实 advance/bbox；本机缺精确字体时回退 em 模型并在 limits/partial 明示”；同步清理 `README.md`、`USAGE.md`、`references/layout_rules.md` 中与现行真实字体度量/门禁实现不符的旧措辞，不改代码行为。

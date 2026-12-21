@@ -304,6 +304,7 @@ def empty_paper_reason(document):
 CJK_PATTERN = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
 FONT_CACHE = {}
 FONT_LOOKUP_CACHE = {}
+WINDOWS_FONT_CACHE = None
 
 
 def _fc_match(query):
@@ -322,6 +323,77 @@ def _fc_match(query):
         return None, None, str(exc)
 
 
+def _strip_windows_font_face(name):
+    """Turn a registry display value such as 'Arial Bold (TrueType)' into faces."""
+    cleaned = re.sub(
+        r"\s*\((?:TrueType|OpenType|Type 1|All res|Vector|Bitmap|Scalable|PostScript)\)\s*$",
+        "", str(name or "").strip(), flags=re.I)
+    return [part.strip() for part in cleaned.split("&") if part.strip()]
+
+
+def _windows_font_entries():
+    """Read installed font faces from the Windows font registry (cached)."""
+    global WINDOWS_FONT_CACHE
+    if WINDOWS_FONT_CACHE is not None:
+        return WINDOWS_FONT_CACHE
+    entries = []
+    if os.name != "nt":
+        WINDOWS_FONT_CACHE = entries
+        return entries
+    try:
+        import winreg
+        windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot") or r"C:\Windows"
+        font_dirs = [os.path.join(windir, "Fonts")]
+        local_app = os.environ.get("LOCALAPPDATA")
+        if local_app:
+            font_dirs.append(os.path.join(local_app, "Microsoft", "Windows", "Fonts"))
+        keys = [
+            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+            (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"),
+        ]
+        for hive, subkey in keys:
+            try:
+                with winreg.OpenKey(hive, subkey) as handle:
+                    index = 0
+                    while True:
+                        try:
+                            display, value, _ = winreg.EnumValue(handle, index)
+                        except OSError:
+                            break
+                        index += 1
+                        if not isinstance(value, str) or not value.strip():
+                            continue
+                        aliases = _strip_windows_font_face(display)
+                        if not aliases or any(alias.startswith("@") for alias in aliases):
+                            continue
+                        path = value.strip()
+                        if not os.path.isabs(path):
+                            path = next((os.path.join(folder, path) for folder in font_dirs
+                                         if os.path.isfile(os.path.join(folder, path))), path)
+                        if not os.path.isfile(path):
+                            continue
+                        entries.append({"aliases": aliases, "path": path,
+                                        "display": str(display)})
+            except OSError:
+                continue
+    except Exception:
+        entries = []
+    WINDOWS_FONT_CACHE = entries
+    return entries
+
+
+def _windows_font_match(query):
+    """Resolve an exact family name against the Windows font registry."""
+    target = str(query or "").strip().lower()
+    if not target:
+        return None, None, "empty font family"
+    for entry in _windows_font_entries():
+        for alias in entry["aliases"]:
+            if alias.strip().lower() == target:
+                return alias.strip(), entry["path"], None
+    return None, None, f"requested '{query}' not found in Windows font registry"
+
+
 def font_availability(family):
     """Resolve one requested family; report substitution instead of hiding it."""
     key = str(family or "").strip()
@@ -330,21 +402,33 @@ def font_availability(family):
     if not key:
         result = {"requested": "", "resolved_family": None, "font_file": None,
                   "available": False, "exact": False, "substituted": True,
-                  "engine": "fontconfig", "reason": "empty font family"}
+                  "engine": "windows-font-registry" if os.name == "nt" else "fontconfig",
+                  "reason": "empty font family"}
         FONT_LOOKUP_CACHE[key] = result
         return dict(result)
-    resolved, path, error = _fc_match(key)
+    if os.name == "nt":
+        resolved, path, error = _windows_font_match(key)
+        engine = "windows-font-registry"
+    else:
+        resolved, path, error = _fc_match(key)
+        engine = "fontconfig"
     if error:
         result = {"requested": key, "resolved_family": resolved, "font_file": path,
                   "available": bool(path and os.path.isfile(path)), "exact": False,
-                  "substituted": None, "engine": "fontconfig",
-                  "reason": f"font lookup unavailable: {error}"}
+                  "substituted": False if engine == "windows-font-registry" else None,
+                  "engine": engine,
+                  "reason": (error if engine == "windows-font-registry"
+                             else f"font lookup unavailable: {error}")}
+    elif engine == "windows-font-registry":
+        result = {"requested": key, "resolved_family": resolved, "font_file": path,
+                  "available": bool(path and os.path.isfile(path)), "exact": True,
+                  "substituted": False, "engine": engine, "reason": None}
     else:
         names = [item.strip().lower() for item in (resolved or "").split(",") if item.strip()]
         exact = key.lower() in names
         result = {"requested": key, "resolved_family": resolved, "font_file": path,
                   "available": bool(path and os.path.isfile(path)), "exact": exact,
-                  "substituted": not exact, "engine": "fontconfig",
+                  "substituted": not exact, "engine": engine,
                   "reason": None if exact else f"requested '{key}' resolved to '{resolved}'"}
     FONT_LOOKUP_CACHE[key] = result
     return dict(result)
@@ -354,6 +438,13 @@ def _cjk_font_info():
     key = "__cjk_fallback__"
     if key not in FONT_LOOKUP_CACHE:
         resolved, path, error = _fc_match("sans-serif:lang=zh-cn")
+        if os.name == "nt" or not (path and os.path.isfile(path)):
+            for candidate in ("Microsoft YaHei", "DengXian", "SimSun", "SimHei",
+                              "Microsoft JhengHei", "Noto Sans CJK SC"):
+                win_resolved, win_path, win_error = _windows_font_match(candidate)
+                if win_path and os.path.isfile(win_path):
+                    resolved, path, error = win_resolved, win_path, None
+                    break
         FONT_LOOKUP_CACHE[key] = {"requested": key, "resolved_family": resolved,
                                   "font_file": path, "available": bool(path and os.path.isfile(path)),
                                   "reason": error}
@@ -397,7 +488,7 @@ def text_width_em(text, family=None):
     """Width in em: real FreeType advance when a font resolves, else documented model.
 
     The model fallback (CJK 1.0, latin 0.52, digits 0.55) is retained only when
-    no fontconfig/font file is available; callers receive a measurement block
+    no font resolver/file is available; callers receive a measurement block
     stating which engine was used. CJK glyphs use the requested face when it can
     render them, otherwise the system zh-cn fallback.
     """
@@ -411,7 +502,8 @@ def text_width_em(text, family=None):
                 primary_names = (info.get("resolved_family") or "").lower()
                 primary_is_cjk = any(token in primary_names or token in primary_path.lower()
                                      for token in ("cjk", "noto sans sc", "wqy", "wenquanyi",
-                                                   "source han", "simsun", "yahei"))
+                                                   "source han", "simsun", "simhei", "yahei",
+                                                   "dengxian", "jhenghei"))
                 cjk_fallback = (_load_font(cjk_info["font_file"], 1000)
                                 if cjk_info.get("available") and cjk_info.get("font_file") else primary)
                 width = 0.0
@@ -456,7 +548,7 @@ def _font_paths_for_text(family, text=None):
     primary_names = (info.get("resolved_family") or "").lower()
     primary_is_cjk = any(token in primary_names or token in path.lower()
                          for token in ("cjk", "noto sans sc", "wqy", "wenquanyi", "source han",
-                                       "simsun", "yahei"))
+                                       "simsun", "simhei", "yahei", "dengxian", "jhenghei"))
     has_cjk = bool(text and CJK_PATTERN.search(text))
     line_path = path
     if has_cjk and not primary_is_cjk and cjk_info.get("available") and cjk_info.get("font_file"):
@@ -606,6 +698,48 @@ def ensure_picture_placeholder(slide):
         return next(item for item in slide.placeholders
                     if item.placeholder_format.idx == index)
     return None
+
+
+def picture_crop_info(shape):
+    """Describe an OOXML a:srcRect crop on a picture or filled placeholder.
+
+    DrawingML stores each side crop in 1/1000 of a percent (100000 == 100%).
+    python-pptx's placeholder.insert_picture() adds a crop to fill the
+    placeholder box; if the picture is later resized to contain-fit without
+    removing that crop, the visible image is cut and stretched (visual defect).
+    """
+    rect = shape.element.find(
+        ".//{http://schemas.openxmlformats.org/drawingml/2006/main}srcRect")
+    raw = {"l": 0, "t": 0, "r": 0, "b": 0}
+    if rect is not None:
+        for key in raw:
+            try:
+                raw[key] = int(rect.get(key, "0") or 0)
+            except (TypeError, ValueError):
+                raw[key] = 0
+    fraction = {key: round(value / 100000.0, 6) for key, value in raw.items()}
+    visible_w = max(0.0, min(1.0, 1.0 - fraction["l"] - fraction["r"]))
+    visible_h = max(0.0, min(1.0, 1.0 - fraction["t"] - fraction["b"]))
+    return {
+        "applied": any(value != 0 for value in raw.values()),
+        "raw_1000th_percent": raw,
+        "fraction": fraction,
+        "visible_width_fraction": round(visible_w, 6),
+        "visible_height_fraction": round(visible_h, 6),
+    }
+
+
+def clear_picture_crop(picture):
+    """Remove a placeholder-insert auto-crop so contain-fit shows the full image."""
+    info = picture_crop_info(picture)
+    rect = picture.element.find(
+        ".//{http://schemas.openxmlformats.org/drawingml/2006/main}srcRect")
+    if rect is not None:
+        parent = rect.getparent()
+        if parent is not None:
+            parent.remove(rect)
+    info["cleared"] = bool(rect is not None)
+    return info
 
 
 def deck_fingerprint(path):

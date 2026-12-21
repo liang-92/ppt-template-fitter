@@ -105,6 +105,30 @@ def _title_into_body(slide):
     return 1
 
 
+def _crop_picture(slide):
+    """Re-introduce the placeholder insert_picture() auto-crop on the figure."""
+    from lxml import etree
+    from pptx.oxml.ns import qn
+    for shape in list(slide.shapes):
+        blip_fill = shape.element.find(
+            ".//{http://schemas.openxmlformats.org/presentationml/2006/main}blipFill")
+        if blip_fill is None:
+            blip_fill = shape.element.find(
+                ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blipFill")
+        if blip_fill is None:
+            continue
+        rect = etree.Element(qn("a:srcRect"))
+        rect.set("l", "23333")
+        rect.set("r", "23333")
+        stretch = blip_fill.find(qn("a:stretch"))
+        if stretch is not None:
+            stretch.addprevious(rect)
+        else:
+            blip_fill.append(rect)
+        return 1
+    return 0
+
+
 def _picture_into_caption(slide):
     """Move the picture down into the caption band, keeping its size sane."""
     slide_height = 7.5
@@ -140,6 +164,8 @@ def run(template, paper_path, workdir, out_path=None):
          lambda prs: _title_into_body(prs.slides[1])),
         ("picture moved into the caption band on page 5", "content_placement",
          lambda prs: _picture_into_caption(prs.slides[4])),
+        ("picture auto-cropped on page 5", "picture_crop",
+         lambda prs: _crop_picture(prs.slides[4])),
     ]
     for label, expected, mutate in mutations:
         prs = Presentation(summary["output"])

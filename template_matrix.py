@@ -441,7 +441,7 @@ def main(argv=None):
     ]
     matrix = {
         "schema": "ppt-template-fitter/template-matrix-v1",
-        "generated_at": "2026-12-19",
+        "generated_at": "2026-12-20",
         "package_version": run_pipeline.VERSION,
         "repeat": args.repeat,
         "templates": [],

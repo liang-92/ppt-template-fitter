@@ -1,6 +1,6 @@
 # 好任务 / 好作品 / 好效果
 
-版本：v0.11.18（2026-12-19）。包体 49 个文本文件；总字节、单文件大小、zip 与 SHA256 以最终冻结记录和 `compliance_report.json` 为准。
+版本：v0.11.19（2026-12-20）。包体 49 个文本文件；总字节、单文件大小、zip 与 SHA256 以最终冻结记录和 `compliance_report.json` 为准。
 
 ## 好任务：题目本身就是可判定的
 
@@ -43,17 +43,17 @@ status=pass pages=8 failures=0 uncertainties=0
 | 含图页 | 0 | 0 | 1 |
 | 告警数 | 18 | 12 | 0 |
 | blocking | 1 | 1 | 0 |
-| 内容交付率 | 0.9259 | 0.9259 | 1.00 |
+| 内容交付率 | 0.9231 | 0.9231 | 1.00 |
 | PDF 渲染匹配率 | 0.875 | 0.875 | 1.00 |
 | 人工修改页代理 | 8 | 8 | 0 |
 | OOXML 关系链 | 未校验 | 未校验 | 38/38 |
 
-压力案例（模板只剩 `Blank` / `Title Only`）：8 页照出，替补记录全在 `fill_log` 里，状态 `partial` 而不是假装 `pass`；负控 7 处破坏全部被同一套检查抓到。能力边界写在报告里，不写在注释里。
+压力案例（模板只剩 `Blank` / `Title Only`）：8 页照出，替补记录全在 `fill_log` 里，状态 `partial` 而不是假装 `pass`；负控 8 处破坏（含 `picture_crop`）全部被同一套检查抓到。能力边界写在报告里，不写在注释里。
 
 ## 随包证据
 
 - `gain_report.json`（包根）：用示例模板与示例论文真实运行 `baseline_compare.py` 得到的基线对照报告，含 `comparison` 指标表（内容交付率、版式/页数偏差、溢出数、渲染匹配、人工修改页代理、耗时）、`states`、`checks`、`per_page`、`five_dimensions`、`steps`、`timing`、`rounds`、`outputs` 三态真实输出路径和 `reproduce` 复算命令；上方表格数字与之一致。
-- `selftest/selftest_report.json`：从干净副本运行 `selftest/run_selftest.py` 的真实报告，6 个主案例 + `pymupdf_fallback`/`bad_input`/`pdf_fault_regression` 与 8 项 `boundary_regression`、重复运行幂等、负控 7/7、`summary.ok=true`；报告不含绝对路径、用户名、令牌或墙钟时间字段。
+- `selftest/selftest_report.json`：从干净副本运行 `selftest/run_selftest.py` 的真实报告，6 个主案例 + `pymupdf_fallback`/`bad_input`/`pdf_fault_regression` 与 8 项 `boundary_regression`、重复运行幂等、负控 8/8、`summary.ok=true`；报告不含绝对路径、用户名、令牌或墙钟时间字段。
 - `examples/example_case.json`：引用 `examples/paper_example.md`，声明与 `examples/contract_example.json`、`run_pipeline.py` 实际 `result.json` 一致的 `output_contract`（7 个 required 字段），`contract_guard.py` 校验 `rc=0`。
 - 以上三份均为可复跑的文本证据，包内不含 PPTX/PDF/PNG 等二进制；运行时生成物全部写到包外或临时目录。
 

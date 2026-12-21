@@ -45,7 +45,7 @@ import pptlib
 import probe_template
 import render_diff
 
-VERSION = "0.11.18"
+VERSION = "0.11.19"
 OUTPUT_DECK = "presentation.pptx"
 OUTPUT_PDF = "presentation.pdf"
 OUTPUT_RESULT = "result.json"
