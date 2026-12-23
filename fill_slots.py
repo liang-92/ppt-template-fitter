@@ -42,6 +42,7 @@ SUB_FONT_FALLBACK = "Microsoft YaHei"
 # exported PDF would silently clip half of every line (defect D-08).
 BOX_FRACTIONS = {
     "title": (0.045, 0.047, 0.910, 0.133),
+    "subtitle": (0.045, 0.212, 0.910, 0.060),
     "body": (0.056, 0.207, 0.885, 0.693),
     "picture": (0.067, 0.227, 0.860, 0.533),
     "caption": (0.067, 0.780, 0.860, 0.093),
@@ -65,6 +66,91 @@ def box_for(kind, slide_width_emu, slide_height_emu):
         "width_in": round(width_in * width, 3),
         "height_in": round(height_in * height, 3),
     }
+
+
+def _title_box_in(slide, sizes):
+    """Actual title bounding box on the target slide, in inches."""
+    title = slide.shapes.title
+    if title is not None:
+        left = pptlib.inches(title.left)
+        top = pptlib.inches(title.top)
+        width = pptlib.inches(title.width)
+        height = pptlib.inches(title.height)
+        if None not in (left, top, width, height) and width > 0 and height > 0:
+            return {"left": left, "top": top, "width": width, "height": height,
+                    "right": round(left + width, 3), "bottom": round(top + height, 3),
+                    "source": "title_placeholder_bbox"}
+    box = box_for("title", sizes["width"], sizes["height"])
+    return {"left": box["left_in"], "top": box["top_in"],
+            "width": box["width_in"], "height": box["height_in"],
+            "right": round(box["left_in"] + box["width_in"], 3),
+            "bottom": round(box["top_in"] + box["height_in"], 3),
+            "source": "title_fallback_box"}
+
+
+def fallback_body_box(slide, slide_width_emu, slide_height_emu):
+    """Fallback body box that stays below the actual title and inside the page.
+
+    A centred title (for example the Title Slide layout of a minimal template)
+    occupies the middle of the page. The old fixed body fractions started at
+    0.207 x height, which sat directly on top of that title and made a valid
+    fallback deck fail the real overlap check. The returned box keeps the old
+    geometry whenever it is already clear of the title, otherwise moves its top
+    below the title bbox with a safety gap, stays inside the title's horizontal
+    safety bounds, and stops above the footer band.
+    """
+    width_in = float(slide_width_emu) / pptlib.EMU_PER_INCH
+    height_in = float(slide_height_emu) / pptlib.EMU_PER_INCH
+    default = box_for("body", slide_width_emu, slide_height_emu)
+    title = _title_box_in(slide, {"width": slide_width_emu, "height": slide_height_emu})
+    gap_in = round(max(0.15, height_in * 0.025), 3)
+
+    footer_tops = [BOX_FRACTIONS["footer"][1] * height_in]
+    seen = set()
+    for source in (slide.placeholders, slide.slide_layout.placeholders):
+        for placeholder in source:
+            marker = id(placeholder._element)
+            if marker in seen:
+                continue
+            seen.add(marker)
+            kind = str(placeholder.placeholder_format.type)
+            if any(token in kind for token in ("FOOTER", "SLIDE_NUMBER", "DATE")):
+                top = pptlib.inches(placeholder.top)
+                if top is not None:
+                    footer_tops.append(top)
+    footer_ceiling = min(footer_tops) - gap_in
+    canvas_bottom = height_in - max(height_in * 0.04, 0.2)
+    default_bottom = round(default["top_in"] + default["height_in"], 3)
+    bottom = round(min(default_bottom, footer_ceiling, canvas_bottom), 3)
+
+    side_margin = max(width_in * 0.04, 0.2)
+    title_left = min(max(title["left"], side_margin), width_in - side_margin)
+    title_right = max(min(title["right"], width_in - side_margin), title_left)
+    default_left = default["left_in"]
+    default_right = round(default_left + default["width_in"], 3)
+    left = round(max(default_left, title_left, side_margin), 3)
+    right = round(min(default_right, title_right, width_in - side_margin), 3)
+    if right - left < 0.5:
+        left = round(max(side_margin, min(default_left, width_in - side_margin - 0.5)), 3)
+        right = round(min(default_right, width_in - side_margin), 3)
+    width = round(max(right - left, 0.5), 3)
+    top = round(max(default["top_in"], title["bottom"] + gap_in), 3)
+    height = round(max(bottom - top, 0.1), 3)
+    box = {
+        "left": Inches(left), "top": Inches(top),
+        "width": Inches(width), "height": Inches(height),
+        "left_in": left, "top_in": top, "width_in": width, "height_in": height,
+        "geometry": {
+            "title_box_in": {key: title[key] for key in ("left", "top", "width", "height", "right", "bottom")},
+            "title_source": title["source"],
+            "gap_in": gap_in,
+            "body_box_in": {"left": left, "top": top, "width": width, "height": height,
+                            "right": round(left + width, 3), "bottom": round(top + height, 3)},
+            "footer_ceiling_in": round(footer_ceiling, 3),
+            "canvas_bottom_in": round(canvas_bottom, 3),
+        },
+    }
+    return box
 
 
 def clear_slides(prs):
@@ -210,22 +296,49 @@ def set_body(slide, bullets, theme, log, page, role, sizes):
     body = find_placeholder(slide, lambda ph: ph.placeholder_format.idx != 0 and
                             ("BODY" in str(ph.placeholder_format.type) or
                              "OBJECT" in str(ph.placeholder_format.type)))
+    fallback_geometry = None
     if body is None:
-        box = box_for("body", sizes["width"], sizes["height"])
+        box = fallback_body_box(slide, sizes["width"], sizes["height"])
+        fallback_geometry = box.get("geometry")
         body = slide.shapes.add_textbox(box["left"], box["top"], box["width"], box["height"])
         # `shape.placeholder_format` raises ValueError on a text box, so the
         # origin has to be remembered here instead of probed afterwards (D-07)
         origin = "textbox"
         log["fallbacks"].append({"page": page, "slot": "body", "kind": "missing_placeholder",
                                  "detail": f"layout has no body/content placeholder; text box created at "
-                                           f"{box['left_in']}/{box['top_in']} in"})
+                                           f"{box['left_in']}/{box['top_in']} in "
+                                           f"({box['width_in']}x{box['height_in']} in), "
+                                           f"below title bbox with {fallback_geometry['gap_in']} in gap",
+                                 "geometry": fallback_geometry})
     else:
         origin = "placeholder"
     width_in = pptlib.inches(body.width) or 11.8
     height_in = pptlib.inches(body.height) or 5.2
     texts = [item["text"] for item in bullets]
-    decision = fit_text.choose(texts, width_in, height_in,
+    ladder = None
+    minimum = fit_text.MINIMUM_BODY
+    if origin == "textbox":
+        ladder = list(fit_text.DEFAULT_LADDER) + [11, 10, 9]
+        minimum = 9
+    decision = fit_text.choose(texts, width_in, height_in, ladder=ladder, minimum=minimum,
                                family=theme["minor"]["latin"])
+    write_texts = list(texts)
+    trimmed = False
+    if origin == "textbox" and not decision.get("fits"):
+        # Very short remaining space below a large centred title: trim the longest
+        # bullet from the end (keeping its leading text) until the honest model
+        # fits, instead of extending the box up into the title.
+        for _ in range(240):
+            index = max(range(len(write_texts)), key=lambda item_index: len(write_texts[item_index]))
+            if len(write_texts[index]) <= 10:
+                break
+            cut = max(10, len(write_texts[index]) - max(1, len(write_texts[index]) // 10))
+            write_texts[index] = write_texts[index][:cut].rstrip() + "…"
+            trimmed = True
+            decision = fit_text.choose(write_texts, width_in, height_in, ladder=ladder,
+                                       minimum=minimum, family=theme["minor"]["latin"])
+            if decision.get("fits"):
+                break
     frame = body.text_frame
     frame.word_wrap = True
     frame.text = ""
@@ -233,13 +346,17 @@ def set_body(slide, bullets, theme, log, page, role, sizes):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.level = 0
         run = paragraph.add_run()
-        run.text = item["text"]
+        run.text = write_texts[index]
         apply_font(run, theme["minor"], decision["size_pt"])
         paragraph.space_after = Pt(round(decision["size_pt"] * 0.35, 1))
     meta = _compression_meta(decision, decision.get("estimated_height_in"))
     log["body"] = {"size_pt": decision["size_pt"], "total_lines": decision["total_lines"],
                    "box_in": decision["box_in"], "fits": decision["fits"],
                    "origin": origin, **meta}
+    if fallback_geometry:
+        log["body"]["fallback_geometry"] = fallback_geometry
+    if trimmed:
+        log["body"]["fallback_text_trimmed"] = True
     return decision
 
 
@@ -261,11 +378,12 @@ def _table_box(slide, sizes):
                 "inherited_placeholder": True,
                 "left_in": pptlib.inches(body_ph.left), "top_in": pptlib.inches(body_ph.top),
                 "width_in": pptlib.inches(body_ph.width), "height_in": pptlib.inches(body_ph.height)}
-    box = box_for("body", sizes["width"], sizes["height"])
+    box = fallback_body_box(slide, sizes["width"], sizes["height"])
     return {"left": box["left"], "top": box["top"], "width": box["width"], "height": box["height"],
             "origin": "fallback_body_box", "inherited_placeholder": False,
             "left_in": box["left_in"], "top_in": box["top_in"],
-            "width_in": box["width_in"], "height_in": box["height_in"]}
+            "width_in": box["width_in"], "height_in": box["height_in"],
+            "fallback_geometry": box.get("geometry")}
 
 
 def _remove_empty_content_placeholders(slide):
@@ -360,6 +478,7 @@ def add_table(slide, table, theme, log, page, sizes):
         "origin": box["origin"],
         "inherited_placeholder": bool(box["inherited_placeholder"]),
         "fallback_box_used": not bool(box["inherited_placeholder"]),
+        "fallback_geometry": box.get("fallback_geometry"),
         "box_in": {"left": round(box["left_in"] or 0.0, 3), "top": round(box["top_in"] or 0.0, 3),
                    "width": round(width_in, 3), "height": round(row_h_in * row_count, 3)},
         "source_line": table.get("source_line"),
@@ -582,8 +701,8 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
         pptlib.write_json(map_path, probe_template.probe(template_path))
     map_data = pptlib.read_json(map_path)
 
-    paper = pptlib.parse_paper(paper_path)
     if not plan_path:
+        paper = pptlib.parse_paper(paper_path)
         plan_path = os.path.join(workdir, "page_plan.json")
         pptlib.write_json(plan_path, plan_pages.build_plan(paper, map_data))
     plan = pptlib.read_json(plan_path)
@@ -618,7 +737,7 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
                "pictures": "contain fit, aspect ratio preserved to within 1 %",
                "overflow": "font ladder from fit_text.py using real FreeType advance for the resolved "
                            "font (em model only when unavailable) and font-bbox line factor; "
-                           "font substitution is recorded and downgrades the result to partial",
+                           "font substitution is recorded as a warning/degradation without downgrading a valid deck",
                "tables": "native DrawingML table from markdown pipe rows, placed in table/body placeholder geometry",
                "notes": "speaker notes derived from the same source lines stored on each slide notes page",
            }}
@@ -658,9 +777,20 @@ def fill(template_path, paper_path, out_path, map_path=None, plan_path=None, kee
                 apply_font(run, theme["minor"], 18)
                 page_log["subtitle"] = {"chars": len(page["subtitle"]), "size_pt": 18}
             elif page.get("subtitle"):
+                box = box_for("subtitle", sizes["width"], sizes["height"])
+                shape = slide.shapes.add_textbox(box["left"], box["top"], box["width"], box["height"])
+                frame = shape.text_frame
+                frame.word_wrap = True
+                frame.text = ""
+                run = frame.paragraphs[0].add_run()
+                run.text = page["subtitle"]
+                apply_font(run, theme["minor"], 18)
                 local_log["fallbacks"].append({"page": page["page"], "slot": "subtitle",
                                                "kind": "missing_placeholder",
-                                               "detail": "cover layout has no subtitle placeholder; subtitle text dropped from the slide body"})
+                                               "detail": f"cover layout has no subtitle placeholder; text box created at "
+                                                         f"{box['left_in']}/{box['top_in']} in"})
+                page_log["subtitle"] = {"chars": len(page["subtitle"]), "size_pt": 18,
+                                        "fallback_box": True}
 
         body_decision = set_body(slide, page["bullets"], theme, local_log, page["page"], page["role"], sizes)
         page_log["body"] = local_log.get("body")

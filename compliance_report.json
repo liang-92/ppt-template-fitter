@@ -1,18 +1,18 @@
 {
   "info": {
-    "file_count": 49,
+    "file_count": 50,
     "frontmatter": [
       "name",
       "description"
     ],
-    "total_kb": 1088.74
+    "total_kb": 1230.33
   },
   "limits": {
     "max_file_kb": 500,
     "max_files": 50,
     "max_total_kb": 2048,
-    "skill_md_kb": 12,
-    "skill_md_note": "self-imposed readability suggestion, not a platform limit"
+    "skill_md_kb": 8,
+    "skill_md_note": "self-imposed readability suggestion; not an external hard limit"
   },
   "ok": true,
   "package": ".",

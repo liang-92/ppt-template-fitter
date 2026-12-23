@@ -2,7 +2,7 @@
 resolution still lands on the same layouts.
 
 Why these three:
-  dup_body     the platform layout may carry two BODY placeholders (a title
+  dup_body     the template layout may carry two BODY placeholders (a title
                column and a body column); a resolver that takes "the first body"
                silently fills the wrong one
   no_picture    a template without any PICTURE placeholder: the picture role has
@@ -11,7 +11,7 @@ Why these three:
                real master looks like before anyone types into it
 
 CLI
-    python selftest/probe_variants.py [--out /tmp/ppt-template-fitter-template_variants.json]
+    python selftest/probe_variants.py [--out <outside-dir>/template_variants.json]
 
 Each variant is written next to the report; the report records roles, their
 indexes and the structural score, so a regression is visible without opening

@@ -31,7 +31,7 @@
 | 项 | 值 |
 | --- | --- |
 | 优先路径 | `fc-match` 解析字体 + FreeType 实测 advance、ascent/descent、ink bbox |
-| 回退路径 | 请求字体缺失或无引擎时回退 em 模型，并在 `limits` 与 `status=partial` 明示 |
+| 回退路径 | 请求字体缺失或无引擎时回退 em 模型，并在 `font_audit.json`、`limits`、`warnings` 与 `degradations.font_substitution` 明示；有效成稿仍保持 `pass` |
 | 回退行高倍数 | 1.22 × 字号 |
 | 回退项目符号额外间距 | 0.35 × 字号（`space_after`） |
 | 回退内部内边距 | 0.2 in（左右各计一次） |
@@ -54,7 +54,7 @@
 | 页脚 | 4.1 % | 92.7 % | 69.0 % | 4.7 % |
 | 页码 | 89.0 % | 92.7 % | 7.5 % | 4.7 % |
 
-用到替补框即写 `fill_log.fallbacks`，`status` 降为 `partial`。
+用到替补框即写 `fill_log.fallbacks` 与 `degradations.placeholder_missing`；替补框完整填充且无 blocking 时有效成稿仍为 `pass`、`all_pass=true`。
 
 ## 体检阈值
 
@@ -83,16 +83,15 @@
 
 覆盖率按**字符多重集**而非分词计算，因为中文换行会切断词。`missing_characters` 会给出前 12 个缺失字符，便于定位。
 
-## 状态判定
+## 状态判定（v0.11.23）
 
 ```
-failures 非空                          -> fail
-无 failures 且无 fallbacks 且导出实测    -> pass
-无 failures 但有 fallbacks 或导出 unknown -> partial
-流程抛错                                -> failed
+artifact_ok 且 block_failures 为空 且 deck_check.ok 且 ooxml 结构链 all_pass 且目标页数满足 -> pass
+上述任一硬条件不满足                      -> fail
+流程抛错                                  -> failed
 ```
 
-`all_pass` 仅在 `pass` 条件下为真；`partial` 一律不算通过。占位符/母版/版式继承审计与主题字体越界属于 blocking；缺字体/缺目标占位符记 degraded failure 并强制 `partial`；`overflow_compression` 历史诊断保留为证据，实测渲染几何越界/丢词 blocking，无渲染器记 `unknown`/`partial`。
+`all_pass` 仅在 `status=pass` 时为真。论文输入支持 Markdown/纯文本/PDF/DOCX 与 `--case` 自动发现，PDF/DOCX 抽取 warnings/limits 与图注锚点不降状态；无文本层/空论文/候选歧义按结构化 `bad_input` 失败。交付质量与环境验证完成度分离：字体替换、缺目标占位符完整回退（含正文回退框基于目标页标题实际 bbox 下移并避让页脚/画布边界）、`fill_log.fallbacks` 非空、缺 PyMuPDF（`geometry_unmeasured`）、无转换器（`render_unmeasured` / `pdf_status=not_generated`）写入 `warnings`/`degradations`/`uncertainties`/`limits`/`verification_limited`，不降为 `partial`。`ooxml_verify` 中 slide→layout→master→theme 结构链破损仍 blocking；`placeholder_audit`/`theme_font_audit` warning 为 advisory。`overflow_compression` 历史诊断保留为证据；`batch_check` 实测溢出/越界/缺图/重叠与 `render_diff` 实测几何越界/丢词 blocking；转换器存在但导出失败 blocking。
 ## 落位规则（v0.7）
 
 版式名对不等于版式对。`batch_check.placement_report()` 在名字之外再查两件事：

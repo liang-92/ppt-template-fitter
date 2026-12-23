@@ -1,7 +1,7 @@
 {
   "case_id": "example-paper-8p",
   "description": "Example paper from the package, run against the generated example template. The template and figure are generated outside the package because binaries are not shipped.",
-  "paper": "examples/paper_example.md",
+  "paper": "paper_example.md",
   "template": {
     "name": "template_example.pptx",
     "generated_by": "python examples/build_example_template.py --out-dir <outside-dir>",
@@ -10,10 +10,10 @@
   },
   "staging": [
     "python examples/build_example_template.py --out-dir <outside-dir>",
-    "copy examples/paper_example.md into <outside-dir> next to template_example.pptx and figure_example.png",
-    "run: python run_pipeline.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/out --case-id example-paper-8p --contract examples/contract_example.json"
+    "copy examples/example_case.json, examples/paper_example.md and examples/contract_example.json into <outside-dir> next to template_example.pptx and figure_example.png",
+    "run: python run_pipeline.py --case <outside-dir>/example_case.json --out-dir <outside-dir>/out"
   ],
-  "contract_file": "examples/contract_example.json",
+  "contract_file": "contract_example.json",
   "output_contract": {
     "required": ["case_id", "status", "pptx", "pages", "failures", "uncertainties", "all_pass"],
     "properties": {

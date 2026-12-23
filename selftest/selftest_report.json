@@ -14,12 +14,16 @@
       "idempotent": true,
       "runs": [
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
-          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
+          "cover_text": "微流控芯片上细菌趋化行为的定量表征 作者：示例作者 A，示例作者 B（示例大学） 微流控芯片上细菌趋化行为的定量表征 1",
+          "deck_fingerprint": "903309c6d2ea56aaa5e89b0cbaec130a2c4fd1ca1d5ee3e3043ede7c9eb01219",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -70,6 +74,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 1,
@@ -81,15 +86,33 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
-          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
+          "cover_text": "微流控芯片上细菌趋化行为的定量表征 作者：示例作者 A，示例作者 B（示例大学） 微流控芯片上细菌趋化行为的定量表征 1",
+          "deck_fingerprint": "903309c6d2ea56aaa5e89b0cbaec130a2c4fd1ca1d5ee3e3043ede7c9eb01219",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -140,6 +163,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 2,
@@ -151,15 +175,33 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "dcc0b1b5483cbbb8f43a70f58e6289edf81286bf7a95a2f278c04df2751cfbc8",
-          "deck_sha256": "5393ad6d6fd839448ce5b007f00ef8157530dd167e6cbadc89a199cfa2fb803b",
+          "cover_text": "微流控芯片上细菌趋化行为的定量表征 作者：示例作者 A，示例作者 B（示例大学） 微流控芯片上细菌趋化行为的定量表征 1",
+          "deck_fingerprint": "903309c6d2ea56aaa5e89b0cbaec130a2c4fd1ca1d5ee3e3043ede7c9eb01219",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -210,6 +252,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 3,
@@ -221,6 +264,20 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         }
       ]
@@ -230,24 +287,31 @@
       "case_id": "case_02_minimal_template",
       "distinct_fingerprints": 1,
       "expectation": {
+        "all_pass": true,
+        "cover_contains": "示例作者 C",
+        "degradation_check": "placeholder_missing",
         "min_pages": 8,
-        "note": "模板只有 Blank / Title Only：没有图片、正文、副标题占位符，应当仍然产出完整页数、每个替代位置都写进 fill_log，状态降为 partial",
-        "status": "partial"
+        "note": "模板只有 Blank / Title Only：没有图片、正文、副标题占位符，应当仍然产出完整页数、每个替代位置都写进 fill_log（含封面作者副标题文本回退）；有效成稿保持 pass/all_pass=true，占位符回退与字体替代记入 warnings/degradations",
+        "status": "pass"
       },
       "expectation_met": true,
       "idempotent": true,
       "runs": [
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
-          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
-          "error": null,
-          "failure_checks": [
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 C 高盐环境下酶活性的稳定性评估 1",
+          "deck_fingerprint": "5ac368f7ee810195bd435b8c3729416406384f51921f853910953631ab26fd8a",
+          "deck_sha256": "0971569d37eb9c40847a0f8bbe553b2b0360f4f0056a6a9acc5751689e63bb4f",
+          "degradation_checks": [
             "placeholder_missing"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": null,
           "layout_match_rate": 1.0,
           "limits": [
@@ -256,15 +320,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "output_hygiene": {
             "allowed": [
@@ -307,6 +371,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 1,
@@ -315,22 +380,40 @@
           "slide_count_feasible": true,
           "slide_count_target": null,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
-          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
-          "error": null,
-          "failure_checks": [
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 C 高盐环境下酶活性的稳定性评估 1",
+          "deck_fingerprint": "5ac368f7ee810195bd435b8c3729416406384f51921f853910953631ab26fd8a",
+          "deck_sha256": "0971569d37eb9c40847a0f8bbe553b2b0360f4f0056a6a9acc5751689e63bb4f",
+          "degradation_checks": [
             "placeholder_missing"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": null,
           "layout_match_rate": 1.0,
           "limits": [
@@ -339,15 +422,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "output_hygiene": {
             "allowed": [
@@ -390,6 +473,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 2,
@@ -398,22 +482,40 @@
           "slide_count_feasible": true,
           "slide_count_target": null,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
-          "deck_fingerprint": "b2e911d2f905c8f414979cc92e97df29336f5204b6400a08c96e1a9f90a939d7",
-          "deck_sha256": "b09ce54739857c369c9beedfbbc370aaf5b89f1e37c8eae05e85a967187a8947",
-          "error": null,
-          "failure_checks": [
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 C 高盐环境下酶活性的稳定性评估 1",
+          "deck_fingerprint": "5ac368f7ee810195bd435b8c3729416406384f51921f853910953631ab26fd8a",
+          "deck_sha256": "0971569d37eb9c40847a0f8bbe553b2b0360f4f0056a6a9acc5751689e63bb4f",
+          "degradation_checks": [
             "placeholder_missing"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": null,
           "layout_match_rate": 1.0,
           "limits": [
@@ -422,15 +524,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "output_hygiene": {
             "allowed": [
@@ -473,6 +575,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 3,
@@ -481,9 +584,23 @@
           "slide_count_feasible": true,
           "slide_count_target": null,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10,
           "warnings": 0
         }
       ]
@@ -503,12 +620,16 @@
       "idempotent": true,
       "runs": [
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 D 高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
           "deck_sha256": "2fbfa79eb70d424855f805cd21029e0bffeb2af14fdfa9ced40735a6c0a1314f",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -555,6 +676,7 @@
           "pdf_page_count": 12,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 12,
           "run": 1,
@@ -603,15 +725,33 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 D 高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
           "deck_sha256": "2fbfa79eb70d424855f805cd21029e0bffeb2af14fdfa9ced40735a6c0a1314f",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -658,6 +798,7 @@
           "pdf_page_count": 12,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 12,
           "run": 2,
@@ -706,15 +847,33 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 作者：示例作者 D 高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "4498bf39f95711fc4416b4fec2829b68c15c9991aee44edbaa372eb934c0b70b",
           "deck_sha256": "2fbfa79eb70d424855f805cd21029e0bffeb2af14fdfa9ced40735a6c0a1314f",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -761,6 +920,7 @@
           "pdf_page_count": 12,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 12,
           "run": 3,
@@ -809,6 +969,20 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         }
       ]
@@ -818,28 +992,33 @@
       "case_id": "case_04_adapt_deck",
       "distinct_fingerprints": 1,
       "expectation": {
+        "all_pass": true,
         "content_preserved": true,
-        "failure_check": "font_substitution",
+        "degradation_check": "font_substitution",
         "layout_changes_min": 6,
-        "note": "给定一份 8 页错版式默认字体 deck：改版式不改内容，逐页内容签名必须一致；默认主题字体在本机缺失须显式 partial 并记 font_substitution",
+        "note": "给定一份 8 页错版式默认字体 deck：改版式不改内容，逐页内容签名必须一致；默认主题字体在本机缺失时有效成稿仍为 pass/all_pass=true，字体替代写入 warnings/degradations 而不降级",
         "pages_exact": 8,
         "placement_clean": true,
-        "status": "partial"
+        "status": "pass"
       },
       "expectation_met": true,
       "idempotent": true,
       "runs": [
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": true,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
           "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
-          "error": null,
-          "failure_checks": [
+          "degradation_checks": [
             "font_substitution"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": 8,
           "layout_match_rate": 1.0,
           "limits": [
@@ -886,6 +1065,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 1,
@@ -894,22 +1074,40 @@
           "slide_count_feasible": true,
           "slide_count_target": 8,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": true,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
           "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
-          "error": null,
-          "failure_checks": [
+          "degradation_checks": [
             "font_substitution"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": 8,
           "layout_match_rate": 1.0,
           "limits": [
@@ -956,6 +1154,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 2,
@@ -964,22 +1163,40 @@
           "slide_count_feasible": true,
           "slide_count_target": 8,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1,
           "warnings": 0
         },
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": true,
           "converter": "libreoffice",
+          "cover_text": "高盐环境下酶活性的稳定性评估 1",
           "deck_fingerprint": "f6d7f45e8db3b030898a98943a5ae8ad947d961d6de48ac84ef6922db740c0fe",
           "deck_sha256": "d30ea76c9654981e10b8bce0ab6595188543b04a1a71c0234f905fe3604fee89",
-          "error": null,
-          "failure_checks": [
+          "degradation_checks": [
             "font_substitution"
           ],
-          "failures": 1,
+          "error": null,
+          "export_verified": true,
+          "failure_checks": [],
+          "failures": 0,
           "layout_changes": 8,
           "layout_match_rate": 1.0,
           "limits": [
@@ -1026,6 +1243,7 @@
           "pdf_page_count": 8,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 8,
           "run": 3,
@@ -1034,9 +1252,23 @@
           "slide_count_feasible": true,
           "slide_count_target": 8,
           "slot_fill_rate": 1.0,
-          "status": "partial",
+          "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1,
           "warnings": 0
         }
       ]
@@ -1057,12 +1289,16 @@
       "idempotent": true,
       "runs": [
         {
+          "all_pass": true,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
+          "cover_text": "目标页数回归样例 作者：测试 目标页数回归样例 1",
           "deck_fingerprint": "478de30b4278049293b4a71e3ad553a81d2607af5d11f2db83637337e56b2229",
           "deck_sha256": "80ea5d34fc214a2fa280ba763f177e7f36e3ecc0e068874a071807cbc7e46afa",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [],
           "failures": 0,
           "layout_changes": null,
@@ -1109,6 +1345,7 @@
           "pdf_page_count": 6,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 6,
           "run": 1,
@@ -1134,6 +1371,20 @@
           "status": "pass",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         }
       ]
@@ -1155,12 +1406,16 @@
       "idempotent": true,
       "runs": [
         {
+          "all_pass": false,
           "content_delivery_rate": 1.0,
           "content_preserved": null,
           "converter": "libreoffice",
+          "cover_text": "目标页数回归样例 作者：测试 目标页数回归样例 1",
           "deck_fingerprint": "7a3f82c46b2f1e6f1639b604129a558f4f990a64cb6cbd23acb61e2ed3b5bb8d",
           "deck_sha256": "4bf69454ab05692f297d231163cc4e8749f38c8371097766522065daeaedb388",
+          "degradation_checks": [],
           "error": null,
+          "export_verified": true,
           "failure_checks": [
             "slide_count_infeasible",
             "page_count_target_mismatch"
@@ -1213,6 +1468,7 @@
           "pdf_page_count": 7,
           "pdf_path_basename": "presentation.pdf",
           "pdf_path_matches": true,
+          "pdf_status": "delivered",
           "placement_violations": 0,
           "render_matched": 7,
           "run": 1,
@@ -1229,6 +1485,20 @@
           "status": "fail",
           "text_reader": "pdftotext",
           "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0,
           "warnings": 0
         }
       ]
@@ -1372,15 +1642,17 @@
         "prefilled_slides": true,
         "table_notes": true
       },
-      "definition": "all_renamed + duplicate/empty/minimal-template/prefilled/missing-font/long-title/table+notes/corrupt-PDF boundary checks; normal boundary decks keep status=pass, while missing/substituted font must force partial and corrupt PDF must fail honestly",
+      "definition": "all_renamed + duplicate/empty/minimal-template/prefilled/missing-font/long-title/table+notes/corrupt-PDF boundary checks; valid boundary decks keep status=pass and record font substitution as warnings/degradations; corrupt PDF fails honestly",
       "ok": true,
       "probe_variants_ok": true,
       "rows": {
         "duplicate_placeholders": {
           "case": "duplicate_placeholders",
           "content_delivery_rate": 1.0,
+          "degradation_checks": [],
           "diagnostic_only": true,
           "error": null,
+          "export_verified": true,
           "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 8,
@@ -1391,19 +1663,36 @@
             "BAAAAA+NotoSansCJKjp-Bold-VKana",
             "DAAAAA+NotoSansCJKjp-Regular-VKana"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
           "status": "pass",
           "table_count": 0,
           "table_plan_matches": 0,
           "template_slides_removed": 0,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         "empty_template": {
           "case": "empty_template",
           "content_delivery_rate": 1.0,
+          "degradation_checks": [],
           "diagnostic_only": true,
           "error": null,
+          "export_verified": true,
           "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 8,
@@ -1414,19 +1703,36 @@
             "BAAAAA+NotoSansCJKjp-Bold-VKana",
             "DAAAAA+NotoSansCJKjp-Regular-VKana"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
           "status": "pass",
           "table_count": 0,
           "table_plan_matches": 0,
           "template_slides_removed": 0,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         "long_title": {
           "case": "long_title",
           "content_delivery_rate": 1.0,
+          "degradation_checks": [],
           "diagnostic_only": true,
           "error": null,
+          "export_verified": true,
           "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 8,
@@ -1437,22 +1743,39 @@
             "BAAAAA+NotoSansCJKjp-Bold-VKana",
             "DAAAAA+NotoSansCJKjp-Regular-VKana"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
           "status": "pass",
           "table_count": 0,
           "table_plan_matches": 0,
           "template_slides_removed": 0,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         "missing_font": {
           "case": "missing_font",
           "content_delivery_rate": 1.0,
-          "diagnostic_only": true,
-          "error": null,
-          "failures": [
+          "degradation_checks": [
             "font_substitution"
           ],
+          "diagnostic_only": true,
+          "error": null,
+          "export_verified": true,
+          "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 8,
           "output_hygiene_clean": true,
@@ -1464,19 +1787,36 @@
             "DAAAAA+WenQuanYiZenHei",
             "EAAAAA+LiberationSans"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
-          "status": "partial",
+          "status": "pass",
           "table_count": 0,
           "table_plan_matches": 0,
           "template_slides_removed": 0,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1
         },
         "prefilled_slides": {
           "case": "prefilled_slides",
           "content_delivery_rate": 1.0,
+          "degradation_checks": [],
           "diagnostic_only": true,
           "error": null,
+          "export_verified": true,
           "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 8,
@@ -1487,19 +1827,36 @@
             "BAAAAA+NotoSansCJKjp-Bold-VKana",
             "DAAAAA+NotoSansCJKjp-Regular-VKana"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
           "status": "pass",
           "table_count": 0,
           "table_plan_matches": 0,
           "template_slides_removed": 2,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         "table_notes": {
           "case": "table_notes",
           "content_delivery_rate": 1.0,
+          "degradation_checks": [],
           "diagnostic_only": true,
           "error": null,
+          "export_verified": true,
           "failures": [],
           "font_substitution_status": "substitution_or_fallback_observed",
           "notes_pages": 6,
@@ -1510,24 +1867,186 @@
             "BAAAAA+NotoSansCJKjp-Bold-VKana",
             "DAAAAA+NotoSansCJKjp-Regular-VKana"
           ],
+          "pdf_status": "delivered",
           "placeholder_warnings": 0,
           "status": "pass",
           "table_count": 1,
           "table_plan_matches": 1,
           "template_slides_removed": 0,
           "title_wrap_ok": true,
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         }
       }
     },
     "byte_identical_cases": 6,
     "cases": 6,
+    "contract_guard_warning_policy": {
+      "definition": "contract_guard accepts pass/all_pass=true with warnings/degradations and rejects non-blocking entries placed inside failures",
+      "misclassified_report": {
+        "checked_fields": [
+          "all_pass",
+          "case_id",
+          "degradations",
+          "failures",
+          "status",
+          "warnings"
+        ],
+        "enum_violations": [],
+        "missing": [],
+        "nonblocking_failure_entries": [
+          "font_substitution"
+        ],
+        "note": "null means the value could not be measured; it is reported instead of being invented",
+        "null_fields": [],
+        "ok": false,
+        "present": [
+          "case_id",
+          "status",
+          "all_pass",
+          "failures",
+          "warnings",
+          "degradations"
+        ],
+        "semantic_errors": [
+          {
+            "error": "status=pass requires failures=[]; warnings/degradations are not blocking",
+            "field": "failures"
+          },
+          {
+            "checks": [
+              "font_substitution"
+            ],
+            "error": "non-blocking entries belong in warnings/degradations",
+            "field": "failures"
+          }
+        ],
+        "warning_policy": "warnings and degradations are advisory and never treated as blocking; valid deck with warning/degradation fields may be status=pass and all_pass=true",
+        "wrong_type": []
+      },
+      "ok": true,
+      "valid_report": {
+        "checked_fields": [
+          "all_pass",
+          "case_id",
+          "degradations",
+          "failures",
+          "status",
+          "warnings"
+        ],
+        "enum_violations": [],
+        "missing": [],
+        "nonblocking_failure_entries": [],
+        "note": "null means the value could not be measured; it is reported instead of being invented",
+        "null_fields": [],
+        "ok": true,
+        "present": [
+          "case_id",
+          "status",
+          "all_pass",
+          "failures",
+          "warnings",
+          "degradations"
+        ],
+        "semantic_errors": [],
+        "warning_policy": "warnings and degradations are advisory and never treated as blocking; valid deck with warning/degradation fields may be status=pass and all_pass=true",
+        "wrong_type": []
+      }
+    },
+    "converter_unavailable": {
+      "all_pass": true,
+      "definition": "converter=none forces PDF render unavailable; a valid deck with 8 slides stays status=pass/all_pass=true, pdf_path/export_pdf empty, pdf_page_count=0, export_verified=false, render=unknown and verification_limited=true",
+      "degradation_checks": [
+        "render_unmeasured"
+      ],
+      "export_verified": false,
+      "failure_checks": [],
+      "ok": true,
+      "output_hygiene": {
+        "allowed": [
+          "presentation.pptx",
+          "presentation.pdf",
+          "result.json"
+        ],
+        "clean": true,
+        "export_pdf": null,
+        "extra_files": [],
+        "files": [
+          "presentation.pptx",
+          "result.json"
+        ],
+        "metadata_file": "result.json",
+        "pdf_files": [],
+        "pdf_path": null,
+        "pptx_files": [
+          "presentation.pptx"
+        ],
+        "primary_deck": "presentation.pptx",
+        "quarantined": [],
+        "single_presentation": true
+      },
+      "page_count_target_met": true,
+      "pdf_page_count": 0,
+      "pdf_status": "not_generated",
+      "pptx_slide_count": 8,
+      "render": {
+        "checklist_path": null,
+        "converter": "none",
+        "converter_reason": "disabled by request",
+        "geometry_ok": null,
+        "geometry_status": "unknown",
+        "geometry_violations": 0,
+        "measurement_attempts": null,
+        "measurement_retries": [],
+        "missing_words_pages": [],
+        "ok": null,
+        "page_count": null,
+        "page_count_match": null,
+        "pdf_validation_attempts": null,
+        "png_engine": null,
+        "png_pages": 0,
+        "powerpoint_visual_equivalence": "not_proven",
+        "slide_count": 8,
+        "status": "unknown",
+        "visual_check": null
+      },
+      "status": "pass",
+      "verification_limited": {
+        "export_verified": false,
+        "geometry_measured": false,
+        "geometry_status": "unknown",
+        "limited": true,
+        "pdf_generated": false,
+        "pdf_status": "not_generated",
+        "pdf_verified": false,
+        "powerpoint_visual_equivalence": "not_proven",
+        "reasons": [
+          "render comparison not measured: status=unknown; no PDF converter available (disabled by request); the export cannot be compared, so nothing is claimed",
+          "PDF export not verified: pdf_status=not_generated"
+        ],
+        "render_measured": false,
+        "render_status": "unknown"
+      }
+    },
     "converters_used": [
       "libreoffice"
     ],
     "decks_produced": 6,
     "diagnostic_audits": {
-      "effect": "overflow evidence remains diagnostic; placeholder/master inheritance and theme-font audits are blocking gates, font substitution forces partial",
+      "effect": "overflow and audit records are advisory; structural inheritance chain failures and measured geometry violations block; font substitution and placeholder fallback are recorded as warnings/degradations without downgrading a valid deck",
       "ok": true,
       "overflow_pages": 8,
       "overflow_summary": {
@@ -1607,12 +2126,15 @@
           }
         ],
         "missing": [],
+        "nonblocking_failure_entries": [],
         "note": "null means the value could not be measured; it is reported instead of being invented",
         "null_fields": [],
         "ok": false,
         "present": [
           "status"
         ],
+        "semantic_errors": [],
+        "warning_policy": "warnings and degradations are advisory and never treated as blocking; valid deck with warning/degradation fields may be status=pass and all_pass=true",
         "wrong_type": []
       },
       "guard": {
@@ -1630,6 +2152,7 @@
         ],
         "enum_violations": [],
         "missing": [],
+        "nonblocking_failure_entries": [],
         "note": "null means the value could not be measured; it is reported instead of being invented",
         "null_fields": [],
         "ok": true,
@@ -1645,9 +2168,268 @@
           "pdf_path",
           "pdf_page_count"
         ],
+        "semantic_errors": [],
+        "warning_policy": "warnings and degradations are advisory and never treated as blocking; valid deck with warning/degradation fields may be status=pass and all_pass=true",
         "wrong_type": []
       },
       "ok": true
+    },
+    "fallback_geometry_regression": {
+      "centered": {
+        "all_pass": true,
+        "blocking": 0,
+        "blocking_failure_count": 0,
+        "degradation_checks": [
+          "placeholder_missing"
+        ],
+        "failures": [],
+        "geometry": [
+          {
+            "actual_gap_in": 0.188,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 2.623,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 4.126,
+              "width": 8.5
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 2,
+            "title_box_in": {
+              "bottom": 3.938,
+              "height": 1.608,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 2.33,
+              "width": 8.5
+            }
+          },
+          {
+            "actual_gap_in": 0.188,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 2.623,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 4.126,
+              "width": 8.5
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 3,
+            "title_box_in": {
+              "bottom": 3.938,
+              "height": 1.608,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 2.33,
+              "width": 8.5
+            }
+          },
+          {
+            "actual_gap_in": 0.188,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 2.623,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 4.126,
+              "width": 8.5
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 4,
+            "title_box_in": {
+              "bottom": 3.938,
+              "height": 1.608,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 2.33,
+              "width": 8.5
+            }
+          },
+          {
+            "actual_gap_in": 0.188,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 2.623,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 4.126,
+              "width": 8.5
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 5,
+            "title_box_in": {
+              "bottom": 3.938,
+              "height": 1.608,
+              "left": 0.75,
+              "right": 9.25,
+              "top": 2.33,
+              "width": 8.5
+            }
+          }
+        ],
+        "geometry_constraints_ok": true,
+        "page_count": 5,
+        "rc": 0,
+        "status": "pass"
+      },
+      "checks": {
+        "artificial_overlap_and_out_of_bounds_negative_fail": true,
+        "normal_body_placeholder_layout_unchanged": true,
+        "p6_minimal_slidecount_centered_fallback_pass_geometry": true,
+        "p6b_minimal_top_title_pass": true
+      },
+      "definition": "centered minimal title fallback body starts below the title bbox with a safety gap, stays horizontally inside the title safety bounds and above the footer band; real overlap and off-page mutations remain blocking failures; normal body placeholder geometry is unchanged",
+      "negative": {
+        "inside_page_blocking": 1,
+        "inside_page_deviations": [
+          "'TextBox 3' extends past the slide by {'left': 2.0, 'top': 0, 'right': 0, 'bottom': 0} in; export will clip it"
+        ],
+        "inside_page_fail": true,
+        "overlap_blocking": 1,
+        "overlap_deviations": [
+          "title overlaps 'TextBox 3' by 100.0 %"
+        ],
+        "overlap_fail": true
+      },
+      "normal_template": {
+        "actual_emu": [
+          457200,
+          1600200,
+          8229600,
+          4525963
+        ],
+        "body_origin": "placeholder",
+        "expected_emu": [
+          457200,
+          1600200,
+          8229600,
+          4525963
+        ],
+        "layout": "正文页"
+      },
+      "ok": true,
+      "top_title": {
+        "all_pass": true,
+        "blocking": 0,
+        "blocking_failure_count": 0,
+        "failures": [],
+        "geometry": [
+          {
+            "actual_gap_in": 0.302,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 5.197,
+              "left": 0.747,
+              "right": 12.547,
+              "top": 1.552,
+              "width": 11.8
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 2,
+            "title_box_in": {
+              "bottom": 1.25,
+              "height": 0.9,
+              "left": 0.5,
+              "right": 12.8,
+              "top": 0.35,
+              "width": 12.3
+            }
+          },
+          {
+            "actual_gap_in": 0.302,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 5.197,
+              "left": 0.747,
+              "right": 12.547,
+              "top": 1.552,
+              "width": 11.8
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 3,
+            "title_box_in": {
+              "bottom": 1.25,
+              "height": 0.9,
+              "left": 0.5,
+              "right": 12.8,
+              "top": 0.35,
+              "width": 12.3
+            }
+          },
+          {
+            "actual_gap_in": 0.302,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 5.197,
+              "left": 0.747,
+              "right": 12.547,
+              "top": 1.552,
+              "width": 11.8
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 4,
+            "title_box_in": {
+              "bottom": 1.25,
+              "height": 0.9,
+              "left": 0.5,
+              "right": 12.8,
+              "top": 0.35,
+              "width": 12.3
+            }
+          },
+          {
+            "actual_gap_in": 0.302,
+            "body_box_in": {
+              "bottom": 6.749,
+              "height": 5.197,
+              "left": 0.747,
+              "right": 12.547,
+              "top": 1.552,
+              "width": 11.8
+            },
+            "fits": true,
+            "font_pt": 24,
+            "gap_in": 0.188,
+            "overlap_ratio": 0.0,
+            "page": 5,
+            "title_box_in": {
+              "bottom": 1.25,
+              "height": 0.9,
+              "left": 0.5,
+              "right": 12.8,
+              "top": 0.35,
+              "width": 12.3
+            }
+          }
+        ],
+        "geometry_constraints_ok": true,
+        "page_count": 5,
+        "rc": 0,
+        "status": "pass"
+      }
     },
     "idempotent_cases": 6,
     "negative_control": {
@@ -1657,9 +2439,87 @@
       "ok": true
     },
     "ok": true,
-    "package_files": 49,
+    "package_files": 50,
     "package_unchanged_after_example": true,
     "package_unchanged_after_selftest": true,
+    "paper_sources": {
+      "case_md": {
+        "paper": "selftest/_tmp/selftest_run/paper_sources/case_md/paper.md",
+        "rc": 0,
+        "result_path": "selftest/_tmp/selftest_run/paper_sources/case_md_out/result.json",
+        "slide_count_target": 3,
+        "template": "selftest/_tmp/selftest_run/paper_sources/case_md/template.pptx"
+      },
+      "case_pdf": {
+        "paper": "selftest/_tmp/selftest_run/paper_sources/case_pdf/paper.pdf",
+        "rc": 0,
+        "result_path": "selftest/_tmp/selftest_run/paper_sources/case_pdf_env_out/result.json",
+        "slide_count_target": 4,
+        "template": "selftest/_tmp/selftest_run/paper_sources/case_pdf/template.pptx"
+      },
+      "checks": {
+        "case_explicit_positional_overrides_case_inputs": true,
+        "case_md_auto_discovery_priority_and_adapt_exclusion": true,
+        "case_pdf_auto_discovery_and_env_out_dir": true,
+        "default_out_dir_is_app_output_unless_env_set": true,
+        "docx_extraction_valid_deck_with_mapped_image": true,
+        "docx_unmapped_media_records_limits_without_fake_image": true,
+        "pdf_extraction_valid_deck_pass_with_honest_pdf_fields": true,
+        "pdf_fitz_missing_falls_back_to_pdftotext": true
+      },
+      "definition": "PDF/DOCX inputs are extracted with method/sha/pages/warnings cached in work/paper_source.json; --case resolves aliases/relative paths and auto-discovers inputs; PDF figure captions remain text anchors with honest unavailable status; environment limits do not downgrade a valid deck",
+      "docx": {
+        "all_pass": true,
+        "blip_count": 1,
+        "media_extracted": 1,
+        "method": "docx_xml",
+        "pages": 5,
+        "status": "pass",
+        "unmapped_anchors": 1,
+        "unmapped_figures": 0
+      },
+      "ok": true,
+      "override": {
+        "paper": "selftest/_tmp/selftest_run/paper_sources/override_paper.md",
+        "rc": 0,
+        "template": "selftest/_tmp/selftest_run/paper_sources/case_pdf/template.pptx"
+      },
+      "pdf": {
+        "all_pass": true,
+        "export_verified": false,
+        "fallback_method": "pdftotext",
+        "method": "pymupdf",
+        "pages": 4,
+        "paper_source": {
+          "limits": [
+            "source_has_figures_unavailable: figure captions recorded as text anchors only; source pages [1]; no PDF image was fabricated"
+          ],
+          "method": "pymupdf",
+          "page_anchors": [
+            {
+              "kind": "figure",
+              "label": "Figure 1. Example caption",
+              "line": 7,
+              "source_page": 1
+            }
+          ],
+          "pages": 1,
+          "path": "selftest/_tmp/selftest_run/paper_sources/pdf_work/paper_source.json",
+          "source_kind": "pdf",
+          "source_sha256": "d60c7648b291958c9fb0ce60a1071c042c48478aca497f6f3e227585a79b3ddd",
+          "warnings": [
+            "source_has_figures_unavailable: figure captions recorded as text anchors only; source pages [1]; no PDF image was fabricated"
+          ]
+        },
+        "pdf_page_count": 0,
+        "pdf_status": "not_generated",
+        "status": "pass",
+        "warning_checks": [
+          "source_has_figures_unavailable",
+          "render_unmeasured"
+        ]
+      }
+    },
     "pdf_fault_regression": {
       "corrupt_pdf_measurement": {
         "measurement_attempts": 3,
@@ -1698,8 +2558,12 @@
       }
     },
     "pymupdf_fallback": {
-      "definition": "render_diff.pymupdf_module is temporarily replaced by None; the pipeline must fall back or report unknown/partial, never failed, and quarantine every stray output file",
-      "failures": 1,
+      "all_pass": true,
+      "definition": "render_diff.pymupdf_module is temporarily replaced by None; a valid deck remains status=pass/all_pass=true, geometry is honestly marked unmeasured in degradations/verification_limited/render, and stray output files are quarantined",
+      "degradation_checks": [
+        "geometry_unmeasured"
+      ],
+      "failures": 0,
       "ok": true,
       "output_hygiene": {
         "allowed": [
@@ -1725,17 +2589,32 @@
         ],
         "primary_deck": "presentation.pptx",
         "quarantined": [
-          "notes.txt",
+          "render_diff.json",
           "old_deck.pptx",
-          "render_diff.json"
+          "notes.txt"
         ],
         "single_presentation": true
       },
       "page_count_source": "pdf text blocks",
       "pymupdf_probe": null,
-      "status": "partial",
+      "status": "pass",
       "text_reader": "pdftotext",
-      "uncertainties": 0
+      "uncertainties": 0,
+      "verification_limited": {
+        "export_verified": true,
+        "geometry_measured": false,
+        "geometry_status": "unknown",
+        "limited": true,
+        "pdf_generated": true,
+        "pdf_status": "delivered",
+        "pdf_verified": true,
+        "powerpoint_visual_equivalence": "not_proven",
+        "reasons": [
+          "exported PDF geometry was not measured: PyMuPDF geometry unavailable; exported PDF bbox was not measured"
+        ],
+        "render_measured": true,
+        "render_status": "measured"
+      }
     },
     "repeat": 3,
     "role_probe": {
@@ -1790,6 +2669,64 @@
         "线性回归 R² 为 0.87，均方根误差为 2.4 MPa，验证组 R² 为 0.63。",
         "另设 12.4、18.7 与 6.3 三组。"
       ]
+    },
+    "status_negative_regression": {
+      "broken_master": {
+        "failures": [
+          "pipeline_exception"
+        ],
+        "ooxml_all_pass": false,
+        "ooxml_structural_failures": 8,
+        "status": "failed"
+      },
+      "checks": {
+        "broken_master_failed": true,
+        "corrupt_pptx_failed": true,
+        "missing_image_failed": true,
+        "real_overflow_failed": true
+      },
+      "corrupt_pptx": {
+        "artifact_produced": false,
+        "failures": [
+          "pipeline_exception"
+        ],
+        "status": "failed"
+      },
+      "definition": "corrupt pptx, broken layout->master chain, actual text overflow and missing image must remain failed/fail with blocking failures; warnings never mask them",
+      "missing_image": {
+        "failures": [
+          "content_missing",
+          "deck_check",
+          "missing_image_source",
+          "picture_missing"
+        ],
+        "status": "fail"
+      },
+      "ok": true,
+      "real_overflow": {
+        "blocking": 7,
+        "failures": [
+          "deck_check",
+          "overflow",
+          "render_geometry_violation",
+          "render_text_drift",
+          "render_visual_check",
+          "render_words_dropped"
+        ],
+        "status": "fail"
+      }
+    },
+    "status_semantics_regression": {
+      "checks": {
+        "converter_unavailable_valid_deck_pass_honest_pdf_fields": true,
+        "corrupt_pptx_broken_master_overflow_missing_image_still_fail": true,
+        "minimal_template_fallback_pass_with_placeholder_degradation": true,
+        "missing_font_valid_deck_pass_with_warning": true,
+        "pdf_docx_inputs_valid_deck_pass_with_warnings": true,
+        "pymupdf_missing_valid_deck_pass_geometry_unmeasured": true
+      },
+      "definition": "delivery status is pass/all_pass=true for a valid deck even when font, PDF/DOCX extraction, placeholder fallback, PyMuPDF geometry or converter checks are limited; corrupt pptx, broken master chain, real overflow and missing image remain blocking",
+      "ok": true
     },
     "title_wrap": {
       "all_boundaries_ok": true,

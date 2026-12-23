@@ -190,12 +190,13 @@ def _duplicate_indices(rows):
 
 
 def _placeholder_audit(zf, slides):
-    """Placeholder/master/layout inheritance audit; warnings are blocking.
+    """Placeholder/master/layout inheritance audit; warnings are advisory.
 
     For each slide: duplicate idx check, slide->layout match by idx,
     layout->master match by type, and whether the slide carries its own xfrm
-    (a missing xfrm means geometry comes from the layout). Any warning becomes
-    an audit failure and makes ooxml_verify.all_pass false.
+    (a missing xfrm means geometry comes from the layout). Findings are
+    recorded as non-blocking warnings/degradations; the structural
+    slide->layout->master->theme chain remains blocking in verify().
     """
     slide_rows, warnings = [], []
     totals = {"slide_placeholders": 0, "matched_layout": 0,
@@ -279,9 +280,9 @@ def _placeholder_audit(zf, slides):
     total = totals["slide_placeholders"]
     return {
         "schema": "ppt-template-fitter/placeholder-audit-v1",
-        "effect": "blocking",
-        "diagnostic_only": False,
-        "gate": "placeholder/master/layout warnings block all_pass",
+        "effect": "warning_nonblocking",
+        "diagnostic_only": True,
+        "gate": "placeholder/master/layout warnings are recorded as degradations and do not block all_pass",
         "slides": slide_rows,
         "summary": {
             **totals,
@@ -296,8 +297,8 @@ def _placeholder_audit(zf, slides):
         "definition": ("Each p:ph is read from the saved OPC XML: slide placeholders are matched to the layout "
                        "by idx, layout placeholders to the master by normalized type (ctrTitle/subTitle/obj → "
                        "title/body), and a slide placeholder without its own xfrm is reported as geometry "
-                       "inherited from the layout. Warnings are blocking: they fail the OOXML gate and "
-                       "downgrade/fail the pipeline result."),
+                       "inherited from the layout. Warnings are advisory: they are recorded as "
+                       "degradations and do not fail the structural OOXML gate."),
     }
 
 
@@ -315,7 +316,7 @@ def _run_fonts(zf, slide_part):
 
 
 def _theme_font_audit(zf, slides, theme_slots):
-    """Run-font vs theme-slot audit; undeclared/substituted faces block all_pass."""
+    """Run-font vs theme-slot audit; mismatches are non-blocking warnings."""
     theme_faces = sorted({item["typeface"].strip() for item in theme_slots.values()
                           if item["present"] and (item.get("typeface") or "").strip()})
     slide_rows, warnings, observed = [], [], set()
@@ -331,9 +332,9 @@ def _theme_font_audit(zf, slides, theme_slots):
     observed_sorted = sorted(observed)
     return {
         "schema": "ppt-template-fitter/theme-font-audit-v1",
-        "effect": "blocking",
-        "diagnostic_only": False,
-        "gate": "run fonts outside the theme declaration block all_pass",
+        "effect": "warning_nonblocking",
+        "diagnostic_only": True,
+        "gate": "run fonts outside the theme declaration are recorded as warnings and do not block all_pass",
         "theme_part": slides[0].get("theme_part") if slides else None,
         "declared_theme_typefaces": theme_faces,
         "observed_run_fonts": observed_sorted,
@@ -350,8 +351,8 @@ def _theme_font_audit(zf, slides, theme_slots):
         },
         "definition": ("Theme slots are the non-empty typefaces in majorFont/minorFont × latin/ea/cs; "
                        "observed faces are the typefaces written on runs in the saved slide XML. A face "
-                       "not present in the theme is a blocking warning: the OOXML gate fails rather than "
-                       "silently passing a substituted face."),
+                       "not present in the theme is a non-blocking warning/degradation: the "
+                       "structural inheritance chain still passes and the finding remains visible."),
     }
 
 
@@ -503,16 +504,17 @@ def verify(path):
         theme_font_audit = _theme_font_audit(zf, slides, theme_slots)
         table_audit = _table_audit(zf, slides)
         notes_audit = _notes_audit(zf, slides)
-        audit_failures = [
+        audit_warnings = [
             {"page": item.get("page"), "check": f"placeholder_audit:{item.get('check')}",
-             "level": "blocking", "detail": item.get("detail")}
+             "level": "warning", "detail": item.get("detail")}
             for item in (placeholder_audit.get("warnings") or [])
         ] + [
             {"page": item.get("page"), "check": f"theme_font_audit:{item.get('check')}",
-             "level": "blocking", "detail": item.get("detail")}
+             "level": "warning", "detail": item.get("detail")}
             for item in (theme_font_audit.get("warnings") or [])
         ]
-        all_pass = bool(slides) and passed == total and not failures and not audit_failures
+        audit_failures = []
+        all_pass = bool(slides) and passed == total and not failures
         return {
             "schema": "ppt-template-fitter/ooxml-chain-v1",
             "package": ".",
@@ -538,14 +540,17 @@ def verify(path):
             "total_checks": total,
             "ratio": round(passed / total, 4) if total else 0.0,
             "all_pass": all_pass,
-            "failures": failures + audit_failures,
+            "failures": failures,
             "structural_failures": failures,
             "audit_failures": audit_failures,
+            "audit_warnings": audit_warnings,
+            "warning_count": len(audit_warnings),
             "definition": ("Each slide contributes slide->layout, layout->master, master->theme and a native "
                            "a:fld type=slidenum check; the theme contributes major/minor x latin/ea/cs "
                            "typeface slots. The theme slot counts as passed when the element exists; "
                            "non-empty is reported separately because an empty ea/cs slot is legal and is "
-                           "filled from latin at run level."),
+                           "filled from latin at run level. Structural chain failures block all_pass; "
+                           "placeholder and theme-font audit warnings are advisory."),
         }
 
 

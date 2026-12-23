@@ -1,4 +1,70 @@
 {
+  "ablation": {
+    "note": "每行仅改变一个因子；evidence_file 位于当前冻结包内，evidence_sha256 为最终 v0.11.23 包内文件 SHA256。端到端双路径增益未在本轮本地复测范围内；gain_report.json 保持非 Agent 脚本基线口径，不声称 Agent 增益。",
+    "package_version": "0.11.23",
+    "reproduce": [
+      "python template_matrix.py --repeat 3 --out <outside-dir>/template_matrix_results.json",
+      "python selftest/run_selftest.py --repeat 3 --out <outside-dir>/selftest_report.json",
+      "python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out <outside-dir>/gain_report.json"
+    ],
+    "rows": [
+      {
+        "change": "同一文本与同一 6×2 in 盒子，仅将字体度量引擎从 em 回退模型切到本机 fc-match 解析到的 Liberation Sans 的 FreeType 实测 advance/bbox",
+        "control_result": "em_estimate / model_only：24 pt，estimated_height_in=0.813，line_factor=1.22，ink_factor=1.22",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "08a1d463a8016635668360957568b859d45612636b740004831e626ba26d70ae",
+        "factor": "font_metrics_engine",
+        "treatment_result": "freetype_advance / measured：24 pt，estimated_height_in=0.851，line_factor=1.405，ink_factor=1.149，font_family=Liberation Sans，font_missing=false",
+        "verdict": "真实 advance/bbox 随字体与引擎变化；缺字体时回退 em 并在 warnings/degradations/limits 明示，不静默当作实测"
+      },
+      {
+        "change": "同一 16:9 模板几何与论文，仅把 theme1.xml 字体族改为本机不存在的 MissingFontFamilyXYZ",
+        "control_result": "normal_16x9：status=pass，all_pass=true，failure_checks=[]，degradation_checks=[]，limits=0，font_audit.ok=true，pdf_page_count=8",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "08a1d463a8016635668360957568b859d45612636b740004831e626ba26d70ae",
+        "factor": "theme_font_availability",
+        "treatment_result": "missing_font：status=pass，all_pass=true，failure_checks=[]，degradation_checks=[font_substitution]，limits=1，warning_count=1，font_audit.ok=false，pdf_page_count=8",
+        "verdict": "缺字体不再静默通过，也不降级有效成稿；字体替代记入 warnings/degradations/limits 并保留 font_audit"
+      },
+      {
+        "change": "同一 4:3 页面尺寸与论文，仅移除模板的正文/副标题/图片占位符，只保留 Blank 与 Title Only 版式",
+        "control_result": "target_4x3：status=pass，all_pass=true，failure_checks=[]，degradation_checks=[]，limits=0，page_count=8，pdf_page_count=8",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "08a1d463a8016635668360957568b859d45612636b740004831e626ba26d70ae",
+        "factor": "placeholder_richness",
+        "treatment_result": "minimal_no_body：status=pass，all_pass=true，failure_checks=[]，degradation_checks=[placeholder_missing]，limits=14，warning_count=10，page_count=8，pdf_page_count=8",
+        "verdict": "缺正文占位符时回退正文框基于目标页标题实际 bbox 下移安全间距并避让页脚/画布边界后完整填充，有效成稿仍 pass，降级写入 warnings/degradations/limits"
+      },
+      {
+        "change": "同一示例论文与同一正常风格模板，仅把页面尺寸由 16:9（13.333×7.5 in）改为真正 4:3（10×7.5 in）",
+        "control_result": "normal_16x9：status=pass，deck_ratio=1.7777，pdf_ratio=1.7777，page_count=pdf_page_count=8",
+        "evidence_file": "template_matrix_results.json",
+        "evidence_sha256": "08a1d463a8016635668360957568b859d45612636b740004831e626ba26d70ae",
+        "factor": "slide_aspect_ratio",
+        "treatment_result": "target_4x3：status=pass，deck_ratio=1.3333，pdf_ratio=1.3333，page_count=pdf_page_count=8",
+        "verdict": "4:3 模板实际页面与 PDF 均保持 4:3（10×7.5 in）且不回退"
+      },
+      {
+        "change": "同一失败契约与回归入口，仅将论文输入从有效示例切换为空论文/无有效内容",
+        "control_result": "示例论文主案例：selftest 6/6 expectations_met，status=pass；四类矩阵正常模板 8/8 页 pass",
+        "evidence_file": "selftest/selftest_report.json",
+        "evidence_sha256": "c62adff91dbe1778aeb13790c3ac7536dfb42ea5e7dc5af350098ccfee3c04e2",
+        "factor": "empty_paper_failure_exit",
+        "treatment_result": "empty_no_target：status=failed，failure_checks=[EMPTY_PAPER]，deck_written=false，pages=[]；empty_target_3：status=failed，failure_checks=[EMPTY_PAPER, slide_count_infeasible]，pages=[]",
+        "verdict": "空论文诚实失败，不生成 untitled 封面，不返回 pass"
+      },
+      {
+        "change": "同一 16:9 模板与示例论文，仅将转换器从 auto（LibreOffice）切到 none（无转换器）",
+        "control_result": "normal_16x9：status=pass，all_pass=true，failure_checks=[]，pdf_page_count=8，export_verified=true",
+        "evidence_file": "selftest/selftest_report.json",
+        "evidence_sha256": "c62adff91dbe1778aeb13790c3ac7536dfb42ea5e7dc5af350098ccfee3c04e2",
+        "factor": "converter_availability",
+        "treatment_result": "converter_unavailable：status=pass，all_pass=true，failure_checks=[]，degradation_checks=[render_unmeasured]，pdf_page_count=0，pdf_status=not_generated，export_verified=false，render=unknown，verification_limited.limited=true",
+        "verdict": "无转换器时有效 pptx 仍 pass，PDF/render 字段诚实标记未生成/未测，不伪造 PDF 证据"
+      }
+    ],
+    "schema": "single-factor-ablation-v1"
+  },
   "agent_gain_status": "non-agent",
   "checks": {
     "baseline_stock": {
@@ -139,12 +205,12 @@
       "skill": 0
     },
     {
-      "baseline_stock": 6.4,
-      "baseline_template": 5.88,
-      "delta_skill_minus_stock": 0.56,
-      "delta_skill_minus_template": 1.08,
+      "baseline_stock": 1.97,
+      "baseline_template": 1.96,
+      "delta_skill_minus_stock": 1.51,
+      "delta_skill_minus_template": 1.52,
       "metric": "wall_clock_sec",
-      "skill": 6.96
+      "skill": 3.48
     },
     {
       "baseline_stock": 0.875,
@@ -156,7 +222,7 @@
     }
   ],
   "five_dimensions": {
-    "note": "local rubric mapping; not an official platform score. Actual effect is measured on the same page plan, not on a different deck length. usage_gain script proxy is NOT an Agent arm gain; agent_gain is 0 with status non-agent.",
+    "note": "local mechanical mapping for local comparison only. Actual effect is measured on the same page plan, not on a different deck length. usage_gain is a script proxy, not an Agent gain; agent_gain is 0 with status non-agent.",
     "rows": [
       {
         "baseline_stock": 0.625,
@@ -204,7 +270,7 @@
       },
       {
         "agent_gain": 0,
-        "agent_gain_reason": "no real dual-agent arm (same model, same permissions) exists locally; script baselines are not an Agent arm and are never reported as Agent gain",
+        "agent_gain_reason": "end-to-end gain beyond script baselines was not measured locally this round; script baselines remain non-agent and are not reported as Agent gain",
         "agent_gain_status": "non-agent",
         "baseline_stock": 0.0,
         "baseline_template": 0.75,
@@ -212,7 +278,7 @@
         "evidence": "script baseline comparison only; template-aware baseline uses one fixed body layout, the skill probes role layouts. Agent usage gain is explicitly 0/non-agent.",
         "id": "usage_gain",
         "label": "使用增益",
-        "metric": "script baseline layout-match proxy only (not an Agent arm)",
+        "metric": "script baseline layout-match proxy only (non-agent baseline)",
         "skill": 1.0,
         "supporting_metrics": {
           "content_delivery_rate": {
@@ -423,9 +489,9 @@
       "usage_gain": 25
     }
   },
-  "generated_at": "2026-12-20T23:39:09",
+  "generated_at": "2026-12-22T14:17:36",
   "method": {
-    "agent_gain": "NON-AGENT: no real dual-agent arm was run. baseline_stock and baseline_template are scripts, not Agent arms. usage_gain is reported as 0 in the local scoring; two-arm raw outputs, logs, timing and rework pages can only be recorded when a real same-model/same-permission environment exists.",
+    "agent_gain": "NON-AGENT: local verification only. baseline_stock and baseline_template are deterministic scripts, not Agent runs. usage_gain is reported as 0 in the local scoring; end-to-end gain beyond script baselines was not measured locally this round and is not claimed.",
     "audit": "all three decks audited by the same batch_check.check() against the same page_plan.json",
     "baseline_author": "this package: baseline_compare.naive_deck and .template_deck, both readable here",
     "baseline_stock": "stock python-pptx template (4:3, 'Title and Content'); the same page plan as the skill (same page count, titles, bullets), no template probing, no figures, no page numbers, no fitting",
@@ -441,19 +507,19 @@
   "outputs": {
     "baseline_stock": {
       "deck": "baseline/naive_deck.pptx",
-      "deck_sha256": "e66b208075cd7f0efd90b485088f7470a87076ccb0bc5a718f74fbbd46b72075",
+      "deck_sha256": "4e64f140aa3cae30220e862894380a3582556a10bc174fbe18693176350e5204",
       "render_diff": "baseline/render_stock.json",
       "render_pdf": "baseline/render_stock/naive_deck.pdf"
     },
     "baseline_template": {
       "deck": "baseline/template_deck.pptx",
-      "deck_sha256": "d160dcccaa92f93f6a40855c687d246857cba5c2dd7b5d2e6f8629dd4ac3a271",
+      "deck_sha256": "60f814c394fe64685c8013ca72cb5404aebbf339647b22146ec2e63b9fba7173",
       "render_diff": "baseline/render_template.json",
       "render_pdf": "baseline/render_template/template_deck.pdf"
     },
     "skill": {
       "deck": "skill/paper_deck.pptx",
-      "deck_sha256": "17e7aee24f3e1808d24572ec57e01543a35b8c150a9f4d9ac872fda827223976",
+      "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
       "render_diff": "skill/render.json",
       "render_pdf": "skill/render/paper_deck.pdf"
     }
@@ -857,7 +923,7 @@
     "repeat_stability": "this report is one measured pass per state; selftest/run_selftest.py --repeat 3 records repeat stability",
     "skill_passes": 1
   },
-  "script_baseline_notice": "baseline_stock and baseline_template are deterministic scripts, not Agent arms; their deltas are proxy metrics only and must not be read as Agent usage gain",
+  "script_baseline_notice": "baseline_stock and baseline_template are deterministic scripts, not Agent runs; their deltas are proxy metrics only and are not reported as Agent usage gain",
   "states": {
     "baseline_stock": {
       "blocking": 1,
@@ -868,7 +934,7 @@
       "content_missing_pages": [
         5
       ],
-      "deck": "workdir\\baseline\\naive_deck.pptx",
+      "deck": "workdir/baseline/naive_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.0,
@@ -925,7 +991,7 @@
       "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 6.4,
+      "wall_clock_sec": 1.97,
       "warnings": 18
     },
     "baseline_template": {
@@ -937,7 +1003,7 @@
       "content_missing_pages": [
         5
       ],
-      "deck": "workdir\\baseline\\template_deck.pptx",
+      "deck": "workdir/baseline/template_deck.pptx",
       "figure_pages": 0,
       "inheritance_ratio_mean": 1.0,
       "layout_match_rate": 0.75,
@@ -988,7 +1054,7 @@
       "render_visual_all_pass": false,
       "slides": 8,
       "slot_fill_rate": 0.875,
-      "wall_clock_sec": 5.88,
+      "wall_clock_sec": 1.96,
       "warnings": 12
     },
     "delta_skill_minus_baseline_stock": {
@@ -1003,7 +1069,7 @@
       "overflow_count": 0,
       "pages_with_blocking": -1,
       "render_match_rate": 0.125,
-      "wall_clock_sec": 0.56
+      "wall_clock_sec": 1.51
     },
     "skill": {
       "blocking": 0,
@@ -1012,7 +1078,7 @@
       "content_items": 26,
       "content_missing": 0,
       "content_missing_pages": [],
-      "deck": "workdir\\skill\\paper_deck.pptx",
+      "deck": "workdir/skill/paper_deck.pptx",
       "figure_pages": 1,
       "inheritance_ratio_mean": 0.512,
       "layout_match_rate": 1.0,
@@ -1052,70 +1118,70 @@
       "render_visual_all_pass": true,
       "slides": 8,
       "slot_fill_rate": 1.0,
-      "wall_clock_sec": 6.96,
+      "wall_clock_sec": 3.48,
       "warnings": 0
     }
   },
   "steps": [
     {
       "call": "fill_slots.fill(template, paper, workdir/skill/paper_deck.pptx)",
-      "elapsed_sec": 0.4377,
+      "elapsed_sec": 0.3142,
       "name": "skill_probe_plan_fill",
       "output": "workdir/skill/paper_deck.pptx",
       "step": 1
     },
     {
       "call": "baseline_compare.naive_deck(paper, page_plan, workdir/baseline/naive_deck.pptx)",
-      "elapsed_sec": 0.0432,
+      "elapsed_sec": 0.0174,
       "name": "baseline_stock_build",
       "output": "workdir/baseline/naive_deck.pptx",
       "step": 2
     },
     {
       "call": "baseline_compare.template_deck(template, page_plan, workdir/baseline/template_deck.pptx)",
-      "elapsed_sec": 0.0711,
+      "elapsed_sec": 0.0206,
       "name": "baseline_template_build",
       "output": "workdir/baseline/template_deck.pptx",
       "step": 3
     },
     {
       "call": "batch_check.check(naive_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1617,
+      "elapsed_sec": 0.0519,
       "name": "audit_baseline_stock",
       "output": "states.baseline_stock",
       "step": 4
     },
     {
       "call": "batch_check.check(template_deck, page_plan, template_map, None)",
-      "elapsed_sec": 0.1458,
+      "elapsed_sec": 0.051,
       "name": "audit_baseline_template",
       "output": "states.baseline_template",
       "step": 5
     },
     {
       "call": "batch_check.check(skill_deck, page_plan, template_map, fill_log)",
-      "elapsed_sec": 0.1573,
+      "elapsed_sec": 0.1276,
       "name": "audit_skill",
       "output": "states.skill",
       "step": 6
     },
     {
       "call": "ooxml_verify.verify(skill_deck) + same checks/scores on all three audits",
-      "elapsed_sec": 0.0313,
+      "elapsed_sec": 0.0166,
       "name": "five_dimensions",
       "output": "five_dimensions",
       "step": 7
     },
     {
       "call": "content_map.build(deck, page_plan) for each of the three outputs",
-      "elapsed_sec": 0.0489,
+      "elapsed_sec": 0.0185,
       "name": "content_map_three_states",
       "output": "states.*.content_delivery_rate",
       "step": 8
     },
     {
       "call": "render_diff.run(deck, render_dir, render_report) for each output when renderer is available",
-      "elapsed_sec": 18.6401,
+      "elapsed_sec": 7.0415,
       "name": "render_three_states",
       "output": "states.*.render_match_rate + baseline/*.json + skill/render_diff.json",
       "step": 9
@@ -1123,23 +1189,23 @@
   ],
   "template": "template.pptx",
   "timing": {
-    "audit_baseline_stock_sec": 0.1617,
-    "audit_baseline_template_sec": 0.1458,
-    "audit_skill_sec": 0.1573,
-    "baseline_stock_build_sec": 0.0432,
-    "baseline_template_build_sec": 0.0711,
-    "content_map_baseline_stock_sec": 0.0161,
-    "content_map_baseline_template_sec": 0.0163,
-    "content_map_skill_sec": 0.0165,
-    "five_dimensions_sec": 0.0313,
-    "render_baseline_stock_sec": 6.3428,
-    "render_baseline_template_sec": 5.7947,
-    "render_skill_sec": 6.5026,
-    "skill_fill_sec": 0.4377,
-    "total_sec": 19.7523
+    "audit_baseline_stock_sec": 0.0519,
+    "audit_baseline_template_sec": 0.051,
+    "audit_skill_sec": 0.1276,
+    "baseline_stock_build_sec": 0.0174,
+    "baseline_template_build_sec": 0.0206,
+    "content_map_baseline_stock_sec": 0.0052,
+    "content_map_baseline_template_sec": 0.0052,
+    "content_map_skill_sec": 0.0081,
+    "five_dimensions_sec": 0.0166,
+    "render_baseline_stock_sec": 1.943,
+    "render_baseline_template_sec": 1.9347,
+    "render_skill_sec": 3.1638,
+    "skill_fill_sec": 0.3142,
+    "total_sec": 7.6607
   },
   "usage_gain": 0,
-  "usage_gain_reason": "local script baselines only; no real dual-agent arm (same model and permissions) was run, so Agent usage gain is 0/non-agent",
+  "usage_gain_reason": "local script baselines only; end-to-end gain beyond scripts was not measured locally this round, so Agent usage gain is 0/non-agent",
   "usage_gain_unit": "agent_gain_points",
   "warning_ledger": [
     {
@@ -1401,62 +1467,5 @@
       "still_detected": "the check is active in both decks; the skill deck simply satisfies it"
     }
   ],
-  "workdir": "workdir",
-  "ablation": {
-    "note": "Each row changes exactly one factor; evidence_file is inside this frozen package and evidence_sha256 is the SHA256 of that final v0.11.19 package file. Agent gain remains unverified/non-agent.",
-    "package_version": "0.11.19",
-    "reproduce": [
-      "python template_matrix.py --repeat 3 --out <outside-dir>/template_matrix_results.json",
-      "python selftest/run_selftest.py --repeat 1 --out <outside-dir>/selftest_report.json",
-      "python baseline_compare.py <outside-dir>/template_example.pptx <outside-dir>/paper_example.md <outside-dir>/gain_work --out <outside-dir>/gain_report.json"
-    ],
-    "rows": [
-      {
-        "change": "同一文本与同一 6×2 in 盒子，仅将字体度量引擎从 em 回退模型切到 Windows 实时解析的 Arial 的 FreeType 实测 advance/bbox",
-        "control_result": "em_estimate / model_only：24 pt，estimated_height_in=0.813，line_factor=1.22，ink_factor=1.22",
-        "evidence_file": "template_matrix_results.json",
-        "evidence_sha256": "dd967993a03b114a805517c059388810bfdc8232351a43c8632ff727e37f3c35",
-        "factor": "font_metrics_engine",
-        "treatment_result": "freetype_advance / measured：24 pt，estimated_height_in=0.807，line_factor=1.281，ink_factor=1.14，font_family=Arial，font_missing=false",
-        "verdict": "真实 advance/bbox 随字体变化，且缺字体时由字体门禁显式降级"
-      },
-      {
-        "change": "同一 16:9 模板几何与论文，仅把 theme1.xml 字体族改为本机不存在的 MissingFontFamilyXYZ",
-        "control_result": "normal_16x9：status=pass，all_pass=true，failures=[]，limits=0，font_audit.ok=true",
-        "evidence_file": "template_matrix_results.json",
-        "evidence_sha256": "dd967993a03b114a805517c059388810bfdc8232351a43c8632ff727e37f3c35",
-        "factor": "theme_font_availability",
-        "treatment_result": "missing_font：status=partial，all_pass=false，failure_checks=[font_substitution(level=degraded)]，limits=1（font substitution/metric fallback），font_audit.ok=false",
-        "verdict": "缺字体不再静默 pass，降为 partial 并保留 limits/字段"
-      },
-      {
-        "change": "同一 4:3 页面尺寸与论文，仅移除模板的正文/副标题/图片占位符，只保留 Blank 与 Title Only 版式",
-        "control_result": "target_4x3：status=pass，all_pass=true，failures=[]，limits=0，page_count=8，pdf_page_count=8",
-        "evidence_file": "template_matrix_results.json",
-        "evidence_sha256": "dd967993a03b114a805517c059388810bfdc8232351a43c8632ff727e37f3c35",
-        "factor": "placeholder_richness",
-        "treatment_result": "minimal_no_body：status=partial，all_pass=false，failure_checks=[placeholder_missing(level=degraded)]，limits=14，page_count=8，pdf_page_count=8",
-        "verdict": "缺正文占位符按比例替补并强制 partial，页数与 PDF 仍一致"
-      },
-      {
-        "change": "同一示例论文与同一正常风格模板，仅把页面尺寸由 16:9（13.333×7.5 in）改为真正 4:3（10×7.5 in）",
-        "control_result": "normal_16x9：status=pass，deck_ratio=1.7777，pdf_ratio=1.7777，page_count=pdf_page_count=8",
-        "evidence_file": "template_matrix_results.json",
-        "evidence_sha256": "dd967993a03b114a805517c059388810bfdc8232351a43c8632ff727e37f3c35",
-        "factor": "slide_aspect_ratio",
-        "treatment_result": "target_4x3：status=pass，deck_ratio=1.3333，pdf_ratio=1.3333，page_count=pdf_page_count=8",
-        "verdict": "4:3 模板实际页面与 PDF 均保持 4:3（10×7.5 in）且不回退"
-      },
-      {
-        "change": "同一失败契约与回归入口，仅将论文输入从有效示例切换为空论文/无有效内容",
-        "control_result": "示例论文主案例：selftest 6/6 expectations_met，status=pass；四类矩阵正常模板 8/8 页 pass",
-        "evidence_file": "selftest/selftest_report.json",
-        "evidence_sha256": "4b5e8b07298a9b7d280cea75ab59bf52812e416db100f1a254448d4931753404",
-        "factor": "empty_paper_failure_exit",
-        "treatment_result": "empty_no_target：status=failed，failure_checks=[EMPTY_PAPER]，deck_written=false，pages=[]；empty_target_3：status=failed，failure_checks=[EMPTY_PAPER, slide_count_infeasible]，pages=[]",
-        "verdict": "空论文诚实失败，不生成 untitled 封面，不返回 pass"
-      }
-    ],
-    "schema": "single-factor-ablation-v1"
-  }
+  "workdir": "workdir"
 }

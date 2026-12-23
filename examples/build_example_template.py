@@ -3,7 +3,7 @@
 示例，不是真实模板：用 python-pptx 自带模板做底，改两个版式名字（"封面"、
 "正文页"）来验证"按名字+占位符类型匹配，索引只作兜底"这条规则。
 
-    python examples/build_example_template.py --out-dir /tmp/ppt-template-fitter-examples
+    python examples/build_example_template.py --out-dir <outside-dir>
 
 The default output is a fresh directory under the system temp directory, never
 the package root: the package may only contain UTF-8 text files.

@@ -156,14 +156,29 @@ def _table_separator(line):
     return bool(cells) and all(re.match(r"^:?-{3,}:?$", cell) for cell in cells)
 
 
-def parse_paper(path):
-    """Split a markdown paper into a title, sections, bullets, figures and tables.
+def parse_paper(path, cache_dir=None):
+    """Parse a paper source into the shared document structure.
+
+    Markdown/plain-text inputs keep the historical parser. PDF and DOCX inputs
+    are dispatched to `input_sources`, which extracts text (and, for DOCX,
+    unambiguously mapped media) into the same title/sections/paragraphs/bullets
+    shape and caches extraction metadata in `cache_dir/paper_source.json`.
+    """
+    extension = os.path.splitext(str(path))[1].lower()
+    if extension in (".pdf", ".docx"):
+        import input_sources
+        return input_sources.load_paper_source(path, work_dir=cache_dir)
+    return parse_paper_text(read_text(path), path)
+
+
+def parse_paper_text(text, path):
+    """Split markdown/plain text into a title, sections, bullets, figures and tables.
 
     Every returned node keeps the source line numbers so any page in the deck
     can be traced back to the sentence it came from. Pipe tables are parsed as
     structured rows rather than flattened into bullet paragraphs.
     """
-    lines = read_text(path).splitlines()
+    lines = text.splitlines()
     document = {"path": os.path.abspath(path), "title": None, "subtitle": None,
                 "sections": [], "figures": [], "tables": [], "source_lines": len(lines)}
 

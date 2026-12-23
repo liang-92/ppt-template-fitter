@@ -490,6 +490,11 @@ def check(deck_path, plan_path=None, map_path=None, log_path=None):
                                    "name-only agreement is reported separately as layout_name_match",
         "placement_violations": sum(1 for item in deviations
                                     if item["check"] == "content_placement" and item["level"] == "blocking"),
+        "blocking_checks": sorted({item["check"] for item in deviations if item["level"] == "blocking"}),
+        "warning_checks": sorted({item["check"] for item in deviations if item["level"] == "warning"}),
+        "severity_policy": "content placement, overflow, page bounds, picture aspect/crop/missing and "
+                           "overlap are blocking; layout_name, font_size, empty_placeholder and footer "
+                           "findings are non-blocking warnings",
         "ok": not missing_pages and not numbering_gaps and not duplicate_titles
               and all(page["blocking"] == 0 for page in pages),
     }

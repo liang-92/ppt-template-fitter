@@ -33,7 +33,7 @@ ROLE_RULES = [
     ("table", "表格|table|数据表", {"TITLE", "TABLE"}),
 ]
 
-# Structure first, name last. A platform template may call its layouts anything
+# Structure first, name last. A user template may call its layouts anything
 # ("Slide 1", "Titelfolie", "内容页 2"); what it cannot hide is which placeholder
 # types exist and where they sit. The name is therefore a tie-breaker worth 0.5,
 # not the primary key it used to be.

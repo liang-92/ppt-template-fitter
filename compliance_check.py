@@ -120,7 +120,7 @@ def scan(root, max_files=50, max_file_kb=500, max_total_kb=2048, skill_md_kb=12)
     if credential_hits:
         violations.append({"scan": "credentials", "detail": credential_hits})
     if md_oversize:
-        # a readability suggestion must never decide `ok`; only the platform
+        # a readability suggestion must never decide `ok`; only the package
         # hard limits (50 files, 500 KB each, 2 MB total) can fail the scan
         warnings.append({"scan": "skill_md_suggestion",
                          "detail": {"skill_md_size_kb": md_oversize, "suggested_kb": skill_md_kb,
@@ -147,13 +147,13 @@ def scan(root, max_files=50, max_file_kb=500, max_total_kb=2048, skill_md_kb=12)
                                    "detail": f"frontmatter keys {keys} != ['name', 'description']"})
 
     if not os.path.isfile(os.path.join(root, "SKILL.md")):
-        warnings.append("entry point SKILL.md is required by the platform contract")
+        warnings.append("entry point SKILL.md is required by the package contract")
 
     report = {
         "package": root.replace("\\", "/"),
         "limits": {"max_files": max_files, "max_file_kb": max_file_kb,
                    "max_total_kb": max_total_kb, "skill_md_kb": skill_md_kb,
-                   "skill_md_note": "self-imposed readability suggestion, not a platform limit"},
+                   "skill_md_note": "self-imposed readability suggestion; not an external hard limit"},
         "info": info,
         "violations": violations,
         "warnings": warnings,
@@ -171,7 +171,7 @@ def main(argv=None):
     parser.add_argument("--max-file-kb", type=int, default=500)
     parser.add_argument("--max-total-kb", type=int, default=2048)
     parser.add_argument("--skill-md-kb", type=int, default=12,
-                        help="self-imposed readability suggestion; platform limit is 500 KB per file")
+                        help="self-imposed readability suggestion; single-file limit is 500 KB per file")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 

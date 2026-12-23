@@ -228,6 +228,8 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
         page = {
             "page": index,
             "role": expected.get("role"),
+            "source_has_figures_unavailable": bool(expected.get("source_has_figures_unavailable")),
+            "source_figure_anchors": expected.get("source_figure_anchors") or [],
             "planned_layout": expected.get("layout_name"),
             "actual_layout": slide.slide_layout.name,
             "format_fit": {
@@ -276,6 +278,9 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
         "slides": len(prs.slides),
         "ooxml": {"passed": ooxml["passed_checks"], "total": ooxml["total_checks"],
                   "all_pass": ooxml["all_pass"]},
+        "source_has_figures_unavailable": bool(plan.get("source_has_figures_unavailable")),
+        "source_figure_anchors": plan.get("source_figure_anchors") or [],
+        "source_table_anchors": plan.get("source_table_anchors") or [],
         "pages": pages,
         "summary": {
             "pages": len(pages),
@@ -286,6 +291,8 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None):
             "geometry_pass": sum(1 for page in pages if page["geometry_audit"]["pass"]),
             "blocking": sum(len([item for item in page["deviations"] if item["level"] == "blocking"])
                             for page in pages),
+            "source_figure_anchor_pages": [page["page"] for page in pages
+                                            if page.get("source_has_figures_unavailable")],
             "compression_pages": [page["page"] for page in pages
                                   if page["overflow_compression"]["compressed"]],
             "compression_steps_total": sum(page["overflow_compression"]["compression_steps_total"]

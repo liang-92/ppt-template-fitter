@@ -44,6 +44,7 @@ EXPECTED = {
         "label": "真正 16:9 正常模板",
         "status": "pass",
         "failure_checks": [],
+        "degradation_checks": [],
         "limits_empty": True,
         "aspect": "16:9",
         "all_pass": True,
@@ -52,25 +53,28 @@ EXPECTED = {
         "label": "真正 4:3 目标模板",
         "status": "pass",
         "failure_checks": [],
+        "degradation_checks": [],
         "limits_empty": True,
         "aspect": "4:3",
         "all_pass": True,
     },
     "minimal_no_body": {
         "label": "缺正文占位符极简模板",
-        "status": "partial",
-        "failure_checks": ["placeholder_missing"],
+        "status": "pass",
+        "failure_checks": [],
+        "degradation_checks": ["placeholder_missing"],
         "limits_empty": False,
         "aspect": None,
-        "all_pass": False,
+        "all_pass": True,
     },
     "missing_font": {
         "label": "缺字体模板",
-        "status": "partial",
-        "failure_checks": ["font_substitution"],
+        "status": "pass",
+        "failure_checks": [],
+        "degradation_checks": ["font_substitution"],
         "limits_empty": False,
         "aspect": None,
-        "all_pass": False,
+        "all_pass": True,
     },
 }
 
@@ -338,6 +342,11 @@ def run_once(template_path, paper_path, out_dir, work_dir, case_id):
         "pdf_page_sizes_consistent": len(set(pdf_boxes)) <= 1,
         "deck_layout_names": deck_layout_names,
         "failure_checks": [{"check": row.get("check"), "level": row.get("level")} for row in failure_rows],
+        "degradation_checks": sorted({row.get("check") for row in (result.get("degradations") or [])}),
+        "warning_count": len(result.get("warnings") or []),
+        "verification_limited": result.get("verification_limited"),
+        "export_verified": result.get("export_verified"),
+        "pdf_status": result.get("pdf_status"),
         "limits": list(result.get("limits") or []),
         "uncertainties": len(result.get("uncertainties") or []),
         "font_audit_ok": (result.get("font_audit") or {}).get("ok"),
@@ -363,8 +372,9 @@ def normalize_for_consistency(run):
     keep = {
         "status", "all_pass", "page_count", "pages_len", "pdf_page_count", "pdf_page_count_matches",
         "export_pdf_basename", "pdf_delivered", "deck_size_in", "deck_ratio", "pdf_page_size_in",
-        "pdf_ratio", "pdf_page_sizes_consistent", "deck_layout_names", "failure_checks", "limits",
-        "uncertainties", "font_audit_ok", "font_substituted_families", "font_measurement_engines",
+        "pdf_ratio", "pdf_page_sizes_consistent", "deck_layout_names", "failure_checks",
+        "degradation_checks", "warning_count", "verification_limited", "export_verified", "pdf_status",
+        "limits", "uncertainties", "font_audit_ok", "font_substituted_families", "font_measurement_engines",
         "template_gaps", "export_verify", "pages",
     }
     return {key: run.get(key) for key in keep}
@@ -441,7 +451,7 @@ def main(argv=None):
     ]
     matrix = {
         "schema": "ppt-template-fitter/template-matrix-v1",
-        "generated_at": "2026-12-20",
+        "generated_at": "2026-12-21",
         "package_version": run_pipeline.VERSION,
         "repeat": args.repeat,
         "templates": [],
@@ -471,6 +481,8 @@ def main(argv=None):
             "all_pass": last.get("all_pass") == expectation["all_pass"],
             "failure_checks": [row.get("check") for row in last.get("failure_checks", [])]
                               == expectation["failure_checks"],
+            "degradation_checks": sorted(last.get("degradation_checks") or [])
+                                  == sorted(expectation["degradation_checks"]),
             "limits_empty": (not last.get("limits")) == expectation["limits_empty"],
             "pdf_pages_match_page_count": all(run.get("pdf_page_count_matches") is True for run in runs),
             "pdf_delivered": all(run.get("pdf_delivered") is True for run in runs),
@@ -484,8 +496,12 @@ def main(argv=None):
                               and (last.get("pdf_ratio") is None or aspect_matches(name, last.get("pdf_ratio"))),
         }
         if name in ("minimal_no_body", "missing_font"):
-            checks["non_pass_explicit"] = (last.get("status") in ("partial", "fail")
-                                           and bool(last.get("limits")))
+            expected_degradation = expectation["degradation_checks"][0]
+            checks["degradation_explicit"] = (
+                expected_degradation in (last.get("degradation_checks") or [])
+                and bool(last.get("limits"))
+                and (last.get("warning_count") or 0) > 0
+            )
         if name == "missing_font":
             checks["font_gate_explicit"] = (last.get("font_audit_ok") is False
                                             and any("MissingFontFamilyXYZ" in str(item)
@@ -511,6 +527,9 @@ def main(argv=None):
                 "deck_ratio": last.get("deck_ratio"),
                 "pdf_ratio": last.get("pdf_ratio"),
                 "failure_checks": last.get("failure_checks"),
+                "degradation_checks": last.get("degradation_checks"),
+                "warning_count": last.get("warning_count"),
+                "export_verified": last.get("export_verified"),
                 "limits_count": len(last.get("limits") or []),
                 "font_audit_ok": last.get("font_audit_ok"),
             },

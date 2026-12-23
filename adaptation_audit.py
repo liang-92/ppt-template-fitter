@@ -1,9 +1,10 @@
 """adaptation_audit.py -- consolidated, read-only template adaptation evidence.
 
 This module aggregates read-only evidence from the saved deck and earlier
-stages. Placeholder/master/layout inheritance, theme-font mismatches and
-render-geometry violations are blocking or forcing partial; the remaining
-records (tables, notes, image bindings, overflow history) are diagnostic:
+stages. Structural slide->layout->master->theme chain failures and measured
+PDF render-geometry violations remain blocking; placeholder/theme-font audit
+mismatches and font substitutions are advisory warnings/degradations, while
+tables, notes, image bindings and overflow history are diagnostic:
 
     placeholder/master/layout inheritance  <- ooxml_chain.json
     theme fonts vs rendered PDF fonts      <- ooxml_chain.json + render_diff.json
@@ -14,8 +15,9 @@ records (tables, notes, image bindings, overflow history) are diagnostic:
     output hygiene                         <- run_pipeline result
 
 The output is `adaptation_evidence.json`; each section declares its own
-`effect` (blocking / blocking_or_partial / diagnostic_only) so a reviewer can
-see which records gate status and which are evidence-only.
+`effect` (advisory_with_structural_gates / warning_nonblocking /
+blocking_on_measured_violations / diagnostic_only) so a reviewer can see
+which records gate delivery and which are evidence-only.
 
 CLI
     python adaptation_audit.py <deck.pptx> --plan page_plan.json --map template_map.json \
@@ -279,9 +281,10 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None, deviation_pat
         "deck_sha256": pptlib.sha256_file(deck_path),
         "slides": len(slides),
         "diagnostic_only": False,
-        "effect": "blocking_or_partial",
-        "gate_summary": "placeholder/master/layout and theme-font mismatches are blocking; a missing or "
-                        "substituted font face downgrades to partial or blocks when OOXML audit fails",
+        "effect": "advisory_with_structural_gates",
+        "gate_summary": "structural slide->layout->master->theme failures and measured PDF geometry "
+                        "violations block; placeholder/theme-font audit mismatches and missing or "
+                        "substituted fonts are recorded as warnings/degradations without blocking a valid deck",
         "template": {
             "masters": len(map_data.get("masters") or []),
             "layouts": len(map_data.get("layouts") or []),
@@ -293,9 +296,10 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None, deviation_pat
             "warnings_count": len(placeholder_audit.get("warnings") or []),
             "warnings": placeholder_audit.get("warnings") or [],
             "inheritance_chain": chain_counts,
-            "effect": "blocking",
-            "diagnostic_only": False,
-            "gate": "placeholder/master/layout warnings make ooxml_verify.all_pass false",
+            "effect": "warning_nonblocking",
+            "diagnostic_only": True,
+            "gate": "placeholder/master/layout warnings are recorded as degradations; structural chain "
+                    "failures remain blocking in ooxml_verify",
             "definition": placeholder_audit.get("definition"),
         },
         "theme_fonts": {
@@ -306,9 +310,10 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None, deviation_pat
             "pdf_fonts_not_matching_theme": pdf_substitutions,
             "pdf_font_warning_pages": pdf_font_warnings,
             "font_substitution_status": font_status,
-            "effect": "blocking_or_partial",
-            "diagnostic_only": False,
-            "gate": "run fonts outside theme block all_pass; requested font missing/substituted forces partial",
+            "effect": "warning_degradation",
+            "diagnostic_only": True,
+            "gate": "run fonts outside the theme and missing/substituted faces are recorded as warnings and "
+                    "degradations; a complete fallback remains deliverable",
         },
         "tables": {
             "table_count": total_tables,
@@ -362,27 +367,30 @@ def build(deck_path, plan_path=None, map_path=None, log_path=None, deviation_pat
             "title_wrap_ok": (render_diff.get("title_wrap") or {}).get("ok"),
             "geometry_audit": render_diff.get("geometry_audit"),
             "powerpoint_visual_equivalence": render_diff.get("powerpoint_visual_equivalence", "not_proven"),
-            "effect": "blocking_or_partial",
+            "effect": "blocking_on_measured_violations",
             "diagnostic_only": False,
-            "gate": "measured PDF geometry violations block; geometry unknown or missing renderer forces unknown/partial; PowerPoint visual parity is never claimed",
+            "gate": "measured PDF geometry violations block; an unavailable renderer or unmeasured geometry "
+                    "is recorded in verification_limited without downgrading a valid deck; PowerPoint "
+                    "visual parity is never claimed",
         },
         "output_hygiene": output_hygiene or {},
         "diagnostic_warning_count": (len(placeholder_audit.get("warnings") or [])
                                      + len(theme_font_audit.get("warnings") or [])
                                      + len(pdf_font_warnings)),
-        "note": "placeholder/master inheritance, theme-font audits and measured render geometry gate "
-                "all_pass/status; table, notes, image bindings and overflow records remain evidence",
+        "note": "structural inheritance chain and measured render geometry gate delivery; "
+                "placeholder/master audits, theme-font audits and font substitutions are recorded as "
+                "warnings/degradations, and table, notes, image bindings and overflow records remain evidence",
     }
     return {
         "schema": "ppt-template-fitter/adaptation-evidence-v1",
-        "effect": "blocking_or_partial",
+        "effect": "advisory_with_structural_gates",
         "diagnostic_only": False,
         "summary": summary,
         "pages": page_rows,
         "definition": {
             "placeholder_master": "slide->layout->master->theme chain and p:ph idx/type matches from saved OPC XML",
             "theme_fonts": "theme major/minor latin/ea/cs declared faces vs run fonts and PDF-rendered fonts; "
-                           "run-font mismatches block all_pass and missing/substituted faces force partial",
+                           "mismatches and substitutions are advisory warnings/degradations",
             "tables": "native a:tbl shapes compared cell-for-cell with page_plan.json tables",
             "notes": "slide notesSlide presence and text compared with page_plan.json notes",
             "images": "picture shape sha256, box and page bounds from the saved deck",

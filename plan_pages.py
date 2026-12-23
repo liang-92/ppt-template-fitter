@@ -298,6 +298,13 @@ def collect_template_gaps(pages, map_data):
 
 def build_plan(paper, map_data, slide_count=None):
     empty_code, empty_detail = pptlib.empty_paper_reason(paper)
+    figure_anchors = list(paper.get("figure_anchors") or [])
+    table_anchors = list(paper.get("table_anchors") or [])
+    source_anchor_fields = {
+        "source_has_figures_unavailable": bool(figure_anchors),
+        "source_figure_anchors": figure_anchors,
+        "source_table_anchors": table_anchors,
+    }
     if empty_code:
         return {
             "paper": paper.get("path"),
@@ -312,6 +319,7 @@ def build_plan(paper, map_data, slide_count=None):
             "slide_count_adjustments": [],
             "empty_paper": {"check": empty_code, "detail": empty_detail},
             "template_gaps": {"missing_layouts": [], "placeholder_gaps": []},
+            **source_anchor_fields,
             "stats": {
                 "pages": 0,
                 "sections": len(paper.get("sections") or []),
@@ -359,11 +367,23 @@ def build_plan(paper, map_data, slide_count=None):
             "evidence": {"source": "section headings", "layout_rule": content_rule},
         })
 
-    for section in paper["sections"]:
+    for section_index, section in enumerate(paper["sections"]):
         if not section["heading"]:
             continue
         bullets = section_bullets(section)
         is_conclusion = bool(CONCLUSION_PATTERN.search(section["heading"]))
+        section_figure_anchors = [
+            anchor for anchor in figure_anchors
+            if anchor.get("section_index") == section_index
+            or (anchor.get("section_index") is None
+                and anchor in (section.get("anchors") or []))
+        ]
+        section_anchor_fields = {}
+        if section_figure_anchors:
+            section_anchor_fields = {
+                "source_has_figures_unavailable": True,
+                "source_figure_anchors": section_figure_anchors,
+            }
         if section["figures"]:
             figure = section["figures"][0]
             pages.append({
@@ -379,6 +399,7 @@ def build_plan(paper, map_data, slide_count=None):
                            "number": figure.get("number"),
                            "source_line": figure["line"]},
                 "table": None,
+                **section_anchor_fields,
                 "notes": _notes_for(section, [], "picture", extra=[
                     figure.get("caption") or figure.get("alt") or ""
                 ]),
@@ -396,6 +417,7 @@ def build_plan(paper, map_data, slide_count=None):
                     "bullets": bullets[:MAX_BULLETS],
                     "figure": None,
                     "table": None,
+                    **section_anchor_fields,
                     "notes": _notes_for(section, bullets, "content"),
                     "evidence": {"heading_line": section["line"], "layout_rule": content_rule,
                                  "note": "key points of the figure section, kept off the picture page on purpose"},
@@ -410,6 +432,7 @@ def build_plan(paper, map_data, slide_count=None):
                 "bullets": bullets,
                 "figure": None,
                 "table": None,
+                **section_anchor_fields,
                 "notes": _notes_for(section, bullets, "conclusion" if is_conclusion else "content"),
                 "evidence": {"heading_line": section["line"], "layout_rule": content_rule},
             })
@@ -429,6 +452,7 @@ def build_plan(paper, map_data, slide_count=None):
                           "caption": table.get("caption"),
                           "source_line": table.get("line"),
                           "source_lines": table.get("source_lines")},
+                **section_anchor_fields,
                 "notes": _notes_for(section, [], "table", extra=[
                     table.get("caption") or "",
                     "表格 " + str(table.get("line") or ""),
@@ -458,6 +482,7 @@ def build_plan(paper, map_data, slide_count=None):
                               else "formula (one page per section, bounded by template per-page capacity)",
         "slide_count_feasible": feasible,
         "slide_count_adjustments": adjustments,
+        **source_anchor_fields,
         "stats": {
             "pages": len(pages),
             "sections": len([section for section in paper["sections"] if section["heading"]]),

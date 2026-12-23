@@ -177,7 +177,28 @@ def validate(result, contract):
                 if len(value) < int(spec["minItems"]):
                     wrong_type.append({"field": field, "expected": f"minItems {spec['minItems']}",
                                        "actual": f"len {len(value)}"})
-    ok = not missing and not wrong_type and not enum_errors
+    semantic_errors = []
+    warnings = result.get("warnings")
+    if "warnings" in result and warnings is not None and not isinstance(warnings, list):
+        semantic_errors.append({"field": "warnings", "error": "must be an array; warnings are advisory"})
+    degradations = result.get("degradations")
+    if "degradations" in result and degradations is not None and not isinstance(degradations, list):
+        semantic_errors.append({"field": "degradations", "error": "must be an array; degradations are advisory"})
+    if result.get("status") == "pass":
+        if "all_pass" in result and result.get("all_pass") is not True:
+            semantic_errors.append({"field": "all_pass", "error": "status=pass requires all_pass=true"})
+        if result.get("failures"):
+            semantic_errors.append({"field": "failures",
+                                    "error": "status=pass requires failures=[]; warnings/degradations are not blocking"})
+    nonblocking_failure_entries = [
+        item.get("check") for item in (result.get("failures") or [])
+        if isinstance(item, dict) and item.get("level") not in ("blocking", "", None)
+    ]
+    if nonblocking_failure_entries:
+        semantic_errors.append({"field": "failures",
+                                "error": "non-blocking entries belong in warnings/degradations",
+                                "checks": nonblocking_failure_entries})
+    ok = not missing and not wrong_type and not enum_errors and not semantic_errors
     return {
         "ok": ok,
         "checked_fields": sorted(specs.keys()),
@@ -185,6 +206,10 @@ def validate(result, contract):
         "missing": missing,
         "wrong_type": wrong_type,
         "enum_violations": enum_errors,
+        "semantic_errors": semantic_errors,
+        "nonblocking_failure_entries": nonblocking_failure_entries,
+        "warning_policy": "warnings and degradations are advisory and never treated as blocking; "
+                          "valid deck with warning/degradation fields may be status=pass and all_pass=true",
         "null_fields": null_fields,
         "note": "null means the value could not be measured; it is reported instead of being invented",
     }

@@ -6,7 +6,7 @@ CLI
 
 Converter chain (probed at run time, in this order)
     1. LibreOffice headless (`soffice --convert-to pdf`): works on Linux, the
-       platform container included, and on macOS/Windows when installed
+       container environment included, and on macOS/Windows when installed
     2. PowerPoint COM: Windows only, guarded by sys.platform == "win32" and an
        importable pywin32. Never imported on other platforms.
     3. none -> status "unknown" with the probe list, so a missing renderer reads
@@ -57,14 +57,14 @@ SOFFICE_CANDIDATES = [
     "/usr/bin/soffice",
     "/usr/lib/libreoffice/program/soffice",
 ]
-# The platform container ships its own renderer and PDF text reader; the
+# The runtime environment may ship its own renderer and PDF text reader; the
 # binaries are not at the local Windows paths. They are looked up by name on
 # PATH first, and can be pinned with an environment variable when the platform
 # renames them.
 PLATFORM_RENDERER_NAMES = ("office-renderer", "office_renderer", "officeRenderer")
 PLATFORM_TEXT_NAMES = ("pdf-text-tool", "pdf_text_tool", "pdfTextTool")
-PLATFORM_RENDERER_ENV = ("BOHRIUM_OFFICE_RENDERER", "OFFICE_RENDERER")
-PLATFORM_TEXT_ENV = ("BOHRIUM_PDF_TEXT_TOOL", "PDF_TEXT_TOOL")
+PLATFORM_RENDERER_ENV = ("PPT_FITTER_OFFICE_RENDERER", "OFFICE_RENDERER")
+PLATFORM_TEXT_ENV = ("PPT_FITTER_PDF_TEXT_TOOL", "PDF_TEXT_TOOL")
 
 
 def find_platform_tool(names, env_names):
@@ -341,7 +341,7 @@ def wait_for_readable_pdf(pdf_path, attempts=PDF_READ_ATTEMPTS, retry_delay=PDF_
 
 def _invocation(tool, args):
     """A .cmd/.bat wrapper cannot be exec'd directly on Windows; it needs cmd /c.
-    Real platform tools are binaries, but wrappers are common in CI images."""
+    Environment-provided tools are binaries, but wrappers are common in CI images."""
     if os.path.splitext(tool)[1].lower() in (".cmd", ".bat"):
         return ["cmd", "/c", tool] + list(args)
     return [tool] + list(args)
@@ -365,9 +365,16 @@ def manifest_candidates():
     evidence (`no_such_file` plus the absolute path), not a silent skip.
     """
     cwd = os.getcwd()
-    roots = [cwd, "/app", "/app/work", "/skills", "/"]
+    roots = [cwd]
+    parent = os.path.dirname(cwd)
+    if parent and parent != cwd:
+        roots.append(parent)
+    for env_name in ("PPT_FITTER_APP_ROOT", "PPT_FITTER_SKILLS_ROOT"):
+        env_root = os.environ.get(env_name)
+        if env_root:
+            roots.append(env_root)
     paths = []
-    env = os.environ.get("BOHRIUM_RESOURCES")
+    env = os.environ.get("PPT_FITTER_RESOURCES")
     if env:
         paths.append(env)
     for root in roots:
@@ -931,7 +938,7 @@ def _shape_image_count(slide):
 
 def read_text(pdf_path, preferred="auto"):
     """pdf-text-tool -> pdftotext -> PyMuPDF; `none` disables reading on purpose.
-    Returns (pages, reader, attempts) where attempts documents the platform CLI
+    Returns (pages, reader, attempts) where attempts documents the configured CLI
     shapes that were tried and why each failed."""
     wanted = (preferred or os.environ.get("PPT_TEXT_READER") or "auto").strip().lower()
     notes = []
@@ -1537,7 +1544,7 @@ def run(deck_path, out_dir, out_path=None, converter=None, text_reader=None):
                 payload["export_attempts_detail"] = attempt_detail
                 payload["render_source"] = source
                 if pdf is None:
-                    # the platform interface was not what we guessed; fall through
+                    # the configured interface was not what we guessed; fall through
                     # to the local chain instead of declaring the export dead
                     payload["platform_failure"] = "all platform shapes failed"
                     if probes["libreoffice"]:

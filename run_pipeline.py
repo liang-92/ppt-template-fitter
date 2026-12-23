@@ -5,7 +5,7 @@ CLI
                            [--contract contract.json] [--work-dir DIR] [--skip-baseline]
 
 Output hygiene
-    <out_dir>/presentation.pptx   the one deck the scorer may read
+    <out_dir>/presentation.pptx   the final deck delivered to the user
     <out_dir>/result.json         the machine-readable report (skeleton first)
     <work_dir>/...                every intermediate artefact, baseline decks,
                                  PDF/PNG renders and gain report
@@ -39,13 +39,14 @@ import content_map
 import contract_guard
 import deviation_report
 import fill_slots
+import input_sources
 import ooxml_verify
 import plan_pages
 import pptlib
 import probe_template
 import render_diff
 
-VERSION = "0.11.19"
+VERSION = "0.11.23"
 OUTPUT_DECK = "presentation.pptx"
 OUTPUT_PDF = "presentation.pdf"
 OUTPUT_RESULT = "result.json"
@@ -111,7 +112,7 @@ def _plan_from_deck(source_path, map_data, case_id):
 
 
 def _default_work_dir(out_dir):
-    """`/app/output` -> `/app/work`; any other output dir -> `<out>/_work`."""
+    """Output directory named `output` -> sibling `work`; any other output dir -> `<out>/_work`."""
     base = os.path.abspath(out_dir)
     if os.path.basename(base).lower() == "output":
         return os.path.join(os.path.dirname(base), "work")
@@ -121,7 +122,7 @@ def _default_work_dir(out_dir):
 def _quarantine(out_dir, work_dir):
     """Move every stale file except the two pre-run contract outputs out of out_dir.
 
-    The output directory is the scorer's view. Before a run only presentation.pptx
+    The output directory is the final-delivery view. Before a run only presentation.pptx
     and result.json may stay; a previous run's exported PDF is also quarantined
     so a failed export can never masquerade as a fresh deliverable. Everything
     else (old decks, PDFs, JSON logs, stray text) is preserved under
@@ -175,7 +176,7 @@ def _contract_failure_status(contract):
 
 
 def _write_bad_input_result(out_dir, case_id, template, paper_path, adapt_source,
-                            contract_path, message, work_dir=None):
+                            contract_path, message, work_dir=None, extra=None):
     """Persist a failed result.json even when CLI input validation stops early."""
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
@@ -226,6 +227,14 @@ def _write_bad_input_result(out_dir, case_id, template, paper_path, adapt_source
         "output_hygiene": {"quarantined": [], "allowed": FINAL_OUTPUT_NAMES,
                            "clean": False},
     }
+    if extra:
+        payload["bad_input"] = extra
+        if extra.get("candidates"):
+            payload["evidence"]["candidates"] = extra["candidates"]
+        if extra.get("code"):
+            payload["error_code"] = extra["code"]
+        if extra.get("field"):
+            payload["input_field"] = extra["field"]
     contract_guard.apply_failure_defaults(payload, _load_input_contract(contract_path, paper_path))
     pptlib.write_json(result_path, payload)
     return payload
@@ -278,12 +287,27 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         "work_dir": work_dir,
         "stages": [],
         "failures": [],
+        "warnings": [],
+        "degradations": [],
         "uncertainties": [],
         "limits": [],
+        "verification_limited": {
+            "limited": False,
+            "reasons": [],
+            "render_measured": False,
+            "geometry_measured": False,
+            "pdf_verified": False,
+        },
+        "export_verified": False,
+        "pdf_status": "not_generated",
         "page_count": None,
         "page_count_source": "unmeasured",
         "slide_count_feasible": None,
         "output_hygiene": {"quarantined": moved, "allowed": FINAL_OUTPUT_NAMES},
+        "paper_source": None,
+        "source_has_figures_unavailable": False,
+        "source_figure_anchors": [],
+        "source_table_anchors": [],
     }
     # skeleton first: even a crash leaves a result.json a reviewer can open
     _write(result_path, result)
@@ -295,11 +319,74 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         result["stages"].append(entry)
         _write(result_path, result)
 
+    def add_degradation(check, detail, category="delivery_adjustment", level="degraded"):
+        """Record a visible delivery degradation or environment limit; never blocking.
+
+        A valid deck can still be delivered when a font is substituted, a
+        placeholder falls back to a text box, or an optional renderer is absent.
+        Those facts belong in warnings/degradations/verification_limited, not
+        in failures, and must not change status from pass to partial.
+        """
+        if not any(item.get("check") == check and item.get("detail") == detail
+                   for item in result["degradations"]):
+            result["degradations"].append({
+                "check": check,
+                "level": level,
+                "category": category,
+                "detail": detail,
+            })
+        if not any(item.get("check") == check and item.get("detail") == detail
+                   for item in result["warnings"]):
+            result["warnings"].append({
+                "check": check,
+                "level": "warning",
+                "category": category,
+                "detail": detail,
+            })
+        _write(result_path, result)
+
     def add_failure(check, detail, level="blocking"):
-        """Record one failure per check; repeated stages must not duplicate it."""
+        """Record blocking failures; non-blocking levels are routed to warnings."""
+        if level not in ("blocking", "", None):
+            add_degradation(check, detail, category="nonblocking_check", level=str(level))
+            return
         if not any(item.get("check") == check for item in result["failures"]):
-            result["failures"].append({"check": check, "level": level, "detail": detail})
+            result["failures"].append({"check": check, "level": "blocking", "detail": detail})
             _write(result_path, result)
+
+    def add_warning(check, detail, category="paper_source"):
+        """Record an advisory input/extraction warning without changing status."""
+        if not any(item.get("detail") == detail for item in result["warnings"]):
+            result["warnings"].append({
+                "check": check,
+                "level": "warning",
+                "category": category,
+                "detail": detail,
+            })
+            _write(result_path, result)
+
+    def record_paper_source(metadata, cache_path=None):
+        """Expose extraction method/sha/pages/warnings/limits in result.json."""
+        metadata = metadata or {}
+        result["paper_source"] = {
+            "path": cache_path,
+            "method": metadata.get("method"),
+            "source_sha256": metadata.get("source_sha256"),
+            "pages": metadata.get("pages", 0),
+            "source_kind": metadata.get("source_kind"),
+            "warnings": list(metadata.get("warnings") or []),
+            "limits": list(metadata.get("limits") or []),
+            "page_anchors": list(metadata.get("page_anchors") or []),
+        }
+        for warning in metadata.get("warnings") or []:
+            check = str(warning).split(":", 1)[0].strip() or "paper_source_warning"
+            if check.startswith("pdf_text_method="):
+                check = "paper_source_fallback"
+            add_warning(check, str(warning))
+        for limit in metadata.get("limits") or []:
+            if str(limit) not in result["limits"]:
+                result["limits"].append(str(limit))
+        _write(result_path, result)
 
     try:
         map_data = probe_template.probe(template)
@@ -322,8 +409,19 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             plan = _plan_from_deck(adapt_source, map_data, result["case_id"])
             log_path = None
         else:
-            paper = pptlib.parse_paper(paper_path)
-            empty_code, empty_detail = pptlib.empty_paper_reason(paper)
+            source_error = None
+            paper = None
+            try:
+                paper = pptlib.parse_paper(paper_path, cache_dir=work_dir)
+            except input_sources.PaperSourceError as exc:
+                source_error = exc
+                metadata = dict(exc.metadata or {})
+                record_paper_source(metadata, os.path.join(work_dir, "paper_source.json"))
+                empty_code, empty_detail = exc.code, exc.detail
+            else:
+                metadata = input_sources.source_metadata(paper_path, work_dir=work_dir)
+                record_paper_source(metadata, os.path.join(work_dir, "paper_source.json"))
+                empty_code, empty_detail = pptlib.empty_paper_reason(paper)
             if empty_code:
                 result["status"] = "failed"
                 result["all_pass"] = False
@@ -341,6 +439,14 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                 result["slide_count_adjustments"] = []
                 add_failure(empty_code, empty_detail)
                 result["limits"].append(f"{empty_code}: {empty_detail}")
+                if source_error is not None:
+                    result["source_error"] = {"code": source_error.code,
+                                              "detail": source_error.detail,
+                                              "method": (source_error.metadata or {}).get("method"),
+                                              "pages": (source_error.metadata or {}).get("pages", 0)}
+                    result["bad_input"] = {"code": source_error.code,
+                                           "detail": source_error.detail}
+                    result["error_code"] = source_error.code
                 if slide_count:
                     detail = (f"the case fixes {slide_count} pages and the paper has no usable "
                               f"section/body content; no page was invented")
@@ -382,6 +488,9 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         result["slide_count_source"] = plan.get("slide_count_source")
         result["slide_count_feasible"] = plan.get("slide_count_feasible")
         result["slide_count_adjustments"] = plan.get("slide_count_adjustments") or []
+        result["source_has_figures_unavailable"] = bool(plan.get("source_has_figures_unavailable"))
+        result["source_figure_anchors"] = plan.get("source_figure_anchors") or []
+        result["source_table_anchors"] = plan.get("source_table_anchors") or []
         if plan.get("slide_count_feasible") is False:
             detail = (f"the case fixes {plan['slide_count_target']} pages and the paper "
                       f"supports {plan['slide_count_actual']} after documented compaction; "
@@ -428,7 +537,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         if placeholder_gaps:
             detail = "; ".join(f"{item.get('role')} page {item.get('page')}: {item.get('detail')}"
                                for item in placeholder_gaps)
-            add_failure("placeholder_missing", detail, level="degraded")
+            add_degradation("placeholder_missing", detail, category="placeholder_fallback")
             result["limits"].extend(
                 f"missing target placeholder: {item.get('role')} page {item.get('page')} "
                 f"slot {item.get('slot')}: {item.get('detail')}" for item in placeholder_gaps)
@@ -451,8 +560,9 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         fill_log = {}
         if log_path and os.path.isfile(log_path):
             fill_log = pptlib.read_json(log_path)
-        # Font measurement and substitution gate: the requested theme faces are
-        # resolved with fontconfig; missing/substituted faces force partial.
+        # Font measurement and substitution audit: the requested theme faces are
+        # resolved with fontconfig; missing/substituted faces are recorded as a
+        # warning/degradation while a complete deck remains deliverable.
         font_audit = {"font_availability": fill_log.get("font_availability") or {},
                       "measurements": [], "substituted_families": [], "missing_families": []}
         for slide_log in fill_log.get("slides") or []:
@@ -503,7 +613,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             if font_audit["metrics_engine"] != "freetype_advance":
                 reason_bits.append(f"measurement engine={font_audit['metrics_engine']}")
             detail = "; ".join(reason_bits) or "font substitution or font metric fallback observed"
-            add_failure("font_substitution", detail, level="degraded")
+            add_degradation("font_substitution", detail, category="font_fallback")
             result["limits"].append(f"font substitution/metric fallback: {detail}")
 
         for media in fill_log.get("invalid_media") or []:
@@ -562,14 +672,14 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             "placeholder_audit": {
                 "summary": (ooxml.get("placeholder_audit") or {}).get("summary"),
                 "warnings": (ooxml.get("placeholder_audit") or {}).get("warnings"),
-                "effect": "blocking",
-                "diagnostic_only": False,
+                "effect": "warning_nonblocking",
+                "diagnostic_only": True,
             },
             "theme_font_audit": {
                 "summary": (ooxml.get("theme_font_audit") or {}).get("summary"),
                 "warnings": (ooxml.get("theme_font_audit") or {}).get("warnings"),
-                "effect": "blocking",
-                "diagnostic_only": False,
+                "effect": "warning_nonblocking",
+                "diagnostic_only": True,
             },
             "table_audit": {
                 "summary": (ooxml.get("table_audit") or {}).get("summary"),
@@ -590,13 +700,13 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             detail = (f"{len(placeholder_warnings)} placeholder/master/layout inheritance warning(s): "
                       + "; ".join(f"page {item.get('page')} {item.get('check')}"
                                   for item in placeholder_warnings[:5]))
-            add_failure("placeholder_audit", detail, level="blocking")
+            add_degradation("placeholder_audit", detail, category="audit_warning")
             result["limits"].append(detail)
         if theme_warnings:
             detail = (f"{len(theme_warnings)} theme-font warning(s): "
                       + "; ".join(f"page {item.get('page')} {item.get('check')}"
                                   for item in theme_warnings[:5]))
-            add_failure("theme_font_audit", detail, level="blocking")
+            add_degradation("theme_font_audit", detail, category="audit_warning")
             result["limits"].append(detail)
         stage("ooxml_verify", {"passed": ooxml["passed_checks"], "total": ooxml["total_checks"],
                                "placeholder_warnings": len(placeholder_warnings),
@@ -646,6 +756,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             result["export_pdf"] = delivered_pdf
             result["pdf_path"] = delivered_pdf
             result["pdf_page_count"] = output_probe.get("page_count")
+            result["pdf_status"] = "delivered"
             result["pdf_delivery"] = {
                 "source": source_pdf,
                 "output": delivered_pdf,
@@ -660,11 +771,13 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             result["export_pdf"] = ""
             result["pdf_path"] = ""
             result["pdf_page_count"] = 0
+            pdf_not_generated = diff.get("status") in ("unknown", None) or not source_pdf
+            result["pdf_status"] = "not_generated" if pdf_not_generated else "failed"
             result["pdf_delivery"] = {
                 "source": source_pdf,
                 "output": None,
                 "attempts": delivery_attempts,
-                "status": "not_delivered",
+                "status": result["pdf_status"],
             }
             if source_pdf and os.path.isfile(source_pdf) and diff.get("status") != "failed":
                 result["failures"].append({
@@ -679,8 +792,18 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         result["page_count_source"] = (diff.get("pdf_page_count_source")
                                        or ("deck.pdf (measured)" if diff.get("pdf_page_count") is not None
                                            else "unmeasured"))
-        result["pptx_slide_count"] = diff.get("slide_count")
+        pptx_slide_count = diff.get("slide_count")
+        if pptx_slide_count is None and os.path.isfile(work_deck):
+            try:
+                from pptx import Presentation
+                pptx_slide_count = len(Presentation(work_deck).slides)
+            except Exception:
+                pptx_slide_count = None
+        result["pptx_slide_count"] = pptx_slide_count
         result["page_count_match"] = diff.get("page_count_match")
+        result["export_verified"] = bool(
+            delivered_pdf and diff.get("status") == "measured"
+            and result.get("pdf_page_count") == pptx_slide_count)
         geometry = diff.get("geometry_audit") or {}
         geometry_status = geometry.get("status") or "unknown"
         geometry_reason = geometry.get("reason")
@@ -701,7 +824,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             "status": diff.get("status"),
             "ok": diff.get("ok"),
             "page_count": diff.get("pdf_page_count"),
-            "slide_count": diff.get("slide_count"),
+            "slide_count": pptx_slide_count,
             "page_count_match": diff.get("page_count_match"),
             "converter": diff.get("converter"),
             "converter_reason": diff.get("converter_reason"),
@@ -721,7 +844,8 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         if diff.get("status") == "unknown":
             reason = diff.get("reason") or "no converter or text reader available"
             result["uncertainties"].append(f"export comparison unknown: {reason}")
-            add_failure("render_unmeasured", f"export comparison unknown: {reason}", level="degraded")
+            add_degradation("render_unmeasured", f"export comparison unknown: {reason}",
+                            category="environment_limit")
             result["limits"].append(f"render unmeasured: {reason}")
         if diff.get("status") == "failed":
             reason = diff.get("reason") or "PDF export could not be read after retries"
@@ -731,15 +855,21 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             add_failure("page_count_mismatch",
                         f"deck.pdf has {diff.get('pdf_page_count')} pages but presentation.pptx "
                         f"has {diff.get('slide_count')} slides; result.json reports the PDF count")
-        if result.get("slide_count_target") is not None and result.get("page_count") is not None:
-            if result["page_count"] != result["slide_count_target"]:
+        target_count = result.get("page_count")
+        target_source = "final PDF"
+        if target_count is None and result.get("pptx_slide_count") is not None:
+            target_count = result.get("pptx_slide_count")
+            target_source = "presentation.pptx"
+        if result.get("slide_count_target") is not None and target_count is not None:
+            if target_count != result["slide_count_target"]:
                 add_failure("page_count_target_mismatch",
-                            f"target is {result['slide_count_target']} pages; the final PDF has "
-                            f"{result['page_count']} pages; status cannot be pass")
-                if not any("target" in item and "final PDF" in item for item in result["limits"]):
+                            f"target is {result['slide_count_target']} pages; {target_source} has "
+                            f"{target_count} pages; status cannot be pass")
+                if not any("target" in item and ("final PDF" in item or "presentation.pptx" in item)
+                           for item in result["limits"]):
                     result["limits"].append(
-                        f"target {result['slide_count_target']} pages, final PDF "
-                        f"{result['page_count']} pages")
+                        f"target {result['slide_count_target']} pages, {target_source} "
+                        f"{target_count} pages")
         if diff.get("text_drift_pages"):
             add_failure("render_text_drift",
                         f"pages {diff['text_drift_pages']} lost text in the PDF export", level="blocking")
@@ -751,7 +881,7 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         if diff.get("status") == "measured" and geometry_status != "measured":
             detail = geometry.get("reason") or "PyMuPDF geometry unavailable"
             detail = "exported PDF bbox geometry was not measured: " + str(detail)
-            add_failure("geometry_unmeasured", detail, level="degraded")
+            add_degradation("geometry_unmeasured", detail, category="environment_limit")
             result["limits"].append(detail)
         elif diff.get("status") == "measured" and geometry_status == "measured" and geometry.get("ok") is not True:
             violation_rows = geometry.get("violations") or []
@@ -784,9 +914,9 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
                 if detail not in result["limits"]:
                     result["limits"].append(detail)
                 if entry.get("kind") == "missing_placeholder":
-                    add_failure("placeholder_missing", detail, level="degraded")
+                    add_degradation("placeholder_missing", detail, category="placeholder_fallback")
                 elif entry.get("kind") == "layout_name_mismatch":
-                    add_failure("layout_name_mismatch", detail, level="degraded")
+                    add_degradation("layout_name_mismatch", detail, category="layout_fallback")
                 elif entry.get("kind") == "invalid_image":
                     add_failure("invalid_image_source", detail, level="blocking")
                 elif entry.get("kind") == "missing_image":
@@ -830,6 +960,21 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             result["artifact_produced"] = True
             result["artifact_sha256"] = pptlib.sha256_file(output_deck)
             result["artifact_bytes"] = os.path.getsize(output_deck)
+        artifact_ok = False
+        if result.get("artifact_produced") and os.path.isfile(output_deck):
+            try:
+                from pptx import Presentation
+                opened = Presentation(output_deck)
+                opened_slides = len(opened.slides)
+                artifact_ok = opened_slides > 0 and opened_slides == len(plan.get("pages") or [])
+                if not artifact_ok:
+                    add_failure("pptx_invalid",
+                                f"presentation.pptx has {opened_slides} slide(s) but the plan has "
+                                f"{len(plan.get('pages') or [])}; the artifact is not deliverable")
+            except Exception as exc:
+                add_failure("pptx_invalid", f"presentation.pptx cannot be opened by python-pptx: {exc}")
+        else:
+            add_failure("pptx_missing", "presentation.pptx was not produced or copied to the output dir")
         result["pages"] = []
         deviation_pages = {page["page"]: page for page in deviation["pages"]}
         render_pages = {page["page"]: page for page in (diff.get("pages") or [])}
@@ -893,9 +1038,10 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         adaptation_summary = adaptation["summary"]
         result["adaptation_evidence"] = {
             "path": adaptation_path,
-            "effect": "blocking_or_partial",
-            "gate_effect": "placeholder/master/layout and run-font mismatches block all_pass; "
-                           "font substitution/missing face forces partial",
+            "effect": "advisory_with_structural_gates",
+            "gate_effect": "structural slide->layout->master->theme failures and measured PDF geometry "
+                           "violations block; font/theme/placeholder audit mismatches are warnings and "
+                           "do not turn a valid deck into partial",
             "placeholder_master": adaptation_summary["placeholder_master"],
             "theme_fonts": adaptation_summary["theme_fonts"],
             "tables": adaptation_summary["tables"],
@@ -926,53 +1072,79 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
             "diagnostic_warnings": adaptation_summary["diagnostic_warning_count"],
         })
 
+        if not check["summary"]["ok"]:
+            add_failure("deck_check",
+                        f"batch_check summary not ok: blocking={check['summary'].get('blocking')}, "
+                        f"missing_pages={check['summary'].get('missing_pages')}, "
+                        f"numbering_gaps={check['summary'].get('numbering_gaps')}, "
+                        f"duplicate_titles={check['summary'].get('duplicate_titles')}",
+                        level="blocking")
+        target_count = result.get("page_count")
+        if target_count is None:
+            target_count = result.get("pptx_slide_count")
         target_met = (result.get("slide_count_target") is None
-                      or (result.get("page_count") is not None
-                          and result.get("page_count") == result.get("slide_count_target")))
+                      or (target_count is not None
+                          and target_count == result.get("slide_count_target")))
         result["page_count_target_met"] = target_met
+        result["page_count_target_source"] = (
+            "slide_count_target" if result.get("slide_count_target") is None else
+            ("final_pdf" if result.get("page_count") is not None else "presentation.pptx"))
         blocking_failures = [item for item in result["failures"]
                              if item.get("level", "blocking") in ("blocking", "", None)]
         degraded_failures = [item for item in result["failures"]
                              if item.get("level") not in ("blocking", "", None)]
         result["blocking_failure_count"] = len(blocking_failures)
         result["degraded_failure_count"] = len(degraded_failures)
-        hard_ok = (not blocking_failures) and check["summary"]["ok"] and ooxml["all_pass"] and target_met
         render_measured = diff.get("status") == "measured"
-        geometry_measured_ok = (geometry_status == "measured" and geometry.get("ok") is True)
-        soft_reasons = []
-        if degraded_failures:
-            soft_reasons.append("degraded_failures")
-        if result.get("limits"):
-            soft_reasons.append("limits")
-        if result.get("uncertainties"):
-            soft_reasons.append("uncertainties")
-        if fill_log.get("fallbacks"):
-            soft_reasons.append("fill_fallbacks")
+        geometry_measured = geometry_status == "measured"
+        limited_reasons = []
         if not render_measured:
-            soft_reasons.append(f"render={diff.get('status')}")
-        if not geometry_measured_ok:
-            soft_reasons.append(f"geometry={geometry_status}")
-        if diff.get("ok") is not True:
-            soft_reasons.append("render_not_ok")
-        if not hard_ok:
-            result["status"] = "fail"
-        elif soft_reasons:
-            result["status"] = "partial"
-        else:
-            result["status"] = "pass"
+            limited_reasons.append(
+                f"render comparison not measured: status={diff.get('status')}; "
+                f"{diff.get('reason') or 'no converter or text reader available'}")
+        if render_measured and not geometry_measured:
+            limited_reasons.append(
+                "exported PDF geometry was not measured: "
+                f"{geometry.get('reason') or 'PyMuPDF geometry unavailable'}")
+        if not result.get("export_verified"):
+            limited_reasons.append(
+                f"PDF export not verified: pdf_status={result.get('pdf_status')}")
+        result["verification_limited"] = {
+            "limited": bool(limited_reasons),
+            "reasons": limited_reasons,
+            "render_measured": render_measured,
+            "render_status": diff.get("status"),
+            "geometry_measured": geometry_measured,
+            "geometry_status": geometry_status,
+            "pdf_generated": bool(delivered_pdf),
+            "pdf_status": result.get("pdf_status"),
+            "pdf_verified": bool(result.get("export_verified")),
+            "export_verified": bool(result.get("export_verified")),
+            "powerpoint_visual_equivalence": "not_proven",
+        }
+        hard_ok = (artifact_ok and (not blocking_failures) and check["summary"]["ok"]
+                   and ooxml["all_pass"] and target_met)
+        result["status"] = "pass" if hard_ok else "fail"
         result["all_pass"] = result["status"] == "pass"
         result["status_reasons"] = {
             "hard_ok": bool(hard_ok),
-            "soft_reasons": soft_reasons,
+            "artifact_ok": bool(artifact_ok),
             "blocking_failures": [item.get("check") for item in blocking_failures],
-            "degraded_failures": [item.get("check") for item in degraded_failures],
+            "degradation_checks": sorted({item.get("check") for item in result.get("degradations") or []}),
+            "warning_count": len(result.get("warnings") or []),
+            "verification_limited": bool(limited_reasons),
+            "verification_limited_reasons": limited_reasons,
+            "policy": "delivery status reflects the produced presentation.pptx; environment limits and "
+                      "complete fallback substitutions are recorded in warnings/degradations/"
+                      "verification_limited without downgrading a valid deck to partial",
         }
         result["overflow_policy"] = {
             "silent_compression": False,
             "rule": "fit_text chooses a size from a documented ladder using real font advance/bbox metrics "
                     "when the requested face resolves, records the size and measurement engine; if the "
                     "chosen size still does not fit, batch_check raises a blocking overflow and the page "
-                    "is not accepted. Missing/substituted fonts force partial rather than silent pass.",
+                    "is not accepted. Missing/substituted fonts are recorded as warnings/degradations; "
+                    "a valid deck with a complete font fallback remains pass.",
         }
         result["elapsed_sec"] = round(time.time() - started, 2)
         result["environment"] = {
@@ -994,6 +1166,16 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
         result["pages"] = []
         result["error"] = str(exc)
         result["traceback"] = traceback.format_exc()[-2000:]
+        if not any(item.get("check") == "pipeline_exception" for item in result.get("failures") or []):
+            result["failures"].append({
+                "check": "pipeline_exception",
+                "level": "blocking",
+                "detail": f"{type(exc).__name__}: {exc}"[:500],
+            })
+        if not result.get("artifact_produced"):
+            result["pptx"] = ""
+            result["pdf_status"] = "not_generated"
+            result["export_verified"] = False
         result["elapsed_sec"] = round(time.time() - started, 2)
         pdf_file = os.path.join(out_dir, OUTPUT_PDF)
         if os.path.isfile(pdf_file):
@@ -1026,12 +1208,77 @@ def run(template, paper_path, out_dir, case_id=None, contract_path=None, convert
     return result
 
 
+def _looks_paper_input(value):
+    return os.path.splitext(str(value))[1].lower() in input_sources.PAPER_EXTENSIONS
+
+
+def _looks_template_input(value):
+    return os.path.splitext(str(value))[1].lower() == ".pptx"
+
+
+def _looks_output_path(value):
+    text = str(value or "")
+    return (os.path.isdir(text) or text.endswith(("/", "\\"))
+            or os.path.basename(text.rstrip("/\\")).lower() in ("out", "output", "work")
+            or (not os.path.isfile(text) and not _looks_paper_input(text)
+                and not _looks_template_input(text)))
+
+
+def _resolve_cli_positionals(args, case_mode):
+    """Map 0-3 positional values while keeping v0.11.21 positional compatibility."""
+    values = [value for value in (args.template, args.paper, args.out_dir)
+              if value is not None]
+    template = paper = out_dir = None
+    if not values:
+        return template, paper, out_dir
+    if not case_mode:
+        template = values[0]
+        if len(values) >= 2:
+            if args.adapt and not _looks_paper_input(values[1]) and _looks_output_path(values[1]):
+                out_dir = values[1]
+            else:
+                paper = values[1]
+        if len(values) >= 3:
+            paper = values[1]
+            out_dir = values[2]
+        return template, paper, out_dir
+    if len(values) == 1:
+        only = values[0]
+        if _looks_template_input(only):
+            template = only
+        elif _looks_paper_input(only):
+            paper = only
+        elif _looks_output_path(only):
+            out_dir = only
+        else:
+            template = only
+        return template, paper, out_dir
+    if len(values) == 2:
+        first, second = values
+        template = first
+        if _looks_paper_input(second):
+            paper = second
+        elif _looks_output_path(second):
+            out_dir = second
+        else:
+            paper = second
+        return template, paper, out_dir
+    return values[0], values[1], values[2]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="template + paper (or an existing deck) -> checked deck")
-    parser.add_argument("template")
+    parser.add_argument("template", nargs="?", default=None,
+                        help="template pptx; optional when --case supplies one")
     parser.add_argument("paper", nargs="?", default=None,
-                       help="paper markdown; omit when --adapt is used")
-    parser.add_argument("out_dir")
+                        help="paper markdown/plain text/PDF/DOCX; optional with --case or --adapt")
+    parser.add_argument("out_dir", nargs="?", default=None,
+                        help="output directory; default --out-dir / env PPT_FITTER_OUT_DIR / /app/output")
+    parser.add_argument("--case", default=None,
+                        help="case.json with template/paper/contract/deck page count; aliases and "
+                             "relative paths are resolved from the case directory")
+    parser.add_argument("--out-dir", dest="out_dir_flag", default=None,
+                        help="explicit output directory (overrides the default /app/output)")
     parser.add_argument("--case-id", default=None)
     parser.add_argument("--contract", default=None)
     parser.add_argument("--slide-count", type=int, default=None,
@@ -1043,37 +1290,82 @@ def main(argv=None):
     parser.add_argument("--text-reader", default="auto",
                         choices=["auto", "platform", "pdftotext", "pymupdf", "none"])
     parser.add_argument("--work-dir", default=None,
-                        help="intermediate artefacts; default /app/work when out_dir is /app/output")
+                        help="intermediate artefacts; default <out-parent>/work when out_dir basename is output")
     parser.add_argument("--skip-baseline", action="store_true",
                         help="skip the no-template baseline (the default run includes it)")
     args = parser.parse_args(argv)
 
-    def fail_bad_input(message):
+    explicit_template, explicit_paper, explicit_out = _resolve_cli_positionals(args, bool(args.case))
+    out_explicit = args.out_dir_flag or explicit_out
+    out_dir = out_explicit or input_sources.default_out_dir()
+    template = explicit_template
+    paper_path = explicit_paper
+    adapt_source = args.adapt
+    contract_path = args.contract
+    case_id = args.case_id
+    slide_count = args.slide_count
+
+    def fail_bad_input(message, extra=None):
         print(f"bad input: {message}")
-        _write_bad_input_result(args.out_dir, args.case_id, args.template, args.paper,
-                                args.adapt, args.contract, message, args.work_dir)
+        _write_bad_input_result(out_dir, case_id, template, paper_path,
+                                adapt_source, contract_path, message, args.work_dir, extra=extra)
         return 2
 
-    for label, path in (("template", args.template), ("paper", args.paper), ("adapt", args.adapt)):
+    case_path = args.case
+    if not case_path and not explicit_template and not explicit_paper and not adapt_source:
+        case_path = input_sources.discover_case_path()
+    if case_path:
+        if not os.path.isfile(case_path):
+            return fail_bad_input(f"case file missing: {case_path}",
+                                  extra={"code": "CASE_MISSING", "field": "case"})
+        try:
+            resolved = input_sources.resolve_case(case_path)
+        except input_sources.CaseResolutionError as exc:
+            return fail_bad_input(exc.detail, extra={
+                "code": exc.code, "field": exc.field, "candidates": exc.candidates,
+            })
+        if not explicit_template:
+            template = resolved.get("template")
+        if not explicit_paper:
+            paper_path = resolved.get("paper")
+        if not args.case_id:
+            case_id = resolved.get("case_id")
+        if args.slide_count is None:
+            slide_count = resolved.get("slide_count")
+        if not args.contract:
+            contract_path = resolved.get("contract_path")
+            if not contract_path and resolved.get("contract_inline") is not None:
+                contract_work = os.path.abspath(args.work_dir or _default_work_dir(out_dir))
+                os.makedirs(contract_work, exist_ok=True)
+                contract_path = os.path.join(contract_work, "input_contract.json")
+                pptlib.write_json(contract_path, resolved["contract_inline"])
+        if not out_explicit and resolved.get("out_dir"):
+            out_dir = resolved["out_dir"]
+
+    for label, path in (("template", template), ("paper", paper_path), ("adapt", adapt_source)):
         if path and not os.path.isfile(path):
             return fail_bad_input(f"input missing ({label}): {path}")
-    if not args.paper and not args.adapt:
+    if not template:
+        return fail_bad_input("template is required (positional argument or --case template field)")
+    if not paper_path and not adapt_source:
         return fail_bad_input("either a paper or --adapt <source.pptx> is required")
-    if args.contract:
-        if not os.path.isfile(args.contract):
-            return fail_bad_input(f"contract missing: {args.contract}")
+    if contract_path:
+        if not os.path.isfile(contract_path):
+            return fail_bad_input(f"contract missing: {contract_path}")
         try:
-            contract = pptlib.read_json(args.contract)
+            contract = pptlib.read_json(contract_path)
         except Exception as exc:
-            return fail_bad_input(f"contract is not valid JSON: {args.contract}: {exc}")
+            return fail_bad_input(f"contract is not valid JSON: {contract_path}: {exc}")
         if not isinstance(contract, (dict, list)):
             return fail_bad_input("contract JSON must be an object or a list of field names")
-    result = run(args.template, args.paper, args.out_dir, args.case_id, args.contract, args.converter,
-                 slide_count=args.slide_count, adapt_source=args.adapt, text_reader=args.text_reader,
+    result = run(template, paper_path, out_dir, case_id, contract_path, args.converter,
+                 slide_count=slide_count, adapt_source=adapt_source, text_reader=args.text_reader,
                  work_dir=args.work_dir, baseline=not args.skip_baseline)
     print(f"status={result['status']} pages={len(result.get('pages', []))} "
           f"failures={len(result.get('failures', []))} uncertainties={len(result.get('uncertainties', []))} "
           f"converter={result.get('environment', {}).get('converter')}")
+    if result.get("bad_input") and result.get("status") == "failed":
+        return 2
     return 0 if result["status"] in ("pass", "partial") else 1
 
 

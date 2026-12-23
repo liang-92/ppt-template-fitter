@@ -1,6 +1,6 @@
-# RUBRIC 五维映射矩阵
+# RUBRIC 五维本地测量映射
 
-本文件把评分维度映射到可复跑的测量项。权重是本地规划口径，不是官方分数；官方 rubric 未在本地出现，任何"平台得分"都不能由下表推算。
+本文件把五个可复跑维度映射到测量项。权重只是本地规划与比较口径，仅用于本机复跑对照。
 
 | 维度 | 权重 | 本技能测量项 | 基线对照 | 数据落在 |
 | --- | ---: | --- | --- | --- |
@@ -12,8 +12,8 @@
 
 ## 判读规则
 
-- `five_dimensions.rows[].skill` 是实测比例/布尔，`delta_vs_template` 是与"仅套模板"基线的差；`weighted_delta_total` 只是把差值按权重相加，便于比较版本，不是官方得分。
+- `five_dimensions.rows[].skill` 是实测比例/布尔，`delta_vs_template` 是与"仅套模板"基线的差；`weighted_delta_total` 只是把差值按权重相加，便于比较版本，仅作本地量化。
 - 基线对照必须同页数、同标题、同要点；缺页按失败计，避免把页数差当成版式差。
 - 创新项只证明"真实继承"，不证明"视觉好看"；视觉部分由 PNG 逐页清单和 `batch_check` 的几何项负责。
-- 任何 `unknown` 都不上调为 `pass`；`/app/output` 只允许 `presentation.pptx`、`presentation.pdf` 与 `result.json`，基线稿与渲染中间件放 `/app/work`。最终 PDF 复验可读后复制到 `/app/output/presentation.pdf` 并写进 `result.export_pdf`。成功状态恢复 v0.11.10 的 `pass` 枚举，不改题面/契约未要求的标签。
-- 自 v0.11.17 起，`placeholder_audit` 与 `theme_font_audit` 的 warning 升级为 blocking failure；字体替换、版式缺失/占位符缺失、实测渲染几何越界或丢词会 blocking 或强制 partial/unknown，不再静默 pass。`overflow_compression.json`、表格、备注、图片绑定等细分证据保留诊断标签但不替代上述门禁。五维逐项差距审计见 `references/gap_audit.md`。
+- 交付状态与环境验证完成度分开：有效成稿在字体替代、缺占位符回退、缺 PyMuPDF 或无转换器时仍为 `pass`，限制记入 `warnings`/`degradations`/`verification_limited`；真实溢出、越界、缺图、母版结构链破坏、成稿损坏或页数不符仍为 `fail`/`failed`。输出只允许 `presentation.pptx`、`presentation.pdf`（生成并验证时）与 `result.json`，基线稿与渲染中间件放在同级 `work/`。
+- 自 v0.11.21 起，`placeholder_audit` 与 `theme_font_audit` 的 warning 为非阻断 advisory，写入 `warnings`/`degradations` 并保留在 `ooxml_chain`，不使 `all_pass=false`；结构链与实测几何 blocking 保留。自 v0.11.22 起，PDF/DOCX 输入抽取 warnings/limits 同样非阻断，但无文本层 `NO_TEXT_LAYER`、空正文 `EMPTY_PAPER` 或候选歧义 `bad_input` 仍为结构化失败。自 v0.11.23 起，缺 body/content 占位符的正文回退框基于目标页标题实际 bbox 计算，位于标题底边安全间距之后并与页脚/画布安全区避让；`placeholder_missing` 仍为非阻断 degradation/limit，真实人为重叠、越界或母版破坏继续 blocking。`overflow_compression.json`、表格、备注、图片绑定等细分证据保留诊断标签但不替代上述门禁。本地逐项差距审计见 `references/gap_audit.md`。

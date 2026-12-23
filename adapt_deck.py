@@ -219,14 +219,22 @@ def adapt(source_path, template_path, out_dir, out_name="deck.pptx"):
         if signature["body"]:
             body_shape = _find_body_placeholder(slide)
             if body_shape is None:
-                box = fill_slots.box_for("body", widths["width"], widths["height"])
+                box = fill_slots.fallback_body_box(slide, widths["width"], widths["height"])
                 body_shape = slide.shapes.add_textbox(box["left"], box["top"], box["width"], box["height"])
                 log["fallbacks"].append({"page": index + 1, "slot": "body",
-                                         "detail": "target layout has no body placeholder; body text box added"})
+                                         "detail": "target layout has no body placeholder; body text box added at "
+                                                   f"{box['left_in']}/{box['top_in']} in below title bbox",
+                                         "geometry": box.get("geometry")})
             paragraphs = [text for block in signature["body"] for _, text in block]
+            ladder = None
+            minimum = fill_slots.fit_text.MINIMUM_BODY
+            if not body_shape.is_placeholder:
+                ladder = list(fill_slots.fit_text.DEFAULT_LADDER) + [11, 10, 9]
+                minimum = 9
             decision = fill_slots.fit_text.choose(
                 paragraphs, pptlib.inches(body_shape.width) or 11.8,
                 pptlib.inches(body_shape.height) or 5.2,
+                ladder=ladder, minimum=minimum,
                 family=theme["minor"]["latin"])
             frame = body_shape.text_frame
             frame.word_wrap = True

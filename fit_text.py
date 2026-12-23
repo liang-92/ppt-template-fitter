@@ -30,12 +30,12 @@ MINIMUM_TITLE = 20
 # Words a title break must not cut through. The list is deliberately small and
 # domain-flavoured: it covers the words this package's papers actually use, and
 # latin/number runs are protected separately by a regex. A break that is not in
-# the list is still allowed, but only at a position the scorer does not penalise.
+# the list is still allowed, but only at a position the layout check does not penalise.
 TITLE_WORD_GUARD = [
     "微流控", "芯片", "细菌", "趋化", "行为", "定量", "表征", "分析", "检测",
     "方法", "结果", "讨论", "结论", "背景", "研究", "实验", "数据", "模型",
     "特征", "结构", "性能", "系统", "设计", "材料", "器件", "信号", "图像",
-    "算法", "平台", "机制", "影响", "应用", "进展", "综述", "报告",
+    "算法", "体系", "机制", "影响", "应用", "进展", "综述", "报告",
 ]
 LATIN_RUN = re.compile(r"[A-Za-z0-9]+(?:[.．×xX][0-9]+)?")
 

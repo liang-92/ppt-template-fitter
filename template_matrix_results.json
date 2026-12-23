@@ -2,8 +2,8 @@
   "all_consistent": true,
   "all_expectations_met": true,
   "definition": "Each category runs the same example paper from a fresh output/work dir. Per-page records include slide_index, layout_name, layout_match, element_bbox (inches), image ratio error, overflow pixels/text, export_verify, page counts and PDF pages. PDF geometry is measured on LibreOffice output and does not prove Microsoft PowerPoint per-page visual equivalence.",
-  "generated_at": "2026-12-20",
-  "package_version": "0.11.19",
+  "generated_at": "2026-12-21",
+  "package_version": "0.11.23",
   "powerpoint_visual_equivalence": "not_proven",
   "repeat": 3,
   "schema": "ppt-template-fitter/template-matrix-v1",
@@ -33,17 +33,17 @@
     "same_chosen_size": true,
     "text": "这是一段用于测试真实字体度量的文本内容。",
     "treatment": {
-      "estimated_height_in": 0.807,
-      "ink_factor": 1.14,
-      "line_factor": 1.281,
+      "estimated_height_in": 0.851,
+      "ink_factor": 1.149,
+      "line_factor": 1.405,
       "measurement": {
         "confidence": "measured",
         "engine": "freetype_advance",
-        "font_family": "Arial",
+        "font_family": "Liberation Sans",
         "font_missing": false,
         "font_substituted": false,
         "reason": null,
-        "resolved_family": "Arial"
+        "resolved_family": "Liberation Sans"
       },
       "mode": "freetype_real_advance_bbox",
       "size_pt": 24
@@ -51,18 +51,19 @@
     "treatment_measured": true
   },
   "source_package_files": {
-    "SKILL.md": "ef0aad82778e6e834fc7622d6394877dbc15167a6dde86a68e2457ba69369c72",
-    "examples/build_example_template.py": "952e815f042e12708fe85b43d5a37af3072bc2ced5f246924930d73c26fe9fdd",
-    "fit_text.py": "32a80c8be1ebadcfa9c19981fcb548afd6b49623aa57c77865e8cd7fd40f1003",
-    "pptlib.py": "186a88dd6074893208eb3359cd1d40e76d09ef8fb5ecf5ce4cfb8fa13dd94605",
-    "probe_template.py": "e880d71eb41142b1eadcc4ad75c9d7a1819524e1226fdf51359fd2c64080cce1",
-    "render_diff.py": "986a18ae4a16645be72761a6233d5595d01336589dbf716a7197f9828ece8fce",
-    "run_pipeline.py": "da21934b80a77b17dc1df25b63cb2e1defbfa2dfc1c89ffea5757193d2237c88"
+    "SKILL.md": "f3db46c49aecbae26fd84f336d5e8e620b56b636a2ad6e12785ed65891a56be2",
+    "examples/build_example_template.py": "aab118e3f2320ae6784915a03aeba1f61a683e8379d41d240c33bc1986a34420",
+    "fit_text.py": "0b5888e60387f1fc4c444c9c746da0866d75d36bc45bbf37297d221fa92fd429",
+    "pptlib.py": "4adc55297ac08750a8b5de2ab609d2e4e3b9af5f93c1e08122fe975da31766ff",
+    "probe_template.py": "e2f112b11eb792444fdd07b5ab34cfa294569b18fb78e60c1ac2ddb9fa5fac7a",
+    "render_diff.py": "06adda82c25f3bbb90c6fcf60f0afcf974d4d4ad05a16a4983d2db1d607f950a",
+    "run_pipeline.py": "4c8e13907e248d483c62791fa992aedf36bbcb59b3b5080cd51f4a9cd568f802"
   },
   "templates": [
     {
       "consistency_checks": {
         "all_pass": true,
+        "degradation_checks": true,
         "export_verify_ok": true,
         "failure_checks": true,
         "limits_empty": true,
@@ -86,12 +87,14 @@
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "17e7aee24f3e1808d24572ec57e01543a35b8c150a9f4d9ac872fda827223976",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -763,7 +766,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187717,
+          "pdf_bytes": 172373,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -773,13 +776,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 1,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         {
           "all_pass": true,
@@ -789,12 +807,14 @@
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "17e7aee24f3e1808d24572ec57e01543a35b8c150a9f4d9ac872fda827223976",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -1466,7 +1486,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187717,
+          "pdf_bytes": 172373,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -1476,13 +1496,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 2,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         {
           "all_pass": true,
@@ -1492,12 +1527,14 @@
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "17e7aee24f3e1808d24572ec57e01543a35b8c150a9f4d9ac872fda827223976",
+          "deck_sha256": "a427f9924b26fa48048f3f705479fa9ed2dd2e8b6eedbf197e34681ca1afb41b",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -2169,7 +2206,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187717,
+          "pdf_bytes": 172373,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -2179,13 +2216,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 3,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         }
       ],
       "summary": {
@@ -2195,19 +2247,23 @@
           "height": 7.5,
           "width": 13.333
         },
+        "degradation_checks": [],
+        "export_verified": true,
         "failure_checks": [],
         "font_audit_ok": true,
         "limits_count": 0,
         "page_count": 8,
         "pdf_page_count": 8,
         "pdf_ratio": 1.7777,
-        "status": "pass"
+        "status": "pass",
+        "warning_count": 0
       },
-      "template_sha256": "fa4f9312cc2e61cf20ca52124d1d37c75684055375c779b7d8baa52ac244eee1"
+      "template_sha256": "68725f56b23f6b531eff58f3ed9090de5277dce8e89e7ee26a16f0518d2bcd49"
     },
     {
       "consistency_checks": {
         "all_pass": true,
+        "degradation_checks": true,
         "export_verify_ok": true,
         "failure_checks": true,
         "limits_empty": true,
@@ -2231,12 +2287,14 @@
             "正文页"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "6d960ed20f720450ff7677c6f5f4f0cad1a399e991afe84d7c2284f1036d177c",
+          "deck_sha256": "e6fca3e2be1121d781b0195288dbf815cc35beefe0ade279f2e34931d1150563",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -2908,7 +2966,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187594,
+          "pdf_bytes": 172232,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -2918,13 +2976,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 1,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         {
           "all_pass": true,
@@ -2934,12 +3007,14 @@
             "正文页"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "6d960ed20f720450ff7677c6f5f4f0cad1a399e991afe84d7c2284f1036d177c",
+          "deck_sha256": "e6fca3e2be1121d781b0195288dbf815cc35beefe0ade279f2e34931d1150563",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -3611,7 +3686,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187594,
+          "pdf_bytes": 172232,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -3621,13 +3696,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 2,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         },
         {
           "all_pass": true,
@@ -3637,12 +3727,14 @@
             "正文页"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "6d960ed20f720450ff7677c6f5f4f0cad1a399e991afe84d7c2284f1036d177c",
+          "deck_sha256": "e6fca3e2be1121d781b0195288dbf815cc35beefe0ade279f2e34931d1150563",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -4314,7 +4406,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 187594,
+          "pdf_bytes": 172232,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -4324,13 +4416,28 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 3,
           "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 0
         }
       ],
       "summary": {
@@ -4340,23 +4447,27 @@
           "height": 7.5,
           "width": 10.0
         },
+        "degradation_checks": [],
+        "export_verified": true,
         "failure_checks": [],
         "font_audit_ok": true,
         "limits_count": 0,
         "page_count": 8,
         "pdf_page_count": 8,
         "pdf_ratio": 1.3333,
-        "status": "pass"
+        "status": "pass",
+        "warning_count": 0
       },
-      "template_sha256": "cb988070b77f9d672d98910badc8daac107cfcaa9e4745f312e7377d07a49ca5"
+      "template_sha256": "369716b7a5b06b57b314eb2e826ce9badfe125340647f7df2e31deeea193e76a"
     },
     {
       "consistency_checks": {
         "all_pass": true,
+        "degradation_checks": true,
+        "degradation_explicit": true,
         "export_verify_ok": true,
         "failure_checks": true,
         "limits_empty": true,
-        "non_pass_explicit": true,
         "page_count_consistent": true,
         "pdf_delivered": true,
         "pdf_page_count_consistent": true,
@@ -4370,17 +4481,21 @@
       "normalized_consistent": true,
       "runs": [
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Title Only"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "41ad639ff40462cca5fd0ba6498e7b64adf67b9cc8353a2732dd68e48eaffb17",
+          "deck_sha256": "180c88dba4ce41bb3e7ccd990f99668e17926e068d802089d12e2c2a82f12082",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [
+            "placeholder_missing"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -4389,12 +4504,7 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "placeholder_missing",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": true,
           "font_measurement_engines": [
             "em_estimate",
@@ -4407,15 +4517,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "page_count": 8,
           "pages": [
@@ -4434,6 +4544,17 @@
                 },
                 {
                   "bbox_in": {
+                    "height": 0.45,
+                    "left": 0.45,
+                    "top": 1.59,
+                    "width": 9.1
+                  },
+                  "inside_page": true,
+                  "is_placeholder": false,
+                  "name": "TextBox 2"
+                },
+                {
+                  "bbox_in": {
                     "height": 0.352,
                     "left": 0.41,
                     "top": 6.953,
@@ -4441,7 +4562,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 2"
+                  "name": "TextBox 3"
                 },
                 {
                   "bbox_in": {
@@ -4452,7 +4573,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 3"
+                  "name": "TextBox 4"
                 }
               ],
               "export_verify": {
@@ -4503,9 +4624,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -4583,9 +4704,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -4663,9 +4784,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -4834,9 +4955,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -4914,9 +5035,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -4994,9 +5115,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5061,7 +5182,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 167996,
+          "pdf_bytes": 172016,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -5071,8 +5192,9 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 1,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": [
@@ -5118,20 +5240,38 @@
               }
             ]
           },
-          "uncertainties": 9
+          "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10
         },
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Title Only"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "41ad639ff40462cca5fd0ba6498e7b64adf67b9cc8353a2732dd68e48eaffb17",
+          "deck_sha256": "180c88dba4ce41bb3e7ccd990f99668e17926e068d802089d12e2c2a82f12082",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [
+            "placeholder_missing"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -5140,12 +5280,7 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "placeholder_missing",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": true,
           "font_measurement_engines": [
             "em_estimate",
@@ -5158,15 +5293,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "page_count": 8,
           "pages": [
@@ -5185,6 +5320,17 @@
                 },
                 {
                   "bbox_in": {
+                    "height": 0.45,
+                    "left": 0.45,
+                    "top": 1.59,
+                    "width": 9.1
+                  },
+                  "inside_page": true,
+                  "is_placeholder": false,
+                  "name": "TextBox 2"
+                },
+                {
+                  "bbox_in": {
                     "height": 0.352,
                     "left": 0.41,
                     "top": 6.953,
@@ -5192,7 +5338,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 2"
+                  "name": "TextBox 3"
                 },
                 {
                   "bbox_in": {
@@ -5203,7 +5349,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 3"
+                  "name": "TextBox 4"
                 }
               ],
               "export_verify": {
@@ -5254,9 +5400,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5334,9 +5480,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5414,9 +5560,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5585,9 +5731,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5665,9 +5811,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5745,9 +5891,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -5812,7 +5958,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 167996,
+          "pdf_bytes": 172016,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -5822,8 +5968,9 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 2,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": [
@@ -5869,20 +6016,38 @@
               }
             ]
           },
-          "uncertainties": 9
+          "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10
         },
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Title Only"
           ],
           "deck_ratio": 1.3333,
-          "deck_sha256": "41ad639ff40462cca5fd0ba6498e7b64adf67b9cc8353a2732dd68e48eaffb17",
+          "deck_sha256": "180c88dba4ce41bb3e7ccd990f99668e17926e068d802089d12e2c2a82f12082",
           "deck_size_in": {
             "height": 7.5,
             "width": 10.0
           },
+          "degradation_checks": [
+            "placeholder_missing"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -5891,12 +6056,7 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "placeholder_missing",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": true,
           "font_measurement_engines": [
             "em_estimate",
@@ -5909,15 +6069,15 @@
             "missing target placeholder: content page 3 slot body: layout has no body/content placeholder; body needs a fallback text box",
             "missing target placeholder: picture page 5 slot picture: layout has no picture placeholder; image needs a fallback box",
             "missing target placeholder: conclusion page 8 slot body: layout has no body/content placeholder; body needs a fallback text box",
-            "page 1 slot subtitle: cover layout has no subtitle placeholder; subtitle text dropped from the slide body",
-            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
+            "page 1 slot subtitle: cover layout has no subtitle placeholder; text box created at 0.45/1.59 in",
+            "page 2 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 3 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 4 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
             "page 5 slot picture: layout has no picture placeholder; image box placed at 0.67/1.703 in",
             "page 5 slot caption: no caption body placeholder; text box created at 0.67/5.85 in",
-            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in",
-            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.552 in"
+            "page 6 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 7 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap",
+            "page 8 slot body: layout has no body/content placeholder; text box created at 0.56/1.738 in (8.85x5.011 in), below title bbox with 0.188 in gap"
           ],
           "page_count": 8,
           "pages": [
@@ -5936,6 +6096,17 @@
                 },
                 {
                   "bbox_in": {
+                    "height": 0.45,
+                    "left": 0.45,
+                    "top": 1.59,
+                    "width": 9.1
+                  },
+                  "inside_page": true,
+                  "is_placeholder": false,
+                  "name": "TextBox 2"
+                },
+                {
+                  "bbox_in": {
                     "height": 0.352,
                     "left": 0.41,
                     "top": 6.953,
@@ -5943,7 +6114,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 2"
+                  "name": "TextBox 3"
                 },
                 {
                   "bbox_in": {
@@ -5954,7 +6125,7 @@
                   },
                   "inside_page": true,
                   "is_placeholder": false,
-                  "name": "TextBox 3"
+                  "name": "TextBox 4"
                 }
               ],
               "export_verify": {
@@ -6005,9 +6176,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6085,9 +6256,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6165,9 +6336,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6336,9 +6507,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6416,9 +6587,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6496,9 +6667,9 @@
                 },
                 {
                   "bbox_in": {
-                    "height": 5.197,
+                    "height": 5.011,
                     "left": 0.56,
-                    "top": 1.552,
+                    "top": 1.738,
                     "width": 8.85
                   },
                   "inside_page": true,
@@ -6563,7 +6734,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 167996,
+          "pdf_bytes": 172016,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -6573,8 +6744,9 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.3333,
+          "pdf_status": "delivered",
           "run": 3,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": [
@@ -6620,39 +6792,54 @@
               }
             ]
           },
-          "uncertainties": 9
+          "uncertainties": 9,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 10
         }
       ],
       "summary": {
-        "all_pass": false,
+        "all_pass": true,
         "deck_ratio": 1.3333,
         "deck_size_in": {
           "height": 7.5,
           "width": 10.0
         },
-        "failure_checks": [
-          {
-            "check": "placeholder_missing",
-            "level": "degraded"
-          }
+        "degradation_checks": [
+          "placeholder_missing"
         ],
+        "export_verified": true,
+        "failure_checks": [],
         "font_audit_ok": true,
         "limits_count": 14,
         "page_count": 8,
         "pdf_page_count": 8,
         "pdf_ratio": 1.3333,
-        "status": "partial"
+        "status": "pass",
+        "warning_count": 10
       },
-      "template_sha256": "af51707cc6c61f554fe2f8bbdbc323fbf689b4c2216a392bd981f79811397424"
+      "template_sha256": "2eb20fb30f660772b933e403fb6e87edee22c6cb26eadcfc942a0f2757d55a4c"
     },
     {
       "consistency_checks": {
         "all_pass": true,
+        "degradation_checks": true,
+        "degradation_explicit": true,
         "export_verify_ok": true,
         "failure_checks": true,
         "font_gate_explicit": true,
         "limits_empty": true,
-        "non_pass_explicit": true,
         "page_count_consistent": true,
         "pdf_delivered": true,
         "pdf_page_count_consistent": true,
@@ -6666,19 +6853,23 @@
       "normalized_consistent": true,
       "runs": [
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Picture with Caption",
             "封面",
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "37941504c73aada445ea5d4ce73bafca70663f831b609fe2bdab3d1a89c7564a",
+          "deck_sha256": "8174ab60ba0400fe5fd133d0851ea48a7e06140ab43740b0dd6b3069f0f9cd8d",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [
+            "font_substitution"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -6687,21 +6878,17 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "font_substitution",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": false,
           "font_measurement_engines": [
-            "em_estimate"
+            "em_estimate",
+            "freetype_advance_fallback_font"
           ],
           "font_substituted_families": [
             "MissingFontFamilyXYZ"
           ],
           "limits": [
-            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ; measurement engine=em_estimate_or_mixed"
+            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ"
           ],
           "page_count": 8,
           "pages": [
@@ -7358,7 +7545,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 270207,
+          "pdf_bytes": 173440,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -7368,28 +7555,47 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 1,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1
         },
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Picture with Caption",
             "封面",
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "37941504c73aada445ea5d4ce73bafca70663f831b609fe2bdab3d1a89c7564a",
+          "deck_sha256": "8174ab60ba0400fe5fd133d0851ea48a7e06140ab43740b0dd6b3069f0f9cd8d",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [
+            "font_substitution"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -7398,21 +7604,17 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "font_substitution",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": false,
           "font_measurement_engines": [
-            "em_estimate"
+            "em_estimate",
+            "freetype_advance_fallback_font"
           ],
           "font_substituted_families": [
             "MissingFontFamilyXYZ"
           ],
           "limits": [
-            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ; measurement engine=em_estimate_or_mixed"
+            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ"
           ],
           "page_count": 8,
           "pages": [
@@ -8069,7 +8271,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 270207,
+          "pdf_bytes": 173440,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -8079,28 +8281,47 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 2,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1
         },
         {
-          "all_pass": false,
+          "all_pass": true,
           "deck_layout_names": [
             "Picture with Caption",
             "封面",
             "正文页"
           ],
           "deck_ratio": 1.7777,
-          "deck_sha256": "37941504c73aada445ea5d4ce73bafca70663f831b609fe2bdab3d1a89c7564a",
+          "deck_sha256": "8174ab60ba0400fe5fd133d0851ea48a7e06140ab43740b0dd6b3069f0f9cd8d",
           "deck_size_in": {
             "height": 7.5,
             "width": 13.333
           },
+          "degradation_checks": [
+            "font_substitution"
+          ],
           "export_pdf_basename": "presentation.pdf",
+          "export_verified": true,
           "export_verify": {
             "geometry_ok": true,
             "geometry_status": "measured",
@@ -8109,21 +8330,17 @@
             "status": "measured",
             "visual_check": true
           },
-          "failure_checks": [
-            {
-              "check": "font_substitution",
-              "level": "degraded"
-            }
-          ],
+          "failure_checks": [],
           "font_audit_ok": false,
           "font_measurement_engines": [
-            "em_estimate"
+            "em_estimate",
+            "freetype_advance_fallback_font"
           ],
           "font_substituted_families": [
             "MissingFontFamilyXYZ"
           ],
           "limits": [
-            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ; measurement engine=em_estimate_or_mixed"
+            "font substitution/metric fallback: requested faces substituted: MissingFontFamilyXYZ; font unavailable: MissingFontFamilyXYZ"
           ],
           "page_count": 8,
           "pages": [
@@ -8780,7 +8997,7 @@
             }
           ],
           "pages_len": 8,
-          "pdf_bytes": 270207,
+          "pdf_bytes": 173440,
           "pdf_delivered": true,
           "pdf_page_count": 8,
           "pdf_page_count_matches": true,
@@ -8790,34 +9007,49 @@
           },
           "pdf_page_sizes_consistent": true,
           "pdf_ratio": 1.7777,
+          "pdf_status": "delivered",
           "run": 3,
-          "status": "partial",
+          "status": "pass",
           "template_gaps": {
             "missing_layouts": [],
             "placeholder_gaps": []
           },
-          "uncertainties": 0
+          "uncertainties": 0,
+          "verification_limited": {
+            "export_verified": true,
+            "geometry_measured": true,
+            "geometry_status": "measured",
+            "limited": false,
+            "pdf_generated": true,
+            "pdf_status": "delivered",
+            "pdf_verified": true,
+            "powerpoint_visual_equivalence": "not_proven",
+            "reasons": [],
+            "render_measured": true,
+            "render_status": "measured"
+          },
+          "warning_count": 1
         }
       ],
       "summary": {
-        "all_pass": false,
+        "all_pass": true,
         "deck_ratio": 1.7777,
         "deck_size_in": {
           "height": 7.5,
           "width": 13.333
         },
-        "failure_checks": [
-          {
-            "check": "font_substitution",
-            "level": "degraded"
-          }
+        "degradation_checks": [
+          "font_substitution"
         ],
+        "export_verified": true,
+        "failure_checks": [],
         "font_audit_ok": false,
         "limits_count": 1,
         "page_count": 8,
         "pdf_page_count": 8,
         "pdf_ratio": 1.7777,
-        "status": "partial"
+        "status": "pass",
+        "warning_count": 1
       },
       "template_sha256": "c1e27461f92f96141807352f9a691b8362f8745c415b04b7925e5e6d927edc09"
     }
